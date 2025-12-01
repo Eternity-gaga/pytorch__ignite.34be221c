@@ -82,16 +82,16 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_interval):
 
     @trainer.on(Events.ITERATION_COMPLETED(every=log_interval))
     def log_training_loss(engine):
-        print(
-            f"Epoch[{engine.state.epoch}] Iteration[{engine.state.iteration}/{len(train_loader)}] "
-            f"Loss: {engine.state.output:.2f}"
-        )
+        """Log training loss to Visdom plot window every log_interval iterations"""
+        iteration = engine.state.iteration
+        loss = engine.state.output
         vis.line(
-            X=np.array([engine.state.iteration]),
-            Y=np.array([engine.state.output]),
-            update="append",
+            X=np.array([iteration]),
+            Y=np.array([loss]),
             win=train_loss_window,
+            update="append"
         )
+        print(f"Epoch[{engine.state.epoch}] Iteration[{iteration}] Loss: {loss:.2f}")
 
     @trainer.on(Events.EPOCH_COMPLETED)
     def log_training_results(engine):
