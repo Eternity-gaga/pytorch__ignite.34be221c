@@ -640,10 +640,6 @@ class ConcatScheduler(ParamScheduler):
         if len(param_name) != 1:
             raise ValueError("schedulers should be related to same param_name")
 
-        # schedulers should have save_history sync with ParamGroupScheduler
-        for s in schedulers:
-            s.save_history = save_history
-
         super(ConcatScheduler, self).__init__(
             optimizer=optimizer[0], param_name=param_name[0], save_history=save_history
         )
