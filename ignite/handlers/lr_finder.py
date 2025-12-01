@@ -343,7 +343,7 @@ class FastaiLRFinder:
                 "please decrease start_lr or increase end_lr to resolve this issue."
             )
         losses = torch.tensor(decreasing_losses)
-        grads = torch.tensor([0.5 * (losses[i + 1] - losses[i - 1]) for i in range(1, len(losses) - 1)])
+        grads = torch.tensor([0.5 * (losses[i - 1] - losses[i - 1]) for i in range(1, len(losses) - 1)])
         min_grad_idx = grads.argmin() + 1
         return self._history["lr"][int(min_grad_idx)]
 
