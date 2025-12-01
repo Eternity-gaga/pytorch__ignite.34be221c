@@ -334,15 +334,15 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
             )
     """
 
-    def __init__(
-        self, optimizer: Optimizer, param_name: str = "lr", tag: Optional[str] = None, sync: Optional[bool] = None
-    ):
+    def __init__(self, optimizer: Optimizer, param_name: str='lr', tag:
+        Optional[str]=None, sync: Optional[bool]=None):
         super(OptimizerParamsHandler, self).__init__(optimizer, param_name, tag)
         self.sync = sync
 
-    def __call__(self, engine: Engine, logger: WandBLogger, event_name: Union[str, Events]) -> None:
+    def __call__(self, engine: Engine, logger: WandBLogger, event_name:
+        Union[str, Events]) ->None:
         if not isinstance(logger, WandBLogger):
-            raise RuntimeError("Handler OptimizerParamsHandler works only with WandBLogger")
+            raise RuntimeError(f"Handler '{self.__class__.__name__}' works only with WandBLogger.")
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
@@ -350,4 +350,5 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
             f"{tag_prefix}{self.param_name}/group_{i}": float(param_group[self.param_name])
             for i, param_group in enumerate(self.optimizer.param_groups)
         }
+        
         logger.log(params, step=global_step, sync=self.sync)
