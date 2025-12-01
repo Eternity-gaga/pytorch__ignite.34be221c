@@ -917,11 +917,6 @@ class Engine(Serializable):
 
     def _setup_dataloader_iter(self) -> None:
         if self.state.dataloader is None:
-            if self.state.epoch_length is None:
-                raise RuntimeError(
-                    "Internal error, self.state.epoch_length is None. "
-                    "Please, file an issue if you encounter this error."
-                )
             self._dataloader_iter = _get_none_data_iter(self.state.epoch_length)
         else:
             self._dataloader_iter = iter(self.state.dataloader)
