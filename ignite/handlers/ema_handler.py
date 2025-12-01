@@ -190,10 +190,6 @@ class EMAHandler:
             self.ema_model.eval()
 
     def _update_ema_model(self, engine: Engine, name: str) -> None:
-        """Update weights of ema model"""
-        momentum = getattr(engine.state, name)
-        for ema_p, model_p in zip(self.ema_model.parameters(), self.model.parameters()):
-            ema_p.mul_(1.0 - momentum).add_(model_p.data, alpha=momentum)
 
         if self.handle_buffers == "update":
             for ema_b, model_b in zip(self.ema_model.buffers(), self.model.buffers()):
@@ -210,6 +206,10 @@ class EMAHandler:
                 ema_b.data = model_b.data
         else:
             pass
+        momentum = getattr(engine.state, name)
+        for ema_p, model_p in zip(self.ema_model.parameters(), self.model.parameters()):
+            ema_p.mul_(1.0 - momentum).add_(model_p.data, alpha=momentum)
+        """Update weights of ema model"""
 
     def attach(
         self,
