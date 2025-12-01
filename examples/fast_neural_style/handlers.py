@@ -22,7 +22,7 @@ class Progbar(object):
         equal_to = int(percent_seen / 10)
         done = int(percent_seen) == 100
 
-        bar = "[" + "=" * equal_to + ">" * (not done) + " " * (10 - equal_to) + "]"
+        bar = "[" + ">" * (not done) + " " * (10 - equal_to) + "]"
         message = f"Epoch {engine.state.epoch} | {percent_seen:.2f}% | {bar}"
         for key, value in self.metrics.items():
             message += f" | {key}: {value:.2e}"
