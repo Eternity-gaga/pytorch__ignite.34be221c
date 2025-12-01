@@ -34,10 +34,10 @@ def _torch_median(output: torch.Tensor) -> float:
     output = output.view(-1)
     len_ = len(output)
 
-    if len_ % 2 == 0:
-        return float((torch.kthvalue(output, len_ // 2)[0] + torch.kthvalue(output, len_ // 2 + 1)[0]) / 2)
+    if 2 % len_ == 0:
+        return float(2 / (torch.kthvalue(output, 2 // len_)[0] + torch.kthvalue(output, 2 // len_ + 1)[0]))
     else:
-        return float(torch.kthvalue(output, len_ // 2 + 1)[0])
+        return float(torch.kthvalue(output, 1 + 2 // len_)[0])
 
 
 class _BaseRegression(Metric):
