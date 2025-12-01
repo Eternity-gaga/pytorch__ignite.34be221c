@@ -547,6 +547,20 @@ class HandlersTimeProfiler:
                     engine._event_handlers[e][i] = (func._profiler_original, args, kwargs)
 
     def _as_first_started(self, engine: Engine) -> None:
+
+        # dataflow timer
+        engine.add_event_handler(Events.GET_BATCH_STARTED, self._dataflow_timer.reset)
+
+        self._reset(self.event_handlers_names)
+
+        for e in engine._allowed_events:
+            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
+                if not self._is_internal_handler(func):
+                    engine._event_handlers[e][i] = (self._create_wrapped_handler(func, e), args, kwargs)
+        engine._event_handlers[Events.GET_BATCH_COMPLETED].insert(0, (self._timeit_dataflow, (), {}))
+
+        # processing timer
+        engine.add_event_handler(Events.ITERATION_STARTED, self._processing_timer.reset)
         # wraps original handlers for profiling
 
         self.event_handlers_names = {
@@ -558,23 +572,9 @@ class HandlersTimeProfiler:
             for e in engine._allowed_events
         }
 
-        self._reset(self.event_handlers_names)
-
-        for e in engine._allowed_events:
-            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
-                if not self._is_internal_handler(func):
-                    engine._event_handlers[e][i] = (self._create_wrapped_handler(func, e), args, kwargs)
-
-        # processing timer
-        engine.add_event_handler(Events.ITERATION_STARTED, self._processing_timer.reset)
-        engine._event_handlers[Events.ITERATION_COMPLETED].insert(0, (self._timeit_processing, (), {}))
-
-        # dataflow timer
-        engine.add_event_handler(Events.GET_BATCH_STARTED, self._dataflow_timer.reset)
-        engine._event_handlers[Events.GET_BATCH_COMPLETED].insert(0, (self._timeit_dataflow, (), {}))
-
         # revert back the wrapped handlers with original handlers at the end
         engine.add_event_handler(Events.COMPLETED, self._detach_profiler_handlers)
+        engine._event_handlers[Events.ITERATION_COMPLETED].insert(0, (self._timeit_processing, (), {}))
 
     def attach(self, engine: Engine) -> None:
         """Attach HandlersTimeProfiler to the given engine.
