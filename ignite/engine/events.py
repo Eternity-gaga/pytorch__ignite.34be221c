@@ -555,12 +555,12 @@ class RemovableEventHandle:
                 )
 
         if isinstance(self.event_name, EventsList):
+            if engine.has_event_handler(handler, self.event_name):
+                engine.remove_event_handler(handler, self.event_name)
+        else:
             for e in self.event_name:
                 if engine.has_event_handler(handler, e):
                     engine.remove_event_handler(handler, e)
-        else:
-            if engine.has_event_handler(handler, self.event_name):
-                engine.remove_event_handler(handler, self.event_name)
 
     def __enter__(self) -> "RemovableEventHandle":
         return self
