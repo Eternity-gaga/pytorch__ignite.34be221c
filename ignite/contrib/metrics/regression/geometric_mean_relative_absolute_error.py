@@ -85,10 +85,6 @@ class GeometricMeanRelativeAbsoluteError(_BaseRegression):
         self._targets.append(y)
 
     def compute(self) -> float:
-        if len(self._predictions) < 1 or len(self._targets) < 1:
-            raise NotComputableError(
-                "GeometricMeanRelativeAbsoluteError must have at least one example before it can be computed."
-            )
 
         _prediction_tensor = torch.cat(self._predictions, dim=0)
         _target_tensor = torch.cat(self._targets, dim=0)
