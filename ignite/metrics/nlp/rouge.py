@@ -258,7 +258,7 @@ class RougeN(_BaseRouge):
 
 
 class RougeL(_BaseRouge):
-    r"""Calculates the Rouge-L score.
+    """Calculates the Rouge-L score.
 
     The Rouge-L is based on the length of the longest common subsequence of candidates and references.
 
@@ -309,19 +309,16 @@ class RougeL(_BaseRouge):
     .. versionadded:: 0.4.5
     """
 
-    def __init__(
-        self,
-        multiref: str = "average",
-        alpha: float = 0,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
+    def __init__(self, multiref: str='average', alpha: float=0,
+        output_transform: Callable=lambda x: x, device: Union[str, torch.
+        device]=torch.device('cpu')):
         super(RougeL, self).__init__(multiref=multiref, alpha=alpha, output_transform=output_transform, device=device)
 
-    def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
+    def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]
+        ) ->Score:
         return compute_lcs_scores(candidate=candidate, reference=reference)
 
-    def _metric_name(self) -> str:
+    def _metric_name(self) ->str:
         return "Rouge-L"
 
 
