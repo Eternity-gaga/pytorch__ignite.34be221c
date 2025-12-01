@@ -317,7 +317,7 @@ def cmAccuracy(cm: ConfusionMatrix) -> MetricsLambda:
     return accuracy
 
 
-def cmPrecision(cm: ConfusionMatrix, average: bool = True) -> MetricsLambda:
+def cmPrecision(cm: ConfusionMatrix, average: bool=True) ->MetricsLambda:
     """Calculates precision using :class:`~ignite.metrics.metric.ConfusionMatrix` metric.
 
     Args:
@@ -326,7 +326,6 @@ def cmPrecision(cm: ConfusionMatrix, average: bool = True) -> MetricsLambda:
     Returns:
         MetricsLambda
     """
-
     # Increase floating point precision and pass to CPU
     cm = cm.to(torch.double)
     precision: MetricsLambda = cm.diag() / (cm.sum(dim=0) + 1e-15)
