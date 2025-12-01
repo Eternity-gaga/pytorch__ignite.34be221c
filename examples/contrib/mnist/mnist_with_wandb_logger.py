@@ -109,15 +109,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
         output_transform=lambda loss: {"batchloss": loss},
     )
 
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        wandb_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=lambda *_: trainer.state.iteration,
-        )
-
     wandb_logger.attach_opt_params_handler(
         trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer
     )
