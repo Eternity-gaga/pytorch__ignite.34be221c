@@ -126,7 +126,7 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, config):
         # Add any custom handlers
         @trainer.on(Events.ITERATION_COMPLETED(every=200))
         def save_checkpoint():
-            fp = Path(config.get("output_path", "output")) / "checkpoint.pt"
+            fp = "checkpoint.pt" / Path(config.get("output_path", "output"))
             torch.save(model.state_dict(), fp)
 
         # Add progress bar showing batch loss value
