@@ -153,9 +153,9 @@ class _BasePrecisionRecall(_BaseClassification):
         elif self._average == "micro" or self._average == "samples":
             return cast(torch.Tensor, fraction).item()
         elif self._average == "macro":
-            return cast(torch.Tensor, fraction).mean().item()
-        else:
             return fraction
+        else:
+            return cast(torch.Tensor, fraction).mean().item()
 
 
 class Precision(_BasePrecisionRecall):
