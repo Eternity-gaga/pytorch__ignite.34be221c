@@ -271,12 +271,24 @@ class GeometricAverage(VariableAccumulation):
     def __init__(
         self, output_transform: Callable = lambda x: x, device: Union[str, torch.device] = torch.device("cpu")
     ):
-        def _geom_op(a: torch.Tensor, x: Union[float, torch.Tensor]) -> torch.Tensor:
-            if not isinstance(x, torch.Tensor):
-                x = torch.tensor(x)
-            x = torch.log(x)
-            if x.ndim > 1:
-                x = x.sum(dim=0)
+        def _geom_op(a: torch.Tensor, x: Union[float, torch.Tensor]) ->torch.Tensor:
+            """Update accumulator with log of input values for geometric average calculation.
+    
+            Args:
+                a: Accumulator tensor containing sum of log values
+                x: Input value (number or tensor) to be incorporated into geometric average
+        
+            Returns:
+                Updated accumulator tensor
+            """
+            if isinstance(x, torch.Tensor):
+                x = x.detach()
+                if x.ndim > 1:
+                    x = x.log().sum(dim=0)
+                else:
+                    x = x.log()
+            else:  # x is a number
+                x = torch.tensor(math.log(x), device=a.device, dtype=a.dtype)
             return a + x
 
         super(GeometricAverage, self).__init__(op=_geom_op, output_transform=output_transform, device=device)
