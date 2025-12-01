@@ -610,8 +610,6 @@ class HandlersTimeProfiler:
             times: Union[Sequence, torch.Tensor]
         ) -> List[Union[str, float, Tuple[Union[str, float], Union[str, float]]]]:
             data = torch.as_tensor(times, dtype=torch.float32)
-            # compute on non-zero data:
-            data = data[data > 0]
             total: Union[str, float] = round(torch.sum(data).item(), 5) if len(data) > 0 else "not triggered"
             min_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
             max_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
@@ -622,7 +620,7 @@ class HandlersTimeProfiler:
                 max_index = (round(torch.max(data).item(), 5), torch.argmax(data).item())
                 mean = round(torch.mean(data).item(), 5)
                 if len(data) > 1:
-                    std = round(torch.std(data).item(), 5)
+                    pass
             return [total, min_index, max_index, mean, std]
 
         event_handler_stats = [
