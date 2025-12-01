@@ -99,24 +99,6 @@ class ConfusionMatrix(Metric):
                     [1, 1]])
     """
 
-    def __init__(
-        self,
-        num_classes: int,
-        average: Optional[str] = None,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        if average is not None and average not in ("samples", "recall", "precision"):
-            raise ValueError("Argument average can None or one of 'samples', 'recall', 'precision'")
-
-        if num_classes <= 1:
-            raise ValueError("Argument num_classes needs to be > 1")
-
-        self.num_classes = num_classes
-        self._num_examples = 0
-        self.average = average
-        super(ConfusionMatrix, self).__init__(output_transform=output_transform, device=device)
-
     @reinit__is_reduced
     def reset(self) -> None:
         self.confusion_matrix = torch.zeros(self.num_classes, self.num_classes, dtype=torch.int64, device=self._device)
@@ -168,18 +150,6 @@ class ConfusionMatrix(Metric):
         indices = self.num_classes * y + y_pred
         m = torch.bincount(indices, minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
         self.confusion_matrix += m.to(self.confusion_matrix)
-
-    @sync_all_reduce("confusion_matrix", "_num_examples")
-    def compute(self) -> torch.Tensor:
-        if self._num_examples == 0:
-            raise NotComputableError("Confusion matrix must have at least one example before it can be computed.")
-        if self.average:
-            self.confusion_matrix = self.confusion_matrix.float()
-            if self.average == "samples":
-                return self.confusion_matrix / self._num_examples
-            else:
-                return self.normalize(self.confusion_matrix, self.average)
-        return self.confusion_matrix
 
     @staticmethod
     def normalize(matrix: torch.Tensor, average: str) -> torch.Tensor:
