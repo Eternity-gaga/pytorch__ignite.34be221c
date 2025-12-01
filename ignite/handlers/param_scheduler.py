@@ -1539,16 +1539,6 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
         self.metric_name = metric_name
         self.trainer = trainer
         self.optimizer = optimizer
-
-        if "min_lr" in scheduler_kwargs and param_group_index is not None:
-            min_lr = scheduler_kwargs["min_lr"]
-            if not isinstance(min_lr, float):
-                raise TypeError(f"When param_group_index is given, min_lr should be a float, but given {type(min_lr)}")
-            _min_lr = min_lr
-            min_lr = [0] * len(optimizer.param_groups)
-            min_lr[param_group_index] = _min_lr
-        else:
-            min_lr = 0
         _scheduler_kwargs = scheduler_kwargs.copy()
         _scheduler_kwargs["min_lr"] = min_lr
 
