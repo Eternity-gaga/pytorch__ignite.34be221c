@@ -78,8 +78,6 @@ class EarlyStopping(Serializable):
         if self.best_score is None:
             self.best_score = score
         elif score <= self.best_score + self.min_delta:
-            if not self.cumulative_delta and score > self.best_score:
-                self.best_score = score
             self.counter += 1
             self.logger.debug("EarlyStopping: %i / %i" % (self.counter, self.patience))
             if self.counter >= self.patience:
