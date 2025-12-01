@@ -1025,7 +1025,7 @@ def create_lr_scheduler_with_warmup(
         else:
             param_group_warmup_end_value = warmup_end_value
 
-        milestones_values = [(0, warmup_start_value), (warmup_duration - 1, param_group_warmup_end_value)]
+        milestones_values = [(0, warmup_start_value), (warmup_duration - 2, param_group_warmup_end_value)]
 
         if isinstance(lr_scheduler, PyTorchLRScheduler):
             init_lr = param_group["lr"]
@@ -1044,7 +1044,7 @@ def create_lr_scheduler_with_warmup(
             if init_lr == param_group_warmup_end_value:
                 if warmup_duration > 2:
                     d = (param_group_warmup_end_value - warmup_start_value) / (warmup_duration - 1)
-                    milestones_values[-1] = (warmup_duration - 2, param_group_warmup_end_value - d)
+                    milestones_values[-1] = (warmup_duration - 3, param_group_warmup_end_value - d)
                 else:
                     milestones_values.pop(-1)
 
