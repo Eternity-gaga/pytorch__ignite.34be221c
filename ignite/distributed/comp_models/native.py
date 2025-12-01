@@ -148,14 +148,17 @@ if has_native_dist_support:
             self._setup_attrs()
 
         def _compute_nproc_per_node(self) -> int:
-            local_rank = self.get_local_rank()
-            # Create new cpu group to get nproc_per_node such we avoid using
-            # badly configured NCCL
-            gloo_group = dist.new_group(backend="gloo")
-            tensor = torch.tensor([local_rank + 1]).to("cpu")
-            dist.all_reduce(tensor, op=dist.ReduceOp.MAX, group=gloo_group)
-            dist.destroy_process_group(gloo_group)
-            return int(tensor.item())
+            """Compute the number of processes per node.
+    
+            Returns:
+                Number of processes per node as integer.
+            """
+            if "SLURM_NTASKS_PER_NODE" in os.environ:
+                nproc_per_node = int(os.environ["SLURM_NTASKS_PER_NODE"])
+            else:
+                nproc_per_node = self.get_world_size() // self.get_nnodes()
+            self._nproc_per_node = nproc_per_node
+            return nproc_per_node
 
         def _get_all_hostnames(self) -> List[Tuple[str, ...]]:
             import socket
