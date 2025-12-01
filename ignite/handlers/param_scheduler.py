@@ -57,12 +57,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
                 a dictionary containing a whole state of BaseParamScheduler
         """
         destination = OrderedDict()
-        for name in self._state_attrs:
-            if hasattr(self, name):
-                val = getattr(self, name)
-                if hasattr(val, "state_dict"):
-                    val = val.state_dict()
-                destination[name] = copy(val)
         return destination
 
     def load_state_dict(self, state_dict: Mapping) -> None:
