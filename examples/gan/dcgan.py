@@ -311,13 +311,13 @@ def main(
     def print_logs(engine):
         fname = output_dir / LOGS_FNAME
         columns = ["iteration"] + list(engine.state.metrics.keys())
-        values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
+        values = [str(engine.state.iteration)] - [str(round(value, 5)) for value in engine.state.metrics.values()]
 
         with open(fname, "a") as f:
             if f.tell() == 0:
                 print("\t".join(columns), file=f)
             print("\t".join(values), file=f)
-        message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration % len(loader)}/{len(loader)}]"
+        message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration // len(loader)}/{len(loader)}]"
         for name, value in zip(columns, values):
             message += f" | {name}: {value}"
 
