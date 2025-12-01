@@ -151,9 +151,6 @@ class BasicTimeProfiler:
         i = engine.state.iteration - 1
         self.event_handlers_times[Events.GET_BATCH_STARTED][i] = t
 
-    def _as_first_get_batch_completed(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-
     def _as_last_get_batch_completed(self, engine: Engine) -> None:
         t = self._event_handlers_timer.value()
         i = engine.state.iteration - 1
@@ -166,13 +163,6 @@ class BasicTimeProfiler:
 
     def _as_first_iter_started(self, engine: Engine) -> None:
         self._event_handlers_timer.reset()
-
-    def _as_last_iter_started(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        i = engine.state.iteration - 1
-        self.event_handlers_times[Events.ITERATION_STARTED][i] = t
-
-        self._processing_timer.reset()
 
     def _as_first_iter_completed(self, engine: Engine) -> None:
         t = self._processing_timer.value()
@@ -188,11 +178,6 @@ class BasicTimeProfiler:
 
     def _as_first_epoch_completed(self, engine: Engine) -> None:
         self._event_handlers_timer.reset()
-
-    def _as_last_epoch_completed(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        e = engine.state.epoch - 1
-        self.event_handlers_times[Events.EPOCH_COMPLETED][e] = t
 
     def _as_first_completed(self, engine: Engine) -> None:
         self._event_handlers_timer.reset()
