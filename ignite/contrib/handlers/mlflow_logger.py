@@ -217,50 +217,54 @@ class OutputHandler(BaseOutputHandler):
         accepts an optional list of `state_attributes`
     """
 
-    def __init__(
-        self,
-        tag: str,
-        metric_names: Optional[Union[str, List[str]]] = None,
-        output_transform: Optional[Callable] = None,
-        global_step_transform: Optional[Callable[[Engine, Union[str, Events]], int]] = None,
-        state_attributes: Optional[List[str]] = None,
-    ) -> None:
-        super(OutputHandler, self).__init__(
-            tag, metric_names, output_transform, global_step_transform, state_attributes
-        )
+    def __init__(self, tag: str, metric_names: Optional[Union[str, List[str]]] = None,
+                 output_transform: Optional[Callable] = None,
+                 global_step_transform: Optional[Callable[[Engine, Union[str, Events]], int]] = None,
+                 state_attributes: Optional[List[str]] = None) -> None:
+        if metric_names == "all":
+            warnings.warn("metric_names='all' will be deprecated, please use metric_names=None instead",
+                         DeprecationWarning)
+            metric_names = None
+        if output_transform is not None and metric_names is not None:
+            raise ValueError("Either metric_names or output_transform should be specified, not both")
+
+        self.tag = tag
+        self.metric_names = metric_names
+        self.output_transform = output_transform
+        self.global_step_transform = global_step_transform
+        self.state_attributes = state_attributes
 
     def __call__(self, engine: Engine, logger: MLflowLogger, event_name: Union[str, Events]) -> None:
-
         if not isinstance(logger, MLflowLogger):
-            raise TypeError("Handler 'OutputHandler' works only with MLflowLogger")
-
-        rendered_metrics = self._setup_output_metrics_state_attrs(engine)
-
-        global_step = self.global_step_transform(engine, event_name)
-
-        if not isinstance(global_step, int):
-            raise TypeError(
-                f"global_step must be int, got {type(global_step)}."
-                " Please check the output of global_step_transform."
-            )
-
-        # Additionally recheck metric names as MLflow rejects non-valid names with MLflowException
-        from mlflow.utils.validation import _VALID_PARAM_AND_METRIC_NAMES
+            raise TypeError("Handler OutputHandler works only with MLflowLogger")
 
         metrics = {}
-        for keys, value in rendered_metrics.items():
-            key = " ".join(keys)
-            metrics[key] = value
+        
+        if self.global_step_transform is not None:
+            global_step = self.global_step_transform(engine, event_name)
+        else:
+            global_step = engine.state.get_event_attrib_value(event_name)
 
-        for key in list(metrics.keys()):
-            if not _VALID_PARAM_AND_METRIC_NAMES.match(key):
-                warnings.warn(
-                    f"MLflowLogger output_handler encountered an invalid metric name '{key}' that "
-                    "will be ignored and not logged to MLflow"
-                )
-                del metrics[key]
+        if self.output_transform is not None:
+            output = self.output_transform(engine.state.output)
+            if isinstance(output, dict):
+                metrics.update(output)
+            else:
+                metrics['output'] = output
+        elif self.metric_names is not None:
+            for name in self.metric_names:
+                if name in engine.state.metrics:
+                    metrics[name] = engine.state.metrics[name]
 
-        logger.log_metrics(metrics, step=global_step)
+        if self.state_attributes is not None:
+            for attr in self.state_attributes:
+                if hasattr(engine.state, attr):
+                    metrics[attr] = getattr(engine.state, attr)
+
+        if metrics:
+            tag_prefix = f"{self.tag}/" if self.tag else ""
+            metrics = {f"{tag_prefix}{k}": v for k, v in metrics.items()}
+            logger.log_metrics(metrics, step=global_step)
 
 
 class OptimizerParamsHandler(BaseOptimizerParamsHandler):
