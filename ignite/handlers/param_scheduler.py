@@ -1606,12 +1606,9 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
                 "Length of argument metric_values should be equal to num_events. "
                 f"{len(metric_values)} != {num_events}"
             )
-
-        keys_to_remove = ["optimizer", "metric_name", "save_history"]
         for key in keys_to_remove:
             if key in scheduler_kwargs:
                 del scheduler_kwargs[key]
-        values = []
         scheduler = cls(
             optimizer=_get_fake_optimizer(torch.optim.SGD, lr=init_lr),
             metric_name="metric",
