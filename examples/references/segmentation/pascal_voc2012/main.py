@@ -158,19 +158,6 @@ def compute_and_log_cm(cm_metric, iteration):
     # CM: values are normalized such that diagonal values represent class recalls
     cm = ConfusionMatrix.normalize(cm, "recall").cpu().numpy()
 
-    if idist.get_rank() == 0:
-        from clearml import Task
-
-        clearml_logger = Task.current_task().get_logger()
-        clearml_logger.report_confusion_matrix(
-            title="Final Confusion Matrix",
-            series="cm-preds-gt",
-            matrix=cm,
-            iteration=iteration,
-            xlabels=data.VOCSegmentationOpencv.target_names,
-            ylabels=data.VOCSegmentationOpencv.target_names,
-        )
-
 
 def create_trainer(model, optimizer, criterion, train_sampler, config, logger, with_clearml):
     device = config.device
