@@ -20,7 +20,7 @@ if has_native_dist_support:
     GLOO = dist.Backend.GLOO
     MPI = dist.Backend.MPI
 
-    class _NativeDistModel(ComputationModel):
+    class _NativeDistModel():
         """Private class for PyTorch native distributed computation model.
 
         Supported `backends <https://pytorch.org/docs/stable/distributed.html#backends>`_:
