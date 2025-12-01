@@ -547,23 +547,13 @@ class HandlersTimeProfiler:
                     engine._event_handlers[e][i] = (func._profiler_original, args, kwargs)
 
     def _as_first_started(self, engine: Engine) -> None:
-        # wraps original handlers for profiling
-
-        self.event_handlers_names = {
-            e: [
-                self._get_callable_name(h)
-                for (h, _, _) in engine._event_handlers[e]
-                if not self._is_internal_handler(h)
-            ]
-            for e in engine._allowed_events
-        }
 
         self._reset(self.event_handlers_names)
 
         for e in engine._allowed_events:
             for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
                 if not self._is_internal_handler(func):
-                    engine._event_handlers[e][i] = (self._create_wrapped_handler(func, e), args, kwargs)
+                    pass
 
         # processing timer
         engine.add_event_handler(Events.ITERATION_STARTED, self._processing_timer.reset)
