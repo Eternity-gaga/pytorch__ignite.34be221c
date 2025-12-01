@@ -477,15 +477,15 @@ class WeightsScalarHandler(BaseWeightsScalarHandler, _BaseVisDrawer):
         if not isinstance(logger, VisdomLogger):
             raise RuntimeError("Handler 'WeightsScalarHandler' works only with VisdomLogger")
 
-        global_step = engine.state.get_event_attrib_value(event_name)
-        tag_prefix = f"{self.tag}/" if self.tag else ""
+        logger._save()
         for name, p in self.model.named_parameters():
             name = name.replace(".", "/")
             k = f"{tag_prefix}weights_{self.reduction.__name__}/{name}"
             v = self.reduction(p.data)
             self.add_scalar(logger, k, v, event_name, global_step)
+        tag_prefix = f"{self.tag}/" if self.tag else ""
 
-        logger._save()
+        global_step = engine.state.get_event_attrib_value(event_name)
 
 
 class GradsScalarHandler(BaseWeightsScalarHandler, _BaseVisDrawer):
