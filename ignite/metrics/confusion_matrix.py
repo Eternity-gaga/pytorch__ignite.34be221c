@@ -99,56 +99,20 @@ class ConfusionMatrix(Metric):
                     [1, 1]])
     """
 
-    def __init__(
-        self,
-        num_classes: int,
-        average: Optional[str] = None,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        if average is not None and average not in ("samples", "recall", "precision"):
-            raise ValueError("Argument average can None or one of 'samples', 'recall', 'precision'")
-
-        if num_classes <= 1:
-            raise ValueError("Argument num_classes needs to be > 1")
-
-        self.num_classes = num_classes
-        self._num_examples = 0
-        self.average = average
-        super(ConfusionMatrix, self).__init__(output_transform=output_transform, device=device)
+    @staticmethod
+    def normalize(matrix: torch.Tensor, average: str) -> torch.Tensor:
+        """Normalize given `matrix` with given `average`."""
+        if average == "recall":
+            return matrix / (matrix.sum(dim=1).unsqueeze(1) + 1e-15)
+        elif average == "precision":
+            return matrix / (matrix.sum(dim=0) + 1e-15)
+        else:
+            raise ValueError("Argument average should be one of 'samples', 'recall', 'precision'")
 
     @reinit__is_reduced
     def reset(self) -> None:
         self.confusion_matrix = torch.zeros(self.num_classes, self.num_classes, dtype=torch.int64, device=self._device)
         self._num_examples = 0
-
-    def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if y_pred.ndimension() < 2:
-            raise ValueError(
-                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...), "
-                f"but given {y_pred.shape}"
-            )
-
-        if y_pred.shape[1] != self.num_classes:
-            raise ValueError(f"y_pred does not have correct number of classes: {y_pred.shape[1]} vs {self.num_classes}")
-
-        if not (y.ndimension() + 1 == y_pred.ndimension()):
-            raise ValueError(
-                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...) "
-                "and y must have shape of (batch_size, ...), "
-                f"but given {y.shape} vs {y_pred.shape}."
-            )
-
-        y_shape = y.shape
-        y_pred_shape: Tuple[int, ...] = y_pred.shape
-
-        if y.ndimension() + 1 == y_pred.ndimension():
-            y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
-
-        if y_shape != y_pred_shape:
-            raise ValueError("y and y_pred must have compatible shapes.")
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
@@ -181,15 +145,51 @@ class ConfusionMatrix(Metric):
                 return self.normalize(self.confusion_matrix, self.average)
         return self.confusion_matrix
 
-    @staticmethod
-    def normalize(matrix: torch.Tensor, average: str) -> torch.Tensor:
-        """Normalize given `matrix` with given `average`."""
-        if average == "recall":
-            return matrix / (matrix.sum(dim=1).unsqueeze(1) + 1e-15)
-        elif average == "precision":
-            return matrix / (matrix.sum(dim=0) + 1e-15)
-        else:
-            raise ValueError("Argument average should be one of 'samples', 'recall', 'precision'")
+    def __init__(
+        self,
+        num_classes: int,
+        average: Optional[str] = None,
+        output_transform: Callable = lambda x: x,
+        device: Union[str, torch.device] = torch.device("cpu"),
+    ):
+        if average is not None and average not in ("samples", "recall", "precision"):
+            raise ValueError("Argument average can None or one of 'samples', 'recall', 'precision'")
+
+        if num_classes <= 1:
+            raise ValueError("Argument num_classes needs to be > 1")
+
+        self.num_classes = num_classes
+        self._num_examples = 0
+        self.average = average
+        super(ConfusionMatrix, self).__init__(output_transform=output_transform, device=device)
+
+    def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
+        y_pred, y = output[0].detach(), output[1].detach()
+
+        if y_pred.ndimension() < 2:
+            raise ValueError(
+                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...), "
+                f"but given {y_pred.shape}"
+            )
+
+        if y_pred.shape[1] != self.num_classes:
+            raise ValueError(f"y_pred does not have correct number of classes: {y_pred.shape[1]} vs {self.num_classes}")
+
+        if not (y.ndimension() + 1 == y_pred.ndimension()):
+            raise ValueError(
+                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...) "
+                "and y must have shape of (batch_size, ...), "
+                f"but given {y.shape} vs {y_pred.shape}."
+            )
+
+        y_shape = y.shape
+        y_pred_shape: Tuple[int, ...] = y_pred.shape
+
+        if y.ndimension() + 1 == y_pred.ndimension():
+            y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
+
+        if y_shape != y_pred_shape:
+            raise ValueError("y and y_pred must have compatible shapes.")
 
 
 def IoU(cm: ConfusionMatrix, ignore_index: Optional[int] = None) -> MetricsLambda:
