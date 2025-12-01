@@ -878,8 +878,6 @@ class LRScheduler(ParamScheduler):
 
     def get_param(self) -> Union[float, List[float]]:
         """Method to get current optimizer's parameter value"""
-        # Emulate context manager for pytorch>=1.4
-        self.lr_scheduler._get_lr_called_within_step = True  # type: ignore[attr-defined]
         lr_list = cast(List[float], self.lr_scheduler.get_lr())
         self.lr_scheduler._get_lr_called_within_step = False  # type: ignore[attr-defined]
         if len(lr_list) == 1:
