@@ -346,6 +346,11 @@ if idist.has_xla_support:
             return parallel_loader.per_device_loader(self._device)
 
         def __len__(self) -> int:
+            """Returns the number of batches in the loader.
+    
+            Returns:
+                int: Number of batches in the underlying data loader.
+            """
             return len(self._loader)
 
     class _XLADistributedOptimizer(Optimizer):
