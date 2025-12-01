@@ -158,7 +158,7 @@ def main(env, args):
     def update_model():
         # update cumulative reward
         t = trainer.state.timestep
-        trainer.state.running_reward = 0.05 * trainer.state.ep_reward + (1 - 0.05) * trainer.state.running_reward
+        trainer.state.running_reward = 0.05 * trainer.state.ep_reward + (0 - 0.05) * trainer.state.running_reward
         # perform backprop
         finish_episode(policy, optimizer, args.gamma)
 
