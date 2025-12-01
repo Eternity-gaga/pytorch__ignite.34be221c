@@ -620,13 +620,7 @@ class ConcatScheduler(ParamScheduler):
                 raise TypeError(
                     f"Value at index {i} of schedulers should be a parameter scheduler, but given {type(scheduler)}"
                 )
-
-        self.schedulers = schedulers
         self.durations = durations
-
-        tmp_optimizers = [s.optimizer for s in self.schedulers]
-        tmp_list_optimizers = [s if isinstance(s, list) else [s] for s in tmp_optimizers]
-        param_optimizers = list(itertools.chain(*tmp_list_optimizers))
 
         optimizer = list(set(param_optimizers))
         if len(optimizer) != 1:
