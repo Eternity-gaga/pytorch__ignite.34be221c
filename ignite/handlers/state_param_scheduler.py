@@ -102,9 +102,6 @@ class StateParamScheduler(BaseParamScheduler):
             plt.legend()
 
         """
-        for key in ["save_history"]:
-            if key in scheduler_kwargs:
-                del scheduler_kwargs[key]
         values = []
         scheduler = cls(save_history=False, **scheduler_kwargs)
         engine = Engine(lambda e, b: None)
