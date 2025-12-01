@@ -373,16 +373,15 @@ class ExpStateScheduler(StateParamScheduler):
 
     """
 
-    def __init__(
-        self, initial_value: float, gamma: float, param_name: str, save_history: bool = False, create_new: bool = False
-    ):
+    def __init__(self, initial_value: float, gamma: float, param_name: str,
+        save_history: bool=False, create_new: bool=False):
         super(ExpStateScheduler, self).__init__(param_name, save_history, create_new)
         self.initial_value = initial_value
         self.gamma = gamma
         self._state_attrs += ["initial_value", "gamma"]
 
-    def get_param(self) -> Union[List[float], float]:
-        return self.initial_value * self.gamma ** self.event_index
+    def get_param(self) ->Union[List[float], float]:
+        return self.initial_value * (self.gamma ** self.event_index)
 
 
 class StepStateScheduler(StateParamScheduler):
