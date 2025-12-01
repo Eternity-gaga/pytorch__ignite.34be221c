@@ -189,7 +189,6 @@ class ParamScheduler(BaseParamScheduler):
             )
 
         self.optimizer = optimizer
-        self.param_group_index = param_group_index
         self._state_attrs += ["param_group_index"]
 
     def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
