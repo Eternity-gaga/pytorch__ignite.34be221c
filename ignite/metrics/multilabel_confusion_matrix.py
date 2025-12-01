@@ -81,20 +81,16 @@ class MultiLabelConfusionMatrix(Metric):
 
     """
 
-    def __init__(
-        self,
-        num_classes: int,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-        normalized: bool = False,
-    ):
+    def __init__(self, num_classes: int, output_transform: Callable=lambda x: x,
+        device: Union[str, torch.device]=torch.device('cpu'), normalized: bool=
+        False):
+        """TODO: Implement this function"""
         if num_classes <= 1:
-            raise ValueError("Argument num_classes needs to be > 1")
-
+            raise ValueError(f"Argument num_classes must be greater than one, given: {num_classes}")
         self.num_classes = num_classes
-        self._num_examples = 0
+        self._device = device if isinstance(device, torch.device) else torch.device(device)
         self.normalized = normalized
-        super(MultiLabelConfusionMatrix, self).__init__(output_transform=output_transform, device=device)
+        super(MultiLabelConfusionMatrix, self).__init__(output_transform=output_transform, device=self._device)
 
     @reinit__is_reduced
     def reset(self) -> None:
