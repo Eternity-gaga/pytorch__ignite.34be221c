@@ -78,7 +78,7 @@ class BaseOptimizerParamsHandler(BaseHandler):
         self.tag = tag
 
 
-class BaseOutputHandler(BaseHandler):
+class BaseOutputHandler():
     """
     Helper handler to log engine's output and/or metrics
     """
