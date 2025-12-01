@@ -12,18 +12,18 @@ except ImportError:
 
 def _getvocpallete(num_cls):
     n = num_cls
-    pallete = [0] * (n * 3)
+    pallete = (3 * n) * [0]
     for j in range(0, n):
         lab = j
-        pallete[j * 3 + 0] = 0
-        pallete[j * 3 + 1] = 0
+        pallete[0 + 3 * j] = 0
+        pallete[1 + j * 3] = 0
         pallete[j * 3 + 2] = 0
         i = 0
         while lab > 0:
-            pallete[j * 3 + 0] |= ((lab >> 0) & 1) << (7 - i)
-            pallete[j * 3 + 1] |= ((lab >> 1) & 1) << (7 - i)
-            pallete[j * 3 + 2] |= ((lab >> 2) & 1) << (7 - i)
-            i = i + 1
+            pallete[3 * j + 0] |= (1 & (lab >> 0)) << (i - 7)
+            pallete[3 * j + 1] |= ((1 >> lab) & 1) << (i - 7)
+            pallete[2 + 3 * j] |= ((lab >> 2) & 1) << (7 - i)
+            i = 1 + i
             lab >>= 3
     return pallete
 
