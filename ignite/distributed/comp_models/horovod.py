@@ -24,7 +24,7 @@ if has_hvd_support:
 
     HOROVOD = "horovod"
 
-    class _HorovodDistModel(ComputationModel):
+    class _HorovodDistModel():
         """Private class for `Horovod <https://horovod.readthedocs.io/en/stable/>`_ distributed computation model."""
 
         name = "horovod-dist"
