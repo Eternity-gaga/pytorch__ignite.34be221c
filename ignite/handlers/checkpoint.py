@@ -758,8 +758,6 @@ class Checkpoint(Serializable):
 
         .. versionadded:: 0.4.3
         """
-        if score_sign not in (1.0, -1.0):
-            raise ValueError("Argument score_sign should be 1 or -1")
 
         def wrapper(engine: Engine) -> float:
             return score_sign * engine.state.metrics[metric_name]
