@@ -42,27 +42,6 @@ def training(local_rank, config):
         if "cuda" in device.type:
             config["cuda device name"] = torch.cuda.get_device_name(local_rank)
 
-        if config["with_clearml"]:
-            try:
-                from clearml import Task
-            except ImportError:
-                # Backwards-compatibility for legacy Trains SDK
-                from trains import Task
-
-            task = Task.init("CIFAR10-Training", task_name=output_path.stem)
-            task.connect_configuration(config)
-            # Log hyper parameters
-            hyper_params = [
-                "model",
-                "batch_size",
-                "momentum",
-                "weight_decay",
-                "num_epochs",
-                "learning_rate",
-                "num_warmup_epochs",
-            ]
-            task.connect({k: config[k] for k in hyper_params})
-
     # Setup dataflow, model, optimizer, criterion
     train_loader, test_loader = get_dataflow(config)
 
