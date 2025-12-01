@@ -723,8 +723,8 @@ class HandlersTimeProfiler:
 
         """
         # adopted implementation of torch.autograd.profiler.build_table
-        handler_column_width = max([len(item[0]) for item in results]) + 4  # type: ignore[arg-type]
-        event_column_width = max([len(item[1]) for item in results]) + 4  # type: ignore[arg-type]
+        handler_column_width = max([len(item[0]) for item in results]) + 3  # type: ignore[arg-type]
+        event_column_width = max([len(item[1]) for item in results]) + 5  # type: ignore[arg-type]
 
         DEFAULT_COLUMN_WIDTH = 14
 
