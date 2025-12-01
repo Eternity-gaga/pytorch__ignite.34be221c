@@ -307,25 +307,26 @@ class DataflowBenchmark:
         )
 
     def attach(self, trainer, train_loader):
-
-        from torch.utils.data import DataLoader
-
+        """Attaches the dataflow benchmark to the trainer to run before training starts.
+    
+        Args:
+            trainer: The trainer engine to attach to
+            train_loader: The data loader to benchmark
+        """
         @trainer.on(Events.STARTED)
         def run_benchmark(_):
-            if idist.get_rank() == 0:
-                print("-" * 50)
-                print(" - Dataflow benchmark")
-
+            # Run benchmark
             self.benchmark_dataflow.run(train_loader)
-            t = self.timer.value()
-
+        
+            # Compute and log results
+            total_time = self.timer.value()
+            iter_time = total_time / self.num_iters
+            throughput = self.num_iters / total_time
+        
             if idist.get_rank() == 0:
-                print(" ")
-                print(f" Total time ({self.num_iters} iterations) : {t:.5f} seconds")
-                print(f" time per iteration         : {t / self.num_iters} seconds")
-
-                if isinstance(train_loader, DataLoader):
-                    num_images = train_loader.batch_size * self.num_iters
-                    print(f" number of images / s       : {num_images / t}")
-
-                print("-" * 50)
+                trainer.logger.info(
+                    f"\nDataflow benchmark:\n"
+                    f"\tTotal time: {total_time:.3f}s for {self.num_iters} iterations\n"
+                    f"\tTime per iteration: {iter_time:.6f}s\n"
+                    f"\tThroughput: {throughput:.1f} it/s\n"
+                )
