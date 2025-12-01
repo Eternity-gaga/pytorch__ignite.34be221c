@@ -163,17 +163,6 @@ class _BaseRouge(Metric):
                 self._fmeasure += precision_recall / ((1 - self._alpha) * precision + self._alpha * recall)
             self._num_examples += 1
 
-    @sync_all_reduce("_precision", "_recall", "_fmeasure", "_num_examples")
-    def compute(self) -> Mapping:
-        if self._num_examples == 0:
-            raise NotComputableError("Rouge metric must have at least one example before be computed")
-
-        return {
-            f"{self._metric_name()}-P": float(self._precision / self._num_examples),
-            f"{self._metric_name()}-R": float(self._recall / self._num_examples),
-            f"{self._metric_name()}-F": float(self._fmeasure / self._num_examples),
-        }
-
     @abstractmethod
     def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
         pass
