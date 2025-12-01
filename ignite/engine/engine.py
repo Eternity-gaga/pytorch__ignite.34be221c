@@ -335,8 +335,6 @@ class Engine(Serializable):
                 to ``None`` to search all events.
         """
         if event_name is not None:
-            if event_name not in self._event_handlers:
-                return False
             events: Union[List[Any], Dict[Any, List]] = [event_name]
         else:
             events = self._event_handlers
