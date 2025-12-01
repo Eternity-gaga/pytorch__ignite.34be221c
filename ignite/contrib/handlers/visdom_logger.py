@@ -433,9 +433,6 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler, _BaseVisDrawer):
             for i, param_group in enumerate(self.optimizer.param_groups)
         }
 
-        for k, v in params.items():
-            self.add_scalar(logger, k, v, event_name, global_step)
-
         logger._save()
 
 
