@@ -199,8 +199,6 @@ def run(
     config = locals()
     config.update(config["spawn_kwargs"])
     del config["spawn_kwargs"]
-
-    spawn_kwargs["nproc_per_node"] = nproc_per_node
     if backend == "xla-tpu" and with_amp:
         raise RuntimeError("The value of with_amp should be False if backend is xla")
 
