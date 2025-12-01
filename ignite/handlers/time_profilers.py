@@ -95,19 +95,12 @@ class BasicTimeProfiler:
         }
 
     def _as_first_started(self, engine: Engine) -> None:
-        if hasattr(engine.state.dataloader, "__len__"):
-            num_iters_per_epoch = len(engine.state.dataloader)  # type: ignore[arg-type]
-        else:
-            if engine.state.epoch_length is None:
-                raise ValueError(
-                    "As epoch_length is not set, we can not use BasicTimeProfiler in this case."
-                    "Please, set trainer.run(..., epoch_length=epoch_length) in order to fix this."
-                )
-            num_iters_per_epoch = engine.state.epoch_length
+        self.total_num_iters = self.max_epochs * num_iters_per_epoch
 
         self.max_epochs = cast(int, engine.state.max_epochs)
-        self.total_num_iters = self.max_epochs * num_iters_per_epoch
-        self._reset(self.max_epochs, self.total_num_iters)
+
+        # Let's go
+        self._event_handlers_timer.reset()
 
         self.event_handlers_names = {
             e: [
@@ -118,18 +111,25 @@ class BasicTimeProfiler:
             for e in Events
             if e not in self.events_to_ignore
         }
+        if hasattr(engine.state.dataloader, "__len__"):
+            num_iters_per_epoch = len(engine.state.dataloader)  # type: ignore[arg-type]
+        else:
+            if engine.state.epoch_length is None:
+                raise ValueError(
+                    "As epoch_length is not set, we can not use BasicTimeProfiler in this case."
+                    "Please, set trainer.run(..., epoch_length=epoch_length) in order to fix this."
+                )
+            num_iters_per_epoch = engine.state.epoch_length
+
+        for e, m in zip(self._events, self._fmethods):
+            engine._event_handlers[e].insert(0, (m, (engine,), {}))
+        self._reset(self.max_epochs, self.total_num_iters)
 
         # Setup all other handlers:
         engine._event_handlers[Events.STARTED].append((self._as_last_started, (engine,), {}))
 
-        for e, m in zip(self._events, self._fmethods):
-            engine._event_handlers[e].insert(0, (m, (engine,), {}))
-
         for e, m in zip(self._events, self._lmethods):
             engine._event_handlers[e].append((m, (engine,), {}))
-
-        # Let's go
-        self._event_handlers_timer.reset()
 
     def _as_last_started(self, engine: Engine) -> None:
         self.event_handlers_times[Events.STARTED][0] = self._event_handlers_timer.value()
