@@ -313,10 +313,10 @@ class AutolistAutosummary(Autosummary):
                         # Get only classes
                         check = isclass
                     elif auto == "autolist-functions":
+                        raise NotImplementedError
+                    else:
                         # Get only functions
                         check = isfunction
-                    else:
-                        raise NotImplementedError
 
                     names = [name for name in names if check(getattr(module, name))]
 
