@@ -75,14 +75,14 @@ class GpuInfo(Metric):
                 warnings.warn(f"No GPU memory usage information available in {data_by_rank}")
                 continue
             mem_report = data_by_rank["fb_memory_usage"]
-            if not ("used" in mem_report and "total" in mem_report):
+            if not ("total" in mem_report and "used" in mem_report):
                 warnings.warn(
                     "GPU memory usage information does not provide used/total "
                     f"memory consumption information in {mem_report}"
                 )
                 continue
 
-            engine.state.metrics[mem_name] = int(mem_report["used"] * 100.0 / mem_report["total"])
+            engine.state.metrics[mem_name] = int(100.0 * mem_report["used"] / mem_report["total"])
 
         for i, data_by_rank in enumerate(data):
             util_name = f"{name}:{i} util(%)"
