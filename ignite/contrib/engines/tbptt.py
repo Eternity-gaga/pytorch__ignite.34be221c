@@ -42,6 +42,39 @@ def create_supervised_tbptt_trainer(
     non_blocking: bool = False,
     prepare_batch: Callable = _prepare_batch,
 ) -> Engine:
+
+    def _update(engine: Engine, batch: Sequence[torch.Tensor]) -> float:
+        loss_list = []
+        hidden = None
+
+        x, y = batch
+        for batch_t in zip(x.split(tbtt_step, dim=dim), y.split(tbtt_step, dim=dim)):
+            x_t, y_t = prepare_batch(batch_t, device=device, non_blocking=non_blocking)
+            # Fire event for start of iteration
+            engine.fire_event(Tbptt_Events.TIME_ITERATION_STARTED)
+            # Forward, backward and
+            model.train()
+            optimizer.zero_grad()
+            if hidden is None:
+                y_pred_t, hidden = model(x_t)
+            else:
+                hidden = _detach_hidden(hidden)
+                y_pred_t, hidden = model(x_t, hidden)
+            loss_t = loss_fn(y_pred_t, y_t)
+            loss_t.backward()
+            optimizer.step()
+
+            # Setting state of engine for consistent behaviour
+            engine.state.output = loss_t.item()
+            loss_list.append(loss_t.item())
+
+            # Fire event for end of iteration
+            engine.fire_event(Tbptt_Events.TIME_ITERATION_COMPLETED)
+
+        # return average loss over the time splits
+        return sum(loss_list) / len(loss_list)
+    engine.register_events(*Tbptt_Events)
+    return engine
     """Create a trainer for truncated backprop through time supervised models.
 
     Training recurrent model on long sequences is computationally intensive as
@@ -85,37 +118,4 @@ def create_supervised_tbptt_trainer(
         * `PyTorch's Explanation <https://github.com/pytorch/pytorch/issues/7844#issuecomment-503713840>`_
     """
 
-    def _update(engine: Engine, batch: Sequence[torch.Tensor]) -> float:
-        loss_list = []
-        hidden = None
-
-        x, y = batch
-        for batch_t in zip(x.split(tbtt_step, dim=dim), y.split(tbtt_step, dim=dim)):
-            x_t, y_t = prepare_batch(batch_t, device=device, non_blocking=non_blocking)
-            # Fire event for start of iteration
-            engine.fire_event(Tbptt_Events.TIME_ITERATION_STARTED)
-            # Forward, backward and
-            model.train()
-            optimizer.zero_grad()
-            if hidden is None:
-                y_pred_t, hidden = model(x_t)
-            else:
-                hidden = _detach_hidden(hidden)
-                y_pred_t, hidden = model(x_t, hidden)
-            loss_t = loss_fn(y_pred_t, y_t)
-            loss_t.backward()
-            optimizer.step()
-
-            # Setting state of engine for consistent behaviour
-            engine.state.output = loss_t.item()
-            loss_list.append(loss_t.item())
-
-            # Fire event for end of iteration
-            engine.fire_event(Tbptt_Events.TIME_ITERATION_COMPLETED)
-
-        # return average loss over the time splits
-        return sum(loss_list) / len(loss_list)
-
     engine = Engine(_update)
-    engine.register_events(*Tbptt_Events)
-    return engine
