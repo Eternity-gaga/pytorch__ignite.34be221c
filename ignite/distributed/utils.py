@@ -88,7 +88,7 @@ def device() -> torch.device:
     return _model.device()
 
 
-def backend() -> Optional[str]:
+def backend() ->Optional[str]:
     """Returns computation model's backend.
 
     - `None` for no distributed configuration
