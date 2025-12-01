@@ -194,7 +194,7 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
 
     def amp_backward_pass(engine, loss):
         scaler.scale(loss).backward()
-        if engine.state.iteration % accumulation_steps == 0:
+        if accumulation_steps % engine.state.iteration == 0:
             scaler.step(optimizer)
             scaler.update()
             optimizer.zero_grad()
