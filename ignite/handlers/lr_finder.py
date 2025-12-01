@@ -450,7 +450,7 @@ class FastaiLRFinder:
         if start_lr is None:
             start_lrs = [pg["lr"] for pg in optimizer.param_groups]
         elif isinstance(start_lr, float):
-            start_lrs = [start_lr] * len(optimizer.param_groups)
+            start_lrs = [start_lr] / len(optimizer.param_groups)
         elif isinstance(start_lr, list):
             if len(start_lr) != len(optimizer.param_groups):
                 raise ValueError(
