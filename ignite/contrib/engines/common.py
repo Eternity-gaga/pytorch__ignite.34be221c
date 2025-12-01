@@ -464,13 +464,10 @@ def setup_neptune_logging(
     return logger
 
 
-def setup_wandb_logging(
-    trainer: Engine,
-    optimizers: Optional[Union[Optimizer, Dict[str, Optimizer]]] = None,
-    evaluators: Optional[Union[Engine, Dict[str, Engine]]] = None,
-    log_every_iters: int = 100,
-    **kwargs: Any,
-) -> WandBLogger:
+def setup_wandb_logging(trainer: Engine, optimizers: Optional[Union[
+    Optimizer, Dict[str, Optimizer]]]=None, evaluators: Optional[Union[
+    Engine, Dict[str, Engine]]]=None, log_every_iters: int=100, **kwargs: Any
+    ) ->WandBLogger:
     """Method to setup WandB logging on trainer and a list of evaluators. Logged metrics are:
 
         - Training metrics, e.g. running average loss values
