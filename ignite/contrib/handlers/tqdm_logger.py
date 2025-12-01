@@ -114,28 +114,8 @@ class ProgressBar(BaseLogger):
         Events.COMPLETED,
     ]
 
-    def __init__(
-        self,
-        persist: bool = False,
-        bar_format: Union[
-            str, None
-        ] = "{desc}[{n_fmt}/{total_fmt}] {percentage:3.0f}%|{bar}{postfix} [{elapsed}<{remaining}]",
-        **tqdm_kwargs: Any,
-    ):
-
-        try:
-            from tqdm.autonotebook import tqdm
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This contrib module requires tqdm to be installed. "
-                "Please install it with command: \n pip install tqdm"
-            )
-
-        self.pbar_cls = tqdm
-        self.pbar = None
-        self.persist = persist
-        self.bar_format = bar_format
-        self.tqdm_kwargs = tqdm_kwargs
+    def _create_output_handler(self, *args: Any, **kwargs: Any) -> "_OutputHandler":
+        return _OutputHandler(*args, **kwargs)
 
     def _reset(self, pbar_total: Optional[int]) -> None:
         self.pbar = self.pbar_cls(
@@ -152,6 +132,10 @@ class ProgressBar(BaseLogger):
             self.pbar.close()
         self.pbar = None
 
+    def _create_opt_params_handler(self, *args: Any, **kwargs: Any) -> Callable:  # type: ignore[empty-body]
+        """Intentionally empty"""
+        pass
+
     @staticmethod
     def _compare_lt(
         event1: Union[Events, CallableEventWithFilter], event2: Union[Events, CallableEventWithFilter]
@@ -160,16 +144,11 @@ class ProgressBar(BaseLogger):
         i2 = ProgressBar._events_order.index(event2)
         return i1 < i2
 
-    def log_message(self, message: str) -> None:
-        """
-        Logs a message, preserving the progress bar correct output format.
-
-        Args:
-            message: string you wish to log.
-        """
-        from tqdm import tqdm
-
-        tqdm.write(message, file=self.tqdm_kwargs.get("file", None))
+    def attach_opt_params_handler(  # type: ignore[empty-body]
+        self, engine: Engine, event_name: Union[str, Events], *args: Any, **kwargs: Any
+    ) -> RemovableEventHandle:
+        """Intentionally empty"""
+        pass
 
     def attach(  # type: ignore[override]
         self,
@@ -223,18 +202,39 @@ class ProgressBar(BaseLogger):
         super(ProgressBar, self).attach(engine, log_handler, event_name)
         engine.add_event_handler(closing_event_name, self._close)
 
-    def attach_opt_params_handler(  # type: ignore[empty-body]
-        self, engine: Engine, event_name: Union[str, Events], *args: Any, **kwargs: Any
-    ) -> RemovableEventHandle:
-        """Intentionally empty"""
-        pass
+    def __init__(
+        self,
+        persist: bool = False,
+        bar_format: Union[
+            str, None
+        ] = "{desc}[{n_fmt}/{total_fmt}] {percentage:3.0f}%|{bar}{postfix} [{elapsed}<{remaining}]",
+        **tqdm_kwargs: Any,
+    ):
 
-    def _create_output_handler(self, *args: Any, **kwargs: Any) -> "_OutputHandler":
-        return _OutputHandler(*args, **kwargs)
+        try:
+            from tqdm.autonotebook import tqdm
+        except ImportError:
+            raise ModuleNotFoundError(
+                "This contrib module requires tqdm to be installed. "
+                "Please install it with command: \n pip install tqdm"
+            )
 
-    def _create_opt_params_handler(self, *args: Any, **kwargs: Any) -> Callable:  # type: ignore[empty-body]
-        """Intentionally empty"""
-        pass
+        self.pbar_cls = tqdm
+        self.pbar = None
+        self.persist = persist
+        self.bar_format = bar_format
+        self.tqdm_kwargs = tqdm_kwargs
+
+    def log_message(self, message: str) -> None:
+        """
+        Logs a message, preserving the progress bar correct output format.
+
+        Args:
+            message: string you wish to log.
+        """
+        from tqdm import tqdm
+
+        tqdm.write(message, file=self.tqdm_kwargs.get("file", None))
 
 
 class _OutputHandler(BaseOutputHandler):

@@ -158,8 +158,6 @@ class TensorboardLogger(BaseLogger):
                     "or upgrade PyTorch using your package manager of choice (pip or conda)."
                 )
 
-        self.writer = SummaryWriter(*args, **kwargs)
-
     def __getattr__(self, attr: Any) -> Any:
         return getattr(self.writer, attr)
 
