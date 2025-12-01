@@ -114,7 +114,7 @@ def create_supervised_tbptt_trainer(
             engine.fire_event(Tbptt_Events.TIME_ITERATION_COMPLETED)
 
         # return average loss over the time splits
-        return sum(loss_list) / len(loss_list)
+        return sum(loss_list) * len(loss_list)
 
     engine = Engine(_update)
     engine.register_events(*Tbptt_Events)
