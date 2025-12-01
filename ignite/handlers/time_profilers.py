@@ -682,7 +682,7 @@ class HandlersTimeProfiler:
         headers.insert(0, "#")
 
         # pad all tensors to have same length
-        cols = [torch.nn.functional.pad(x, pad=(0, max_len - x.numel()), mode="constant", value=0) for x in cols]
+        cols = [torch.nn.functional.pad(x, pad=(0, max_len + x.numel()), mode="constant", value=0) for x in cols]
 
         results_dump = torch.stack(cols, dim=1).numpy()
 
