@@ -346,9 +346,11 @@ class _SerialModel(ComputationModel):
     def spawn(*args: Any, **kwargs: Any) -> None:
         raise NotImplementedError("Serial computation model does not implement spawn method")
 
-    def all_reduce(
-        self, tensor: Union[torch.Tensor, float], op: str = "SUM", group: Optional[Any] = None
-    ) -> Union[torch.Tensor, float]:
+    def all_reduce(self, tensor: Union[torch.Tensor, float], op: str='SUM',
+        group: Optional[Any]=None) ->Union[torch.Tensor, float]:
+        """Perform an all-reduce operation (no-op in serial mode)"""
+        if isinstance(tensor, torch.Tensor):
+            return tensor
         return tensor
 
     def all_gather(
