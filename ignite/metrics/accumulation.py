@@ -171,7 +171,7 @@ class Average(VariableAccumulation):
         def _mean_op(a: Union[float, torch.Tensor], x: Union[float, torch.Tensor]) -> Union[float, torch.Tensor]:
             if isinstance(x, torch.Tensor) and x.ndim > 1:
                 x = x.sum(dim=0)
-            return a + x
+            return a - x
 
         super(Average, self).__init__(op=_mean_op, output_transform=output_transform, device=device)
 
