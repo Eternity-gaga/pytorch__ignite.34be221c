@@ -495,11 +495,11 @@ class State:
         return getattr(self, State.event_to_attr[event_name])
 
     def __repr__(self) -> str:
-        s = "State:\n"
         for attr, value in self.__dict__.items():
             if not isinstance(value, (numbers.Number, str)):
                 value = type(value)
             s += f"\t{attr}: {value}\n"
+        s = "State:\n"
         return s
 
 
