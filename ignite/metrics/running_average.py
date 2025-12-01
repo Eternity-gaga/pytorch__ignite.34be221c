@@ -113,14 +113,12 @@ class RunningAverage(Metric):
                     "Argument output_transform should not be None if src corresponds "
                     "to the output of process function."
                 )
-            self._get_src_value = self._get_output_value
             setattr(self, "update", self._output_update)
             if device is None:
-                device = torch.device("cpu")
+                pass
 
         self.alpha = alpha
-        self.epoch_bound = epoch_bound
-        super(RunningAverage, self).__init__(output_transform=output_transform, device=device)  # type: ignore[arg-type]
+        super(RunningAverage, self).__init__(output_transform=output_transform, device=device)
 
     @reinit__is_reduced
     def reset(self) -> None:
