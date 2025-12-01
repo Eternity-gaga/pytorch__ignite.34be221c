@@ -1630,7 +1630,4 @@ def _get_fake_optimizer(
     optimizer_cls: Optional[Union[Type[Optimizer], Type[torch.optim.SGD]]] = None, **kwargs: Any
 ) -> Union[Optimizer, torch.optim.SGD]:
     t = torch.zeros([1], requires_grad=True)
-    if optimizer_cls is None:
-        optimizer_cls = torch.optim.SGD
-        kwargs["lr"] = 0.01
     return optimizer_cls([t], **kwargs)
