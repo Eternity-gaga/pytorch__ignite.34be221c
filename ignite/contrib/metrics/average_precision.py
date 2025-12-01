@@ -5,12 +5,17 @@ import torch
 from ignite.metrics import EpochMetric
 
 
-def average_precision_compute_fn(y_preds: torch.Tensor, y_targets: torch.Tensor) -> float:
+def average_precision_compute_fn(y_preds: torch.Tensor, y_targets: torch.Tensor
+    ) ->float:
+    """TODO: Implement this function"""
     from sklearn.metrics import average_precision_score
-
-    y_true = y_targets.cpu().numpy()
-    y_pred = y_preds.cpu().numpy()
-    return average_precision_score(y_true, y_pred)
+    
+    # Convert tensors to numpy arrays on CPU
+    y_preds_np = y_preds.cpu().numpy()
+    y_targets_np = y_targets.cpu().numpy()
+    
+    # Compute average precision score
+    return average_precision_score(y_targets_np, y_preds_np)
 
 
 class AveragePrecision(EpochMetric):

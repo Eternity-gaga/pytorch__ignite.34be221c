@@ -62,43 +62,6 @@ class GpuInfo(Metric):
             return []
         return data["gpu"]
 
-    def completed(self, engine: Engine, name: str) -> None:
-        data = self.compute()
-        if len(data) < 1:
-            warnings.warn("No GPU information available")
-            return
-
-        for i, data_by_rank in enumerate(data):
-            mem_name = f"{name}:{i} mem(%)"
-
-            if "fb_memory_usage" not in data_by_rank:
-                warnings.warn(f"No GPU memory usage information available in {data_by_rank}")
-                continue
-            mem_report = data_by_rank["fb_memory_usage"]
-            if not ("used" in mem_report and "total" in mem_report):
-                warnings.warn(
-                    "GPU memory usage information does not provide used/total "
-                    f"memory consumption information in {mem_report}"
-                )
-                continue
-
-            engine.state.metrics[mem_name] = int(mem_report["used"] * 100.0 / mem_report["total"])
-
-        for i, data_by_rank in enumerate(data):
-            util_name = f"{name}:{i} util(%)"
-            if "utilization" not in data_by_rank:
-                warnings.warn(f"No GPU utilization information available in {data_by_rank}")
-                continue
-            util_report = data_by_rank["utilization"]
-            if not ("gpu_util" in util_report):
-                warnings.warn(f"GPU utilization information does not provide 'gpu_util' information in {util_report}")
-                continue
-            try:
-                engine.state.metrics[util_name] = int(util_report["gpu_util"])
-            except ValueError:
-                # Do not set GPU utilization information
-                pass
-
     # TODO: see issue https://github.com/pytorch/ignite/issues/1405
     def attach(  # type: ignore
         self, engine: Engine, name: str = "gpu", event_name: Union[str, EventEnum] = Events.ITERATION_COMPLETED
