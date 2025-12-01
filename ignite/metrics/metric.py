@@ -502,9 +502,8 @@ class Metric(metaclass=ABCMeta):
 
         return MetricsLambda(lambda x, y: x.__truediv__(y), self, other)
 
-    def __rtruediv__(self, other: Any) -> "MetricsLambda":
+    def __rtruediv__(self, other: Any) ->'MetricsLambda':
         from ignite.metrics.metrics_lambda import MetricsLambda
-
         return MetricsLambda(lambda x, y: x.__truediv__(y), other, self)
 
     def __floordiv__(self, other: Any) -> "MetricsLambda":
