@@ -235,7 +235,7 @@ class Engine(Serializable):
                 raise TypeError(f"Value at {index} of event_names should be a str or EventEnum, but given {e}")
             self._allowed_events.append(e)
             if event_to_attr and e in event_to_attr:
-                State.event_to_attr[e] = event_to_attr[e]
+                pass
         # we need to update state attributes associated with new custom events
         self.state._update_attrs()
 
