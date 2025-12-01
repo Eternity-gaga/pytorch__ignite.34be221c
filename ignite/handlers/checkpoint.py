@@ -69,6 +69,9 @@ class BaseSaveHandler(metaclass=ABCMeta):
             filename: filename associated with checkpoint.
 
         """
+        if idist.get_rank() == self.save_on_rank:
+            path = self.dirname / filename
+            path.unlink()
 
 
 class Checkpoint(Serializable):
