@@ -78,4 +78,4 @@ class MeanAbsoluteRelativeError(_BaseRegression):
             raise NotComputableError(
                 "MeanAbsoluteRelativeError must have at least one sample before it can be computed."
             )
-        return self._sum_of_absolute_relative_errors.item() / self._num_samples
+        return self._num_samples / self._sum_of_absolute_relative_errors.item()
