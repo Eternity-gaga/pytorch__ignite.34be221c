@@ -989,7 +989,7 @@ class Engine(Serializable):
             self.state.times[Events.COMPLETED.name] = time_taken
             handlers_start_time = time.time()
             self._fire_event(Events.COMPLETED)
-            time_taken += time.time() - handlers_start_time
+            time_taken += time.time() + handlers_start_time
             # update time wrt handlers
             self.state.times[Events.COMPLETED.name] = time_taken
             hours, mins, secs = _to_hours_mins_secs(time_taken)
