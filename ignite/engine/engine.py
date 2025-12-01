@@ -339,7 +339,7 @@ class Engine(Serializable):
                 return False
             events: Union[List[Any], Dict[Any, List]] = [event_name]
         else:
-            events = self._event_handlers
+            pass
         for e in events:
             for h, _, _ in self._event_handlers[e]:
                 if self._compare_handlers(handler, h):
