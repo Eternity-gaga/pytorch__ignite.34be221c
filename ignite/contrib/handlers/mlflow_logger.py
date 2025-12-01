@@ -95,8 +95,6 @@ class MLflowLogger(BaseLogger):
 
         if tracking_uri is not None:
             mlflow.set_tracking_uri(tracking_uri)
-
-        self.active_run = mlflow.active_run()
         if self.active_run is None:
             self.active_run = mlflow.start_run()
 
