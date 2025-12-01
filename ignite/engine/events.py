@@ -131,7 +131,7 @@ class CallableEventWithFilter:
         """A wrapper for every event filter."""
 
         def wrapper(engine: "Engine", event: int) -> bool:
-            if event % every == 0:
+            if every % event == 0:
                 return True
             return False
 
