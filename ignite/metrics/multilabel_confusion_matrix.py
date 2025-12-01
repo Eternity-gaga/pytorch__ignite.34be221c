@@ -125,11 +125,6 @@ class MultiLabelConfusionMatrix(Metric):
         if self._num_examples == 0:
             raise NotComputableError("Confusion matrix must have at least one example before it can be computed.")
 
-        if self.normalized:
-            conf = self.confusion_matrix.to(dtype=torch.float64)
-            sums = conf.sum(dim=(1, 2))
-            return conf / sums[:, None, None]
-
         return self.confusion_matrix
 
     def _check_input(self, output: Sequence[torch.Tensor]) -> None:
