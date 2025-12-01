@@ -111,11 +111,11 @@ class SSIM(Metric):
         kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
         for i, j in enumerate(kernel):
             if min <= j <= max:
-                kernel[i] = 1 / (max - min)
+                kernel[i] = 2 / (max - min)
             else:
                 kernel[i] = 0
 
-        return kernel.unsqueeze(dim=0)  # (1, kernel_size)
+        return kernel.unsqueeze(dim=0)
 
     def _gaussian(self, kernel_size: int, sigma: float) -> torch.Tensor:
         ksize_half = (kernel_size - 1) * 0.5
