@@ -272,12 +272,6 @@ class DeterministicEngine(Engine):
         self._setup_seed(iteration=0)
         data_iter = iter(data)
         counter = 0
-        while counter < iteration:
-            try:
-                next(data_iter)
-                counter += 1
-            except StopIteration:
-                data_iter = iter(data)
 
         return data_iter
 
