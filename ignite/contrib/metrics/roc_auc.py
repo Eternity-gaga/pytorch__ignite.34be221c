@@ -73,20 +73,19 @@ class ROC_AUC(EpochMetric):
             0.6666...
     """
 
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        check_compute_fn: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-
+    def __init__(self, output_transform: Callable=lambda x: x, check_compute_fn:
+        bool=False, device: Union[str, torch.device]=torch.device('cpu')):
+        """TODO: Implement this function"""
         try:
             from sklearn.metrics import roc_auc_score  # noqa: F401
         except ImportError:
             raise ModuleNotFoundError("This contrib module requires scikit-learn to be installed.")
 
         super(ROC_AUC, self).__init__(
-            roc_auc_compute_fn, output_transform=output_transform, check_compute_fn=check_compute_fn, device=device
+            roc_auc_compute_fn,
+            output_transform=output_transform,
+            check_compute_fn=check_compute_fn,
+            device=device,
         )
 
 
