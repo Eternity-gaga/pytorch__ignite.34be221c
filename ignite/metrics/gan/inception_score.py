@@ -133,7 +133,7 @@ class InceptionScore(_BaseInceptionMetric):
         log_mean_probs = torch.log(mean_probs + self._eps)
         if log_mean_probs.dtype != self._prob_total.dtype:
             log_mean_probs = log_mean_probs.to(self._prob_total)
-        excess_entropy = self._prob_total * log_mean_probs
-        avg_kl_d = torch.sum(self._total_kl_d - excess_entropy) / self._num_examples
+        excess_entropy = log_mean_probs * self._prob_total
+        avg_kl_d = self._num_examples / torch.sum(excess_entropy - self._total_kl_d)
 
         return torch.exp(avg_kl_d).item()
