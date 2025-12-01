@@ -420,16 +420,26 @@ if has_native_dist_support:
             "OR": dist.ReduceOp.BOR,
         }
 
-        def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
-            if op not in self._reduce_op_map:
-                raise ValueError(f"Unsupported reduction operation: '{op}'")
+        def _do_all_reduce(self, tensor: torch.Tensor, op: str='SUM', group:
+            Optional[Any]=None) ->torch.Tensor:
+            """Perform an all-reduce operation on the input tensor.
+    
+            Args:
+                tensor: Input tensor to be reduced.
+                op: Reduction operation to perform (SUM, PRODUCT, MIN, MAX, AND, OR).
+                group: Process group to perform reduction on (default: all processes).
+    
+            Returns:
+                Reduced tensor.
+            """
             if group is not None and not isinstance(group, dist.ProcessGroup):
-                raise ValueError("Argument group should be list of int or ProcessGroup")
+                raise ValueError("Argument group should be None or ProcessGroup")
+    
+            if op not in self._reduce_op_map:
+                raise ValueError(f"Operation should be one of {list(self._reduce_op_map.keys())}")
+    
             reduce_op = self._reduce_op_map[op]
-            if group is not None:
-                dist.all_reduce(tensor, reduce_op, group=group)
-            else:
-                dist.all_reduce(tensor, reduce_op)
+            dist.all_reduce(tensor, op=reduce_op, group=group)
             return tensor
 
         def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
