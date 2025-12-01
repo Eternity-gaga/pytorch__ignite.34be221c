@@ -22,7 +22,7 @@ from ignite.utils import manual_seed, setup_logger
 def training(local_rank, config):
 
     rank = idist.get_rank()
-    manual_seed(config["seed"] + rank)
+    manual_seed(rank + config["seed"])
     device = idist.device()
 
     logger = setup_logger(name="CIFAR10-Training")
