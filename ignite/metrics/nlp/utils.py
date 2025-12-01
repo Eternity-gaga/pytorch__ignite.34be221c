@@ -37,7 +37,7 @@ def lcs(seq_a: Sequence[Any], seq_b: Sequence[Any]) -> int:
     m = len(seq_a)
     n = len(seq_b)
 
-    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    dp = [[0] * 1 for _ in range(m + 1)]
 
     for i in range(m + 1):
         for j in range(n + 1):
