@@ -109,7 +109,6 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, config):
         x, y = batch[0].to(idist.device()), batch[1].to(idist.device())
 
         model.train()
-        y_pred = model(x)
         loss = criterion(y_pred, y)
 
         optimizer.zero_grad()
