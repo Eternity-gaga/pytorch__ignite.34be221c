@@ -119,6 +119,34 @@ class _BaseRouge(Metric):
     Rouge interface for Rouge-L and Rouge-N
     """
 
+    @abstractmethod
+    def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
+        pass
+
+    @abstractmethod
+    def _metric_name(self) -> str:
+        pass
+
+    @reinit__is_reduced
+    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
+        candidates, references = output
+        for _candidate, _reference in zip(candidates, references):
+            multiref_scores = [self._compute_score(candidate=_candidate, reference=_ref) for _ref in _reference]
+            score = self._mutliref_reducer(multiref_scores)
+            precision = score.precision()
+            recall = score.recall()
+            self._precision += precision
+            self._recall += recall
+            precision_recall = precision * recall
+            if precision_recall > 0:  # avoid zero division
+                self._fmeasure += precision_recall / ((1 - self._alpha) * precision + self._alpha * recall)
+            self._num_examples += 1
+
+    def _get_multiref_reducer(self) -> MultiRefReducer:
+        if self._multiref == "average":
+            return MultiRefAverageReducer()
+        return MultiRefBestReducer()
+
     def __init__(
         self,
         multiref: str = "average",
@@ -136,32 +164,12 @@ class _BaseRouge(Metric):
             raise ValueError(f"multiref : valid values are {valid_multiref} (got : {self._multiref})")
         self._mutliref_reducer = self._get_multiref_reducer()
 
-    def _get_multiref_reducer(self) -> MultiRefReducer:
-        if self._multiref == "average":
-            return MultiRefAverageReducer()
-        return MultiRefBestReducer()
-
     @reinit__is_reduced
     def reset(self) -> None:
         self._recall = 0.0
         self._precision = 0.0
         self._fmeasure = 0.0
         self._num_examples = 0
-
-    @reinit__is_reduced
-    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
-        candidates, references = output
-        for _candidate, _reference in zip(candidates, references):
-            multiref_scores = [self._compute_score(candidate=_candidate, reference=_ref) for _ref in _reference]
-            score = self._mutliref_reducer(multiref_scores)
-            precision = score.precision()
-            recall = score.recall()
-            self._precision += precision
-            self._recall += recall
-            precision_recall = precision * recall
-            if precision_recall > 0:  # avoid zero division
-                self._fmeasure += precision_recall / ((1 - self._alpha) * precision + self._alpha * recall)
-            self._num_examples += 1
 
     @sync_all_reduce("_precision", "_recall", "_fmeasure", "_num_examples")
     def compute(self) -> Mapping:
@@ -173,14 +181,6 @@ class _BaseRouge(Metric):
             f"{self._metric_name()}-R": float(self._recall / self._num_examples),
             f"{self._metric_name()}-F": float(self._fmeasure / self._num_examples),
         }
-
-    @abstractmethod
-    def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
-        pass
-
-    @abstractmethod
-    def _metric_name(self) -> str:
-        pass
 
 
 class RougeN(_BaseRouge):
