@@ -149,18 +149,36 @@ class _BaseRouge(Metric):
         self._num_examples = 0
 
     @reinit__is_reduced
-    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
+    @reinit__is_reduced
+    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[
+        Sequence[Any]]]]) -> None:
+        """Update the metric state using the passed batch output.
+
+        Args:
+            output: A tuple containing candidate sequences and reference sequences.
+                - candidate sequences: list of tokenized candidate sentences
+                - reference sequences: list of lists of tokenized reference sentences
+        """
         candidates, references = output
-        for _candidate, _reference in zip(candidates, references):
-            multiref_scores = [self._compute_score(candidate=_candidate, reference=_ref) for _ref in _reference]
-            score = self._mutliref_reducer(multiref_scores)
+        for candidate, refs in zip(candidates, references):
+            # Compute scores against all references
+            scores = [self._compute_score(candidate, ref) for ref in refs]
+            # Reduce multiple reference scores
+            score = self._mutliref_reducer(scores)
+        
             precision = score.precision()
             recall = score.recall()
+        
+            # Compute fmeasure
+            if precision + recall > 0:
+                fmeasure = (1 + self._alpha**2) * (precision * recall) / (self._alpha**2 * precision + recall)
+            else:
+                fmeasure = 0.0
+            
+            # Accumulate values
             self._precision += precision
             self._recall += recall
-            precision_recall = precision * recall
-            if precision_recall > 0:  # avoid zero division
-                self._fmeasure += precision_recall / ((1 - self._alpha) * precision + self._alpha * recall)
+            self._fmeasure += fmeasure
             self._num_examples += 1
 
     @sync_all_reduce("_precision", "_recall", "_fmeasure", "_num_examples")
