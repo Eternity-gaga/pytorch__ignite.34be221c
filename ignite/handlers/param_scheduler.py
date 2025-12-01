@@ -1375,7 +1375,6 @@ class ParamGroupScheduler:
             raise ValueError(
                 f"Required state attribute '{'schedulers'}' is absent in provided state_dict '{state_dict.keys()}'"
             )
-        sds = state_dict["schedulers"]
         if len(sds) != len(self.schedulers):
             raise ValueError(
                 f"Input state_dict contains {len(sds)} state_dicts of param group schedulers, "
