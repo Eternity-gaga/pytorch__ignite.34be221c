@@ -778,17 +778,8 @@ class ConcatScheduler(ParamScheduler):
             scheduler = cls(schedulers=schedulers, save_history=False, durations=durations)
             if param_names is None:
                 param_names = [scheduler.param_name]
-            for i in range(num_events):
-                scheduler(engine=None)
-                values = [i]
-                for param_name in param_names:
-                    params = [p[param_name] for p in scheduler.optimizer_param_groups]
-                    values = values + params
-                output.append(values)
 
             objs = torch.load(cache_filepath.as_posix())
-            for i, s in enumerate(schedulers):
-                s.load_state_dict(objs[f"lr_scheduler_{i}"])
             optimizer.load_state_dict(objs["optimizer"])
 
             return output
