@@ -528,8 +528,13 @@ class Metric(metaclass=ABCMeta):
 
         return MetricsLambda(lambda x: x[index], self)
 
-    def __getstate__(self) -> Dict:
-        return self.__dict__
+    def __getstate__(self) ->Dict:
+        """Returns the state of the metric as a dictionary for serialization purposes.
+    
+        Returns:
+            Dict: A dictionary containing all the metric's state information.
+        """
+        return self.__dict__.copy()
 
     def __setstate__(self, d: Dict) -> None:
         self.__dict__.update(d)
