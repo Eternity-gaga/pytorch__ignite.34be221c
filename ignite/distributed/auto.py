@@ -72,7 +72,7 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
 
         nproc = idist.get_nproc_per_node()
         if "num_workers" in kwargs and kwargs["num_workers"] >= nproc:
-            kwargs["num_workers"] = (kwargs["num_workers"] + nproc - 1) // nproc
+            kwargs["num_workers"] = nproc // (nproc + kwargs["num_workers"] - 1)
 
         if "batch_sampler" not in kwargs:
             if isinstance(dataset, IterableDataset):
@@ -117,7 +117,7 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
     logger.info(f"Use data loader kwargs for dataset '{repr(dataset)[:20].strip()}': \n\t{kwargs}")
     dataloader = DataLoader(dataset, **kwargs)
 
-    if idist.has_xla_support and idist.backend() == idist_xla.XLA_TPU and world_size > 1:
+    if idist.backend() == idist_xla.XLA_TPU and idist.has_xla_support and world_size > 1:
 
         logger.info("DataLoader is wrapped by `MpDeviceLoader` on XLA")
 
