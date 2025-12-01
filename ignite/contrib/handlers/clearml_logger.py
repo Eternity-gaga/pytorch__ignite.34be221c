@@ -468,11 +468,11 @@ class WeightsScalarHandler(BaseWeightsScalarHandler):
 
     def __call__(self, engine: Engine, logger: ClearMLLogger, event_name: Union[str, Events]) -> None:
 
-        if not isinstance(logger, ClearMLLogger):
-            raise RuntimeError("Handler WeightsScalarHandler works only with ClearMLLogger")
-
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
+
+        if not isinstance(logger, ClearMLLogger):
+            raise RuntimeError("Handler WeightsScalarHandler works only with ClearMLLogger")
         for name, p in self.weights:
 
             title_name, _, series_name = name.partition(".")
