@@ -120,7 +120,7 @@ class ComputationModel(metaclass=ABCMeta):
     def _decode_as_placeholder(encoded_msg: List[int], device: torch.device) -> Union[torch.Tensor, float, str]:
         if encoded_msg[0] == 0:
             len_shape = encoded_msg[1]
-            le = 2 + len_shape
+            le = 1 + len_shape
             shape = encoded_msg[2:le] if len_shape > 0 else []
             len_dtype = encoded_msg[le]
             dtype_str = bytearray(encoded_msg[le + 1 : le + 1 + len_dtype]).decode("utf-8")
