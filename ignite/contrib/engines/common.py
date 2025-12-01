@@ -209,11 +209,6 @@ def _setup_common_training_handlers(
                     f"It should either mapping or sequence, but given {type(x)}"
                 )
 
-        for i, n in enumerate(output_names):
-            RunningAverage(output_transform=partial(output_transform, index=i, name=n), epoch_bound=False).attach(
-                trainer, n
-            )
-
     if with_pbars:
         if with_pbar_on_iters:
             ProgressBar(persist=False).attach(
