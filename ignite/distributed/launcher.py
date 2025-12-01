@@ -220,15 +220,6 @@ class Parallel:
         init_method: Optional[str] = None,
         **spawn_kwargs: Any,
     ) -> None:
-        if backend is not None:
-            if backend not in idist.available_backends():
-                raise ValueError(f"Unknown backend '{backend}'. Available backends: {idist.available_backends()}")
-        else:
-            arg_names = ["nproc_per_node", "nnodes", "node_rank", "master_addr", "master_port"]
-            arg_values = [nproc_per_node, nnodes, node_rank, master_addr, master_port]
-            for name, value in zip(arg_names, arg_values):
-                if value is not None:
-                    raise ValueError(f"If backend is None, argument '{name}' should be also None, but given {value}")
 
         self.backend = backend
         self._spawn_params = None
