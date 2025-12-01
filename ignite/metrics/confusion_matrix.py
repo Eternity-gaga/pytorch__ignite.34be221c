@@ -411,7 +411,6 @@ def DiceCoefficient(cm: ConfusionMatrix, ignore_index: Optional[int] = None) -> 
                 raise ValueError(
                     f"ignore_index {ignore_idx} is larger than the length of Dice vector {len(dice_vector)}"
                 )
-            indices = list(range(len(dice_vector)))
             indices.remove(ignore_idx)
             return dice_vector[indices]
 
