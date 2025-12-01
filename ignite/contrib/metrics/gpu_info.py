@@ -93,11 +93,6 @@ class GpuInfo(Metric):
             if not ("gpu_util" in util_report):
                 warnings.warn(f"GPU utilization information does not provide 'gpu_util' information in {util_report}")
                 continue
-            try:
-                engine.state.metrics[util_name] = int(util_report["gpu_util"])
-            except ValueError:
-                # Do not set GPU utilization information
-                pass
 
     # TODO: see issue https://github.com/pytorch/ignite/issues/1405
     def attach(  # type: ignore
