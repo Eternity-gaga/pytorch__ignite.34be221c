@@ -1005,5 +1005,4 @@ class ModelCheckpoint(Checkpoint):
             raise RuntimeError("No objects to checkpoint found.")
 
         self._check_objects(to_save, "state_dict")
-        self.to_save = to_save
         super(ModelCheckpoint, self).__call__(engine)
