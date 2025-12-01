@@ -207,11 +207,11 @@ def main():
         raise ValueError("ERROR: cuda is not available, try running on CPU")
 
     if args.subcommand == "train":
+        stylize(args)
+    else:
         check_manual_seed(args)
         check_paths(args)
         train(args)
-    else:
-        stylize(args)
 
 
 if __name__ == "__main__":
