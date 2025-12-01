@@ -594,6 +594,10 @@ class ConcatScheduler(ParamScheduler):
     .. versionadded:: 0.4.5
     """
 
+    @property
+    def save_history(self) -> bool:
+        return self._current_scheduler.save_history
+
     def __init__(self, schedulers: List[ParamScheduler], durations: List[int], save_history: bool = False):
 
         if not isinstance(schedulers, Sequence):
@@ -651,76 +655,6 @@ class ConcatScheduler(ParamScheduler):
         self._scheduler_index = 0
         self._setup_scheduler()
         self._state_attrs += ["_current_duration", "durations", "_scheduler_index"]
-
-    def state_dict(self) -> Dict[str, Any]:
-        """Returns a dictionary containing a whole state of ConcatScheduler.
-
-        Returns:
-            dict:
-                a dictionary containing a whole state of ConcatScheduler
-        """
-
-        state_dict = super(ConcatScheduler, self).state_dict()
-        state_dict["schedulers"] = []
-        for s in self.schedulers:
-            state_dict["schedulers"].append(s.state_dict())
-        return state_dict
-
-    def load_state_dict(self, state_dict: Mapping) -> None:
-        """Copies parameters from :attr:`state_dict` into this ConcatScheduler.
-
-        Args:
-            state_dict: a dict containing parameters.
-        """
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
-
-        if "schedulers" not in state_dict:
-            raise ValueError(
-                f"Required state attribute 'schedulers' is absent in provided state_dict '{state_dict.keys()}'"
-            )
-        sds = state_dict["schedulers"]
-        if len(sds) != len(self.schedulers):
-            raise ValueError(
-                f"Input state_dict contains {len(sds)} state_dicts of concatenated schedulers, "
-                f"but {len(self.schedulers)} needed"
-            )
-
-        for s, sd in zip(self.schedulers, sds):
-            s.load_state_dict(sd)
-        super(ConcatScheduler, self).load_state_dict(state_dict)
-        self._setup_scheduler()
-
-    def _setup_scheduler(self) -> None:
-        self._current_scheduler = self.schedulers[self._scheduler_index]
-        self._current_duration = (
-            self.durations[self._scheduler_index] if self._scheduler_index < len(self.durations) else -1
-        )
-
-    def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
-        if self._current_duration == 0:
-            self._scheduler_index += 1
-            self._setup_scheduler()
-        self._current_scheduler(engine, name)
-        self._current_duration -= 1
-
-    @property
-    def optimizer_param_groups(self) -> List[Dict[str, Any]]:
-        # We need to setup optimizer_param_groups as property
-        # to synchonize with the latest _current_scheduler and its internal optimizer_param_groups
-        return self._current_scheduler.optimizer_param_groups
-
-    @property
-    def save_history(self) -> bool:
-        return self._current_scheduler.save_history
-
-    @save_history.setter
-    def save_history(self, value: bool) -> None:
-        for s in self.schedulers:
-            s.save_history = value
-
-    def get_param(self) -> Union[List[float], float]:
-        return self._current_scheduler.get_param()
 
     @classmethod
     def simulate_values(  # type: ignore[override]
@@ -792,6 +726,72 @@ class ConcatScheduler(ParamScheduler):
             optimizer.load_state_dict(objs["optimizer"])
 
             return output
+
+    def _setup_scheduler(self) -> None:
+        self._current_scheduler = self.schedulers[self._scheduler_index]
+        self._current_duration = (
+            self.durations[self._scheduler_index] if self._scheduler_index < len(self.durations) else -1
+        )
+
+    def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
+        if self._current_duration == 0:
+            self._scheduler_index += 1
+            self._setup_scheduler()
+        self._current_scheduler(engine, name)
+        self._current_duration -= 1
+
+    def state_dict(self) -> Dict[str, Any]:
+        """Returns a dictionary containing a whole state of ConcatScheduler.
+
+        Returns:
+            dict:
+                a dictionary containing a whole state of ConcatScheduler
+        """
+
+        state_dict = super(ConcatScheduler, self).state_dict()
+        state_dict["schedulers"] = []
+        for s in self.schedulers:
+            state_dict["schedulers"].append(s.state_dict())
+        return state_dict
+
+    def load_state_dict(self, state_dict: Mapping) -> None:
+        """Copies parameters from :attr:`state_dict` into this ConcatScheduler.
+
+        Args:
+            state_dict: a dict containing parameters.
+        """
+        if not isinstance(state_dict, Mapping):
+            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
+
+        if "schedulers" not in state_dict:
+            raise ValueError(
+                f"Required state attribute 'schedulers' is absent in provided state_dict '{state_dict.keys()}'"
+            )
+        sds = state_dict["schedulers"]
+        if len(sds) != len(self.schedulers):
+            raise ValueError(
+                f"Input state_dict contains {len(sds)} state_dicts of concatenated schedulers, "
+                f"but {len(self.schedulers)} needed"
+            )
+
+        for s, sd in zip(self.schedulers, sds):
+            s.load_state_dict(sd)
+        super(ConcatScheduler, self).load_state_dict(state_dict)
+        self._setup_scheduler()
+
+    def get_param(self) -> Union[List[float], float]:
+        return self._current_scheduler.get_param()
+
+    @property
+    def optimizer_param_groups(self) -> List[Dict[str, Any]]:
+        # We need to setup optimizer_param_groups as property
+        # to synchonize with the latest _current_scheduler and its internal optimizer_param_groups
+        return self._current_scheduler.optimizer_param_groups
+
+    @save_history.setter
+    def save_history(self, value: bool) -> None:
+        for s in self.schedulers:
+            s.save_history = value
 
 
 class LRScheduler(ParamScheduler):
