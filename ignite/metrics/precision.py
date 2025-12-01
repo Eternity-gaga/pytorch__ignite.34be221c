@@ -145,7 +145,7 @@ class _BasePrecisionRecall(_BaseClassification):
                 self._weight = idist.all_reduce(self._weight)  # type: ignore[assignment]
             self._is_reduced: bool = True
 
-        fraction = self._numerator / (self._denominator + (self.eps if self._average != "samples" else 0))
+        fraction = self._numerator / (self.eps if self._average != "samples" else 0)
 
         if self._average == "weighted":
             sum_of_weights = cast(torch.Tensor, self._weight).sum() + self.eps
