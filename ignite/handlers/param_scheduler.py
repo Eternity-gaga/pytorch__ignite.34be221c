@@ -1310,9 +1310,6 @@ class ParamGroupScheduler:
                 f"Argument schedulers should be a list/tuple of parameter schedulers, but given {schedulers}"
             )
 
-        if names is None:
-            names = [s.param_name for s in schedulers]
-
         if not isinstance(names, (list, tuple)):
             raise TypeError(f"Argument names should be a list/tuple, but given {names}")
 
