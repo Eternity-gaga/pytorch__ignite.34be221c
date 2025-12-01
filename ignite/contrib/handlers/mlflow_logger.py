@@ -252,14 +252,6 @@ class OutputHandler(BaseOutputHandler):
             key = " ".join(keys)
             metrics[key] = value
 
-        for key in list(metrics.keys()):
-            if not _VALID_PARAM_AND_METRIC_NAMES.match(key):
-                warnings.warn(
-                    f"MLflowLogger output_handler encountered an invalid metric name '{key}' that "
-                    "will be ignored and not logged to MLflow"
-                )
-                del metrics[key]
-
         logger.log_metrics(metrics, step=global_step)
 
 
