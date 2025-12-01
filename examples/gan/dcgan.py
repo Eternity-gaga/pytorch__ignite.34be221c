@@ -309,19 +309,19 @@ def main(
 
     @trainer.on(Events.ITERATION_COMPLETED(every=PRINT_FREQ))
     def print_logs(engine):
+        message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration % len(loader)}/{len(loader)}]"
+        values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
+        for name, value in zip(columns, values):
+            message += f" | {name}: {value}"
+
+        pbar.log_message(message)
         fname = output_dir / LOGS_FNAME
         columns = ["iteration"] + list(engine.state.metrics.keys())
-        values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
 
         with open(fname, "a") as f:
             if f.tell() == 0:
                 print("\t".join(columns), file=f)
             print("\t".join(values), file=f)
-        message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration % len(loader)}/{len(loader)}]"
-        for name, value in zip(columns, values):
-            message += f" | {name}: {value}"
-
-        pbar.log_message(message)
 
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EPOCH_COMPLETED)
