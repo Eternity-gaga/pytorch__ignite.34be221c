@@ -862,13 +862,6 @@ class LRScheduler(ParamScheduler):
             param_name="lr",
             save_history=save_history,
         )
-        if use_legacy:
-            warnings.warn(
-                "Please make sure to attach scheduler to Events.ITERATION_COMPLETED "
-                "instead of Events.ITERATION_STARTED to make sure to use "
-                "the first lr value from the optimizer, otherwise it is will be skipped"
-            )
-            self.lr_scheduler.last_epoch += 1
 
         self._state_attrs += ["lr_scheduler"]
 
