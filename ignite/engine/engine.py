@@ -948,57 +948,6 @@ class Engine(Serializable):
     def _internal_run_as_gen(self) -> Generator:
         self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
         self._init_timers(self.state)
-        try:
-            try:
-                start_time = time.time()
-                self._fire_event(Events.STARTED)
-                yield from self._maybe_terminate_or_interrupt()
-
-                while not self._is_done(self.state) and not self.should_terminate:
-                    self.state.epoch += 1
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_STARTED)
-                    epoch_time_taken = time.time() - handlers_start_time
-                    yield from self._maybe_terminate_or_interrupt()
-
-                    if self._dataloader_iter is None:
-                        self._setup_engine()
-
-                    epoch_time_taken += yield from self._run_once_on_dataset_as_gen()
-
-                    # time is available for handlers but must be updated after fire
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_COMPLETED)
-                    epoch_time_taken += time.time() - handlers_start_time
-                    # update time wrt handlers
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-                    yield from self._maybe_terminate_or_interrupt()
-
-                    hours, mins, secs = _to_hours_mins_secs(epoch_time_taken)
-                    self.logger.info(
-                        f"Epoch[{self.state.epoch}] Complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}"
-                    )
-
-            except _EngineTerminateException:
-                self._fire_event(Events.TERMINATE)
-
-            time_taken = time.time() - start_time
-            # time is available for handlers but must be updated after fire
-            self.state.times[Events.COMPLETED.name] = time_taken
-            handlers_start_time = time.time()
-            self._fire_event(Events.COMPLETED)
-            time_taken += time.time() - handlers_start_time
-            # update time wrt handlers
-            self.state.times[Events.COMPLETED.name] = time_taken
-            hours, mins, secs = _to_hours_mins_secs(time_taken)
-            self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
-
-        except BaseException as e:
-            self._dataloader_iter = None
-            self.logger.error(f"Engine run is terminating due to exception: {e}")
-            self._handle_exception(e)
 
         self._dataloader_iter = None
         return self.state
