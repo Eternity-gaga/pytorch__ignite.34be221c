@@ -452,7 +452,7 @@ class Metric(metaclass=ABCMeta):
         usage = self._check_usage(usage)
         return engine.has_event_handler(self.completed, usage.COMPLETED)
 
-    def __add__(self, other: Any) -> "MetricsLambda":
+    def __add__(self, other: Any) ->'MetricsLambda':
         from ignite.metrics.metrics_lambda import MetricsLambda
 
         return MetricsLambda(lambda x, y: x + y, self, other)
