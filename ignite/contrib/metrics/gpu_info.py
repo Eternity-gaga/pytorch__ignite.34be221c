@@ -8,7 +8,7 @@ from ignite.engine import Engine, EventEnum, Events
 from ignite.metrics import Metric
 
 
-class GpuInfo(Metric):
+class GpuInfo():
     """Provides GPU information: a) used memory percentage, b) gpu utilization percentage values as Metric
     on each iterations.
 
