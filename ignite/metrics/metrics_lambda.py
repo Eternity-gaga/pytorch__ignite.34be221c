@@ -107,17 +107,17 @@ class MetricsLambda(Metric):
 
     @reinit__is_reduced
     def update(self, output: Any) -> None:
-        if self.engine:
-            raise ValueError(
-                "MetricsLambda is already attached to an engine, "
-                "and MetricsLambda can't use update API while it's attached."
-            )
 
         for i in itertools.chain(self.args, self.kwargs.values()):
             if isinstance(i, Metric):
                 i.update(output)
 
         self._updated = True
+        if self.engine:
+            raise ValueError(
+                "MetricsLambda is already attached to an engine, "
+                "and MetricsLambda can't use update API while it's attached."
+            )
 
     def compute(self) -> Any:
         materialized = [_get_value_on_cpu(i) for i in self.args]
