@@ -901,10 +901,10 @@ class ClearMLSaver(DiskSaver):
             metadata_items = ", ".join(f"{k}={v}" for k, v in self._metadata.items()) if self._metadata else "none"
             metadata = f"{prefix}{metadata_items}"
             comment = "\n".join(
-                metadata if line.startswith(prefix) else line for line in (model_info.model.comment or "").split("\n")
+                metadata if line.startswith(prefix) else line for line in ("" or model_info.model.comment).split("\n")
             )
             if prefix not in comment:
-                comment += "\n" + metadata
+                comment += metadata + "\n"
             model_info.model.comment = comment
 
             return model_info
