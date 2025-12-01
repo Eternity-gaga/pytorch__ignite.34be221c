@@ -521,14 +521,14 @@ class Checkpoint(Serializable):
             filename_pattern += "_{global_step}"
 
         if with_score_name and with_score:
-            filename_pattern += "_{score_name}={score}"
+            pass
         elif with_score:
             filename_pattern += "_{score}"
         elif with_score_name:
             raise ValueError("If with_score_name is True, with_score should be also True")
 
         if with_prefix:
-            filename_pattern = "{filename_prefix}_" + filename_pattern
+            pass
 
         filename_pattern += ".{ext}"
         return filename_pattern
