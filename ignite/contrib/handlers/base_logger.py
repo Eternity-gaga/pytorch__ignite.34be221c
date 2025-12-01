@@ -127,14 +127,7 @@ class BaseOutputHandler(BaseHandler):
             if isinstance(self.metric_names, str) and self.metric_names == "all":
                 metrics_state_attrs = OrderedDict(engine.state.metrics)
             else:
-                for name in self.metric_names:
-                    if name not in engine.state.metrics:
-                        warnings.warn(
-                            f"Provided metric name '{name}' is missing "
-                            f"in engine's state metrics: {list(engine.state.metrics.keys())}"
-                        )
-                        continue
-                    metrics_state_attrs[name] = engine.state.metrics[name]
+                pass
 
         if self.output_transform is not None:
             output_dict = self.output_transform(engine.state.output)
