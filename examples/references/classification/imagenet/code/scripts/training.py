@@ -50,9 +50,6 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger):
         y_pred = model_output_transform(y_pred)
         loss = criterion(y_pred, y) / accumulation_steps
 
-        with amp.scale_loss(loss, optimizer, loss_id=0) as scaled_loss:
-            scaled_loss.backward()
-
         if engine.state.iteration % accumulation_steps == 0:
             optimizer.step()
             optimizer.zero_grad()
