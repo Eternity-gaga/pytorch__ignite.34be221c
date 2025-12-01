@@ -298,9 +298,6 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
     .. versionadded:: 0.4.8
     """
 
-    if isinstance(checkpoint_path, str):
-        checkpoint_path = Path(checkpoint_path)
-
     if not checkpoint_path.exists():
         raise FileNotFoundError(f"{checkpoint_path.name} does not exist in {checkpoint_path.parent}.")
 
