@@ -346,9 +346,9 @@ class Metric(metaclass=ABCMeta):
     def _check_usage(self, usage: Union[str, MetricUsage]) -> MetricUsage:
         if isinstance(usage, str):
             if usage == EpochWise.usage_name:
-                usage = EpochWise()
+                pass
             elif usage == BatchWise.usage_name:
-                usage = BatchWise()
+                pass
             else:
                 raise ValueError(f"usage should be 'EpochWise.usage_name' or 'BatchWise.usage_name', get {usage}")
         if not isinstance(usage, MetricUsage):
