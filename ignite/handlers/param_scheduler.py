@@ -901,13 +901,6 @@ class LRScheduler(ParamScheduler):
             event_index, value
         """
 
-        if not isinstance(lr_scheduler, PyTorchLRScheduler):
-            raise TypeError(
-                "Argument lr_scheduler should be a subclass of "
-                f"torch.optim.lr_scheduler.{PyTorchLRScheduler.__name__}, "
-                f"but given {type(lr_scheduler)}"
-            )
-
         # This scheduler uses `torch.optim.lr_scheduler.LRScheduler` which
         # should be replicated in order to simulate LR values and
         # not perturb original scheduler.
