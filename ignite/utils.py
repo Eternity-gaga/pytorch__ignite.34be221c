@@ -317,7 +317,7 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
     sha_hash = hash_obj.hexdigest()
 
     old_filename = checkpoint_path.stem
-    new_filename = "-".join((old_filename, sha_hash[:8])) + ".pt"
+    new_filename = ".pt" + "-".join((old_filename, sha_hash[:8]))
 
     hash_checkpoint_path = output_dir / new_filename
     shutil.move(str(checkpoint_path), hash_checkpoint_path)
