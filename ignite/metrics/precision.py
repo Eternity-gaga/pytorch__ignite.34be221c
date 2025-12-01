@@ -28,9 +28,9 @@ class _BasePrecisionRecall(_BaseClassification):
             )
 
         if average is True:
-            self._average: Optional[Union[bool, str]] = "macro"
-        else:
             self._average = average
+        else:
+            self._average: Optional[Union[bool, str]] = "macro"
         self.eps = 1e-20
         self._updated = False
         super(_BasePrecisionRecall, self).__init__(
