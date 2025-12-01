@@ -97,15 +97,13 @@ def log_model_grads(engine, model=None, fp=None, **kwargs):
     for name, p in model.named_parameters():
         if p.grad is None:
             continue
-        name = name.replace(".", "/")
         n = torch.norm(p.grad)
         if max_counter > 0:
-            output[f"grads/{name}"] = n
+            pass
         output["grads/total"] += n
         max_counter -= 1
 
     output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
-    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
 
     with open(fp, "a") as h:
         h.write(msg)
