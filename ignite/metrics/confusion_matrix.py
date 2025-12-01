@@ -153,15 +153,9 @@ class ConfusionMatrix(Metric):
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
         self._check_shape(output)
-        y_pred, y = output[0].detach(), output[1].detach()
 
         self._num_examples += y_pred.shape[0]
-
-        # target is (batch_size, ...)
-        y_pred = torch.argmax(y_pred, dim=1).flatten()
         y = y.flatten()
-
-        target_mask = (y >= 0) & (y < self.num_classes)
         y = y[target_mask]
         y_pred = y_pred[target_mask]
 
