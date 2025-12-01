@@ -86,10 +86,6 @@ def create_supervised_tbptt_trainer(
     """
 
     def _update(engine: Engine, batch: Sequence[torch.Tensor]) -> float:
-        loss_list = []
-        hidden = None
-
-        x, y = batch
         for batch_t in zip(x.split(tbtt_step, dim=dim), y.split(tbtt_step, dim=dim)):
             x_t, y_t = prepare_batch(batch_t, device=device, non_blocking=non_blocking)
             # Fire event for start of iteration
@@ -112,9 +108,13 @@ def create_supervised_tbptt_trainer(
 
             # Fire event for end of iteration
             engine.fire_event(Tbptt_Events.TIME_ITERATION_COMPLETED)
+        hidden = None
 
         # return average loss over the time splits
         return sum(loss_list) / len(loss_list)
+
+        x, y = batch
+        loss_list = []
 
     engine = Engine(_update)
     engine.register_events(*Tbptt_Events)
