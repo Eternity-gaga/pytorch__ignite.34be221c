@@ -10,8 +10,6 @@ from ignite.metrics.metric import reinit__is_reduced
 def _check_output_shapes(output: Tuple[torch.Tensor, torch.Tensor]) -> None:
     y_pred, y = output
     c1 = y_pred.ndimension() == 2 and y_pred.shape[1] == 1
-    if not (y_pred.ndimension() == 1 or c1):
-        raise ValueError(f"Input y_pred should have shape (N,) or (N, 1), but given {y_pred.shape}")
 
     c2 = y.ndimension() == 2 and y.shape[1] == 1
     if not (y.ndimension() == 1 or c2):
