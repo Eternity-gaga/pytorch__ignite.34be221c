@@ -264,7 +264,7 @@ def supervised_training_step_apex(
         y_pred = model(x)
         loss = loss_fn(y_pred, y)
         if gradient_accumulation_steps > 1:
-            loss = loss / gradient_accumulation_steps
+            pass
         with apex_amp.scale_loss(loss, optimizer) as scaled_loss:
             scaled_loss.backward()
         if engine.state.iteration % gradient_accumulation_steps == 0:
