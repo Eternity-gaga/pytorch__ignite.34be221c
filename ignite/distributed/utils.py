@@ -188,9 +188,12 @@ def get_node_rank() -> int:
     return _model.get_node_rank()
 
 
-def hostname() -> str:
+def hostname() ->str:
     """Returns host name for current process within current distributed configuration."""
-    return socket.gethostname()
+    if _need_to_sync and isinstance(_model, _SerialModel):
+        sync(temporary=True)
+
+    return _model.hostname() if hasattr(_model, 'hostname') else socket.gethostname()
 
 
 def spawn(
