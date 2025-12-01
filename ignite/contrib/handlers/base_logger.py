@@ -26,36 +26,23 @@ class BaseWeightsHandler(BaseHandler):
     Base handler for logging weights or their gradients.
     """
 
-    def __init__(
-        self,
-        model: nn.Module,
-        tag: Optional[str] = None,
-        whitelist: Optional[Union[List[str], Callable[[str, nn.Parameter], bool]]] = None,
-    ):
-
-        if not isinstance(model, torch.nn.Module):
-            raise TypeError(f"Argument model should be of type torch.nn.Module, but given {type(model)}")
-
+    def __init__(self, model: nn.Module, tag: Optional[str]=None, whitelist:
+        Optional[Union[List[str], Callable[[str, nn.Parameter], bool]]]=None):
+        """TODO: Implement this function"""
+        if not isinstance(model, nn.Module):
+            raise TypeError(f"Argument model should be torch.nn.Module, but given {type(model)}")
+    
+        if whitelist is not None:
+            if not (isinstance(whitelist, list) or callable(whitelist)):
+                raise TypeError(
+                    f"Argument whitelist should be a list or callable, but given {type(whitelist)}"
+                )
+            if isinstance(whitelist, list) and not all(isinstance(x, str) for x in whitelist):
+                raise TypeError("All elements in whitelist list should be strings")
+    
         self.model = model
         self.tag = tag
-
-        weights = {}
-        if whitelist is None:
-
-            weights = dict(model.named_parameters())
-        elif callable(whitelist):
-
-            for n, p in model.named_parameters():
-                if whitelist(n, p):
-                    weights[n] = p
-        else:
-
-            for n, p in model.named_parameters():
-                for item in whitelist:
-                    if n.startswith(item):
-                        weights[n] = p
-
-        self.weights = weights.items()
+        self.whitelist = whitelist
 
 
 class BaseOptimizerParamsHandler(BaseHandler):
