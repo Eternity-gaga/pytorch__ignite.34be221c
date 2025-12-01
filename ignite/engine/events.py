@@ -561,9 +561,3 @@ class RemovableEventHandle:
         else:
             if engine.has_event_handler(handler, self.event_name):
                 engine.remove_event_handler(handler, self.event_name)
-
-    def __enter__(self) -> "RemovableEventHandle":
-        return self
-
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        self.remove()
