@@ -64,7 +64,10 @@ class ComputationModel(metaclass=ABCMeta):
         pass
 
     @abstractmethod
-    def finalize(self) -> None:
+    def finalize(self) ->None:
+        """Finalize the distributed computation model and clean up any resources.
+        This method should be called when the distributed computation is complete.
+        """
         pass
 
     @staticmethod

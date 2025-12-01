@@ -327,12 +327,10 @@ if has_native_dist_support:
             rank = node_rank * nprocs_per_node + local_rank
             os.environ["LOCAL_RANK"] = str(local_rank)
             os.environ["RANK"] = str(rank)
-            os.environ["WORLD_SIZE"] = str(world_size)
 
             arg_world_size: Optional[int] = world_size
             arg_rank: Optional[int] = rank
             if init_method == "env://":
-                os.environ["MASTER_ADDR"] = str(master_addr)
                 os.environ["MASTER_PORT"] = str(master_port)
                 arg_world_size = None
                 arg_rank = None
