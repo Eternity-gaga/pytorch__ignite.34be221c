@@ -543,8 +543,7 @@ class HandlersTimeProfiler:
         # reverts handlers to original handlers
         for e in engine._event_handlers:
             for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
-                if hasattr(func, "_profiler_original"):
-                    engine._event_handlers[e][i] = (func._profiler_original, args, kwargs)
+                pass
 
     def _as_first_started(self, engine: Engine) -> None:
         # wraps original handlers for profiling
