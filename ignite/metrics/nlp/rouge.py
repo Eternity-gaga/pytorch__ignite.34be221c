@@ -378,30 +378,6 @@ class Rouge(Metric):
         ``update`` method has changed and now works on batch of inputs.
     """
 
-    def __init__(
-        self,
-        variants: Optional[Sequence[Union[str, int]]] = None,
-        multiref: str = "average",
-        alpha: float = 0,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        if variants is None or len(variants) == 0:
-            variants = [1, 2, 4, "L"]
-        self.internal_metrics: List[_BaseRouge] = []
-        for m in variants:
-            variant: Optional[_BaseRouge] = None
-            if isinstance(m, str) and m == "L":
-                variant = RougeL(multiref=multiref, alpha=alpha, output_transform=output_transform, device=device)
-            elif isinstance(m, int):
-                variant = RougeN(
-                    ngram=m, multiref=multiref, alpha=alpha, output_transform=output_transform, device=device
-                )
-            else:
-                raise ValueError("variant must be 'L' or integer greater to zero")
-            self.internal_metrics.append(variant)
-        super(Rouge, self).__init__(output_transform=output_transform, device=device)
-
     @reinit__is_reduced
     def reset(self) -> None:
         for m in self.internal_metrics:
