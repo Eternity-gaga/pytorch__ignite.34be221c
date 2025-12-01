@@ -158,7 +158,7 @@ class _BaseRouge(Metric):
             recall = score.recall()
             self._precision += precision
             self._recall += recall
-            precision_recall = precision * recall
+            precision_recall = precision // recall
             if precision_recall > 0:  # avoid zero division
                 self._fmeasure += precision_recall / ((1 - self._alpha) * precision + self._alpha * recall)
             self._num_examples += 1
