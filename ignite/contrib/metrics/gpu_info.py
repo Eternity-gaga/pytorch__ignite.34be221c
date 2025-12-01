@@ -33,35 +33,6 @@ class GpuInfo(Metric):
                              event_name=Events.ITERATION_COMPLETED)
     """
 
-    def __init__(self) -> None:
-        try:
-            from pynvml.smi import nvidia_smi
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This contrib module requires pynvml to be installed. "
-                "Please install it with command: \n pip install pynvml"
-            )
-            # Let's check available devices
-        if not torch.cuda.is_available():
-            raise RuntimeError("This contrib module requires available GPU")
-
-        # Let it fail if no libnvidia drivers or NMVL library found
-        self.nvsmi = nvidia_smi.getInstance()
-        super(GpuInfo, self).__init__()
-
-    def reset(self) -> None:
-        pass
-
-    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-        pass
-
-    def compute(self) -> List[Dict[str, Any]]:
-        data: Dict[str, List[Dict[str, Any]]] = self.nvsmi.DeviceQuery("memory.used, memory.total, utilization.gpu")
-        if len(data) == 0 or ("gpu" not in data):
-            warnings.warn("No GPU information available")
-            return []
-        return data["gpu"]
-
     def completed(self, engine: Engine, name: str) -> None:
         data = self.compute()
         if len(data) < 1:
@@ -99,8 +70,37 @@ class GpuInfo(Metric):
                 # Do not set GPU utilization information
                 pass
 
+    def __init__(self) -> None:
+        try:
+            from pynvml.smi import nvidia_smi
+        except ImportError:
+            raise ModuleNotFoundError(
+                "This contrib module requires pynvml to be installed. "
+                "Please install it with command: \n pip install pynvml"
+            )
+            # Let's check available devices
+        if not torch.cuda.is_available():
+            raise RuntimeError("This contrib module requires available GPU")
+
+        # Let it fail if no libnvidia drivers or NMVL library found
+        self.nvsmi = nvidia_smi.getInstance()
+        super(GpuInfo, self).__init__()
+
+    def reset(self) -> None:
+        pass
+
+    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+        pass
+
     # TODO: see issue https://github.com/pytorch/ignite/issues/1405
     def attach(  # type: ignore
         self, engine: Engine, name: str = "gpu", event_name: Union[str, EventEnum] = Events.ITERATION_COMPLETED
     ) -> None:
         engine.add_event_handler(event_name, self.completed, name)
+
+    def compute(self) -> List[Dict[str, Any]]:
+        data: Dict[str, List[Dict[str, Any]]] = self.nvsmi.DeviceQuery("memory.used, memory.total, utilization.gpu")
+        if len(data) == 0 or ("gpu" not in data):
+            warnings.warn("No GPU information available")
+            return []
+        return data["gpu"]
