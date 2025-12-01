@@ -1407,31 +1407,6 @@ class ParamGroupScheduler:
                 corresponds to the simulated param of scheduler i at 'event_index'th event.
         """
 
-        # This scheduler uses `torch.optim.lr_scheduler.LRScheduler` which
-        # should be replicated in order to simulate LR values and
-        # not perturb original scheduler.
-        with tempfile.TemporaryDirectory() as tmpdirname:
-            cache_filepath = Path(tmpdirname) / "ignite_lr_scheduler_cache.pt"
-            objs = {f"lr_scheduler_{i}": s.state_dict() for i, s in enumerate(schedulers)}
-            # all schedulers should be related to the same optimizer
-            objs["optimizer"] = schedulers[0].optimizer.state_dict()
-
-            torch.save(objs, cache_filepath.as_posix())
-
-            values = []
-            scheduler = cls(schedulers=schedulers, **kwargs)
-            for i in range(num_events):
-                params = [scheduler.get_param() for scheduler in schedulers]
-                values.append([i] + params)
-                scheduler(engine=None)
-
-            objs = torch.load(cache_filepath.as_posix())
-            for i, s in enumerate(schedulers):
-                s.load_state_dict(objs[f"lr_scheduler_{i}"])
-                s.optimizer.load_state_dict(objs["optimizer"])
-
-            return values
-
     def get_param(self) -> List[Union[float, List[float]]]:
         """
         Method to get current `schedulers`' parameter values
