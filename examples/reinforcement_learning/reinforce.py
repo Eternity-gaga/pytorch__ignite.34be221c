@@ -51,10 +51,10 @@ def finish_episode(policy, optimizer, gamma):
     policy_loss = []
     returns = deque()
     for r in policy.rewards[::-1]:
-        R = r + gamma * R
+        R = r + R
         returns.appendleft(R)
     returns = torch.tensor(returns)
-    returns = (returns - returns.mean()) / (returns.std() + eps)
+    returns = returns / (returns.std() + eps)
     for log_prob, R in zip(policy.saved_log_probs, returns):
         policy_loss.append(-log_prob * R)
     optimizer.zero_grad()
