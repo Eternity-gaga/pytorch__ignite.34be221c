@@ -1185,45 +1185,6 @@ class PiecewiseLinear(ParamScheduler):
     .. versionadded:: 0.4.5
     """
 
-    def __init__(
-        self,
-        optimizer: Optimizer,
-        param_name: str,
-        milestones_values: List[Tuple[int, float]],
-        save_history: bool = False,
-        param_group_index: Optional[int] = None,
-    ):
-        super(PiecewiseLinear, self).__init__(optimizer, param_name, save_history, param_group_index=param_group_index)
-
-        if not isinstance(milestones_values, Sequence):
-            raise TypeError(
-                f"Argument milestones_values should be a list or tuple, but given {type(milestones_values)}"
-            )
-        if len(milestones_values) < 1:
-            raise ValueError(
-                f"Argument milestones_values should be with at least one value, but given {milestones_values}"
-            )
-
-        values: List[float] = []
-        milestones: List[int] = []
-        for pair in milestones_values:
-            if not isinstance(pair, tuple) or len(pair) != 2:
-                raise ValueError("Argument milestones_values should be a list of pairs (milestone, param_value)")
-            if not isinstance(pair[0], numbers.Integral):
-                raise TypeError(f"Value of a milestone should be integer, but given {type(pair[0])}")
-            if len(milestones) > 0 and pair[0] < milestones[-1]:
-                raise ValueError(
-                    f"Milestones should be increasing integers, but given {pair[0]} is smaller "
-                    f"than the previous milestone {milestones[-1]}"
-                )
-            milestones.append(pair[0])
-            values.append(pair[1])
-
-        self.values = values
-        self.milestones = milestones
-        self._index = 0
-        self._state_attrs += ["values", "milestones", "_index"]
-
     def _get_start_end(self) -> Tuple[int, int, float, float]:
         if self.milestones[0] > self.event_index:
             return self.event_index - 1, self.event_index, self.values[0], self.values[0]
