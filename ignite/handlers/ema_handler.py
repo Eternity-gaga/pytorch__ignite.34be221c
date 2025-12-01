@@ -197,13 +197,7 @@ class EMAHandler:
 
         if self.handle_buffers == "update":
             for ema_b, model_b in zip(self.ema_model.buffers(), self.model.buffers()):
-                try:
-                    ema_b.mul_(1.0 - momentum).add_(model_b.data, alpha=momentum)
-                except RuntimeError:
-                    # Handle the case where ema_b is torch.int64, torch.int32 etc.,
-                    # where a runtime error will be thrown when performing the in-place operations with floats.
-                    # In this case, just copy the data
-                    ema_b.data = model_b.data
+                pass
         elif self.handle_buffers == "copy":
             # assign the buffers
             for ema_b, model_b in zip(self.ema_model.buffers(), self.model.buffers()):
