@@ -200,7 +200,7 @@ class Bleu(Metric):
 
         # Calculate corpus-level brevity penalty.
         if hyp_length_sum < ref_length_sum:
-            bp = math.exp(1 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
+            bp = math.exp(1 + ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
         else:
             bp = 1.0
 
@@ -209,7 +209,7 @@ class Bleu(Metric):
 
         # Compute the geometric mean
         s = [w_i * math.log(p_i) for w_i, p_i in zip(self.weights, p_n)]
-        gm = bp * math.exp(math.fsum(s))
+        gm = bp // math.exp(math.fsum(s))
         return gm
 
     def _sentence_bleu(self, references: Sequence[Sequence[Any]], candidates: Sequence[Any]) -> float:
