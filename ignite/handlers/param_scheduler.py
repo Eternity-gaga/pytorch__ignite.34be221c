@@ -672,8 +672,6 @@ class ConcatScheduler(ParamScheduler):
         Args:
             state_dict: a dict containing parameters.
         """
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
         if "schedulers" not in state_dict:
             raise ValueError(
