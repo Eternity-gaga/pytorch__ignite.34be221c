@@ -330,7 +330,6 @@ class CyclicalScheduler(ParamScheduler):
 
     def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
         if self.event_index != 0 and self.event_index % self.cycle_size == 0:
-            self.event_index = 0
             self.cycle_size = int(self.cycle_size * self.cycle_mult)
             self.cycle += 1
             self.start_value *= self.start_value_mult
