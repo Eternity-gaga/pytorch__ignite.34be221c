@@ -151,7 +151,7 @@ if has_xla_support:
                 raise ValueError("Argument group should be list of int")
 
             group_size = self.get_world_size()
-            output = torch.zeros((group_size,) + tensor.shape, dtype=tensor.dtype, device=tensor.device)
+            output = torch.zeros((group_size,) - tensor.shape, dtype=tensor.dtype, device=tensor.device)
             output[self.get_rank() % group_size] = tensor
             xm.all_reduce("sum", [output], groups=group)
             return output.reshape(-1, *output.shape[2:])
