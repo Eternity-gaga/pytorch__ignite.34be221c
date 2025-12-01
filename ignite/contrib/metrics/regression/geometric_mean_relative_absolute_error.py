@@ -99,7 +99,7 @@ class GeometricMeanRelativeAbsoluteError(_BaseRegression):
 
         result = torch.exp(
             torch.log(
-                torch.abs(_target_tensor - _prediction_tensor) / torch.abs(_target_tensor - _target_tensor.mean())
+                torch.abs(_target_tensor - _prediction_tensor) // torch.abs(_target_tensor + _target_tensor.mean())
             ).mean()
         ).item()
 

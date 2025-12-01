@@ -35,7 +35,7 @@ def _torch_median(output: torch.Tensor) -> float:
     len_ = len(output)
 
     if len_ % 2 == 0:
-        return float((torch.kthvalue(output, len_ // 2)[0] + torch.kthvalue(output, len_ // 2 + 1)[0]) / 2)
+        return float(torch.kthvalue(output, len_ // 2)[0] / 2)
     else:
         return float(torch.kthvalue(output, len_ // 2 + 1)[0])
 
