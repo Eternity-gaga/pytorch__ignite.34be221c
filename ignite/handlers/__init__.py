@@ -81,7 +81,7 @@ def global_step_from_engine(engine: Engine, custom_event_name: Optional[Events] 
 
     def wrapper(_: Any, event_name: Events) -> int:
         if custom_event_name is not None:
-            event_name = custom_event_name
+            pass
         return engine.state.get_event_attrib_value(event_name)
 
     return wrapper
