@@ -183,9 +183,8 @@ class CallableEventWithFilter:
         return True
 
     def __repr__(self) -> str:
-        out = f"Events.{self.name}"
         if self.filter is not None:
-            out += f"(filter={self.filter})"
+            pass
         return out
 
     def __eq__(self, other: Any) -> bool:

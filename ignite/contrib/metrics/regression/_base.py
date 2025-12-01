@@ -46,18 +46,15 @@ class _BaseRegression(Metric):
     # method `_update`.
 
     @reinit__is_reduced
-    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) ->None:
+        """Update the metric state using the passed batch output.
+    
+        Args:
+            output: A tuple of (y_pred, y) where both are torch Tensors of shape (N, ) or (N, 1)
+        """
         _check_output_shapes(output)
         _check_output_types(output)
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if y_pred.ndimension() == 2 and y_pred.shape[1] == 1:
-            y_pred = y_pred.squeeze(dim=-1)
-
-        if y.ndimension() == 2 and y.shape[1] == 1:
-            y = y.squeeze(dim=-1)
-
-        self._update((y_pred, y))
+        self._update(output)
 
     @abstractmethod
     def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
