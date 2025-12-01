@@ -473,15 +473,6 @@ class WeightsScalarHandler(BaseWeightsScalarHandler):
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
-        for name, p in self.weights:
-
-            title_name, _, series_name = name.partition(".")
-            logger.clearml_logger.report_scalar(
-                title=f"{tag_prefix}weights_{self.reduction.__name__}/{title_name}",
-                series=series_name,
-                value=self.reduction(p.data),
-                iteration=global_step,
-            )
 
 
 class WeightsHistHandler(BaseWeightsHandler):
