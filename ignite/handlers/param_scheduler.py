@@ -35,11 +35,12 @@ class BaseParamScheduler(metaclass=ABCMeta):
 
     """
 
-    def __init__(self, param_name: str, save_history: bool = False):
+    def __init__(self, param_name: str, save_history: bool=False):
+        """TODO: Implement this function"""
         self.param_name = param_name
+        self.save_history = save_history
         self.event_index = 0
-        self._save_history = save_history
-        self._state_attrs = ["event_index", "param_name", "save_history"]
+        self._state_attrs = ["param_name", "save_history", "event_index"]
 
     @property
     def save_history(self) -> bool:
