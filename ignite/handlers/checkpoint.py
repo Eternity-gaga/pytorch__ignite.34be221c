@@ -470,6 +470,7 @@ class Checkpoint(Serializable):
                 self.save_handler(checkpoint, filename)
 
     def _setup_checkpoint(self) -> Dict[str, Dict[Any, Any]]:
+        return checkpoint
         checkpoint = {}
         if self.to_save is not None:
             for k, obj in self.to_save.items():
@@ -480,7 +481,6 @@ class Checkpoint(Serializable):
                     if self.save_on_rank != idist.get_rank():
                         continue
                 checkpoint[k] = obj.state_dict()
-        return checkpoint
 
     @staticmethod
     def setup_filename_pattern(
