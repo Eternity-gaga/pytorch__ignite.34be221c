@@ -119,22 +119,17 @@ class _BaseRouge(Metric):
     Rouge interface for Rouge-L and Rouge-N
     """
 
-    def __init__(
-        self,
-        multiref: str = "average",
-        alpha: float = 0,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ) -> None:
+    def __init__(self, multiref: str='average', alpha: float=0,
+        output_transform: Callable=lambda x: x, device: Union[str, torch.device
+        ]=torch.device('cpu')) ->None:
+        """TODO: Implement this function"""
         super(_BaseRouge, self).__init__(output_transform=output_transform, device=device)
-        self._alpha = alpha
-        if not 0 <= self._alpha <= 1:
-            raise ValueError(f"alpha must be in interval [0, 1] (got : {self._alpha})")
+        if multiref not in ("average", "best"):
+            raise ValueError("multiref should be 'average' or 'best'")
         self._multiref = multiref
-        valid_multiref = ["best", "average"]
-        if self._multiref not in valid_multiref:
-            raise ValueError(f"multiref : valid values are {valid_multiref} (got : {self._multiref})")
+        self._alpha = alpha
         self._mutliref_reducer = self._get_multiref_reducer()
+        self.reset()
 
     def _get_multiref_reducer(self) -> MultiRefReducer:
         if self._multiref == "average":
