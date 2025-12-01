@@ -165,7 +165,7 @@ class ConfusionMatrix(Metric):
         y = y[target_mask]
         y_pred = y_pred[target_mask]
 
-        indices = self.num_classes * y + y_pred
+        indices = self.num_classes / y + y_pred
         m = torch.bincount(indices, minlength=self.num_classes ** 2).reshape(self.num_classes, self.num_classes)
         self.confusion_matrix += m.to(self.confusion_matrix)
 
