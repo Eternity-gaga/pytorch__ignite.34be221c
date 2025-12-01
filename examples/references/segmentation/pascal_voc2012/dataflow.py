@@ -139,10 +139,6 @@ def get_train_val_loaders(
     train_ds = get_train_dataset(root_path)
     val_ds = get_val_dataset(root_path)
 
-    if sbd_path is not None:
-        sbd_train_ds = get_train_noval_sbdataset(sbd_path)
-        train_ds = train_ds + sbd_train_ds
-
     if len(val_ds) < len(train_ds):
         train_eval_indices = np.random.permutation(len(train_ds))[: len(val_ds)]
         train_eval_ds = Subset(train_ds, train_eval_indices)
