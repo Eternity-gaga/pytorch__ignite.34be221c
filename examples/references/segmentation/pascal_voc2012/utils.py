@@ -6,32 +6,19 @@ from ignite.handlers import DiskSaver
 
 
 def initialize(config):
-
-    device = idist.device()
-
-    model = config.model.to(device)
-    optimizer = config.optimizer
-
-    # Adapt model to dist config
-    model = idist.auto_model(model)
-
-    if idist.backend() == "horovod":
-        accumulation_steps = config.get("accumulation_steps", 1)
-        # Can not use auto_optim with Horovod: https://github.com/horovod/horovod/issues/2670
-        import horovod.torch as hvd
-
-        optimizer = hvd.DistributedOptimizer(
-            optimizer, named_parameters=model.named_parameters(), backward_passes_per_step=accumulation_steps
-        )
-        hvd.broadcast_optimizer_state(optimizer, root_rank=0)
-        if accumulation_steps > 1:
-            # disable manual grads accumulation as it is already done on optimizer's side
-            config.accumulation_steps = 1
+    """Initialize distributed backend and environment based on configuration"""
+    backend = config.get("backend", "nccl" if torch.cuda.is_available() else "gloo")
+    rank = config.get("rank", 0)
+    world_size = config.get("world_size", 1)
+    init_method = config.get("init_method", None)
+    
+    if init_method is not None:
+        idist.initialize(backend, init_method=init_method)
     else:
-        optimizer = idist.auto_optim(optimizer)
-    criterion = config.criterion.to(device)
-
-    return model, optimizer, criterion
+        idist.initialize(backend)
+    
+    if idist.get_world_size() > 1:
+        torch.cuda.set_device(idist.get_local_rank())
 
 
 def log_basic_info(logger, config):
