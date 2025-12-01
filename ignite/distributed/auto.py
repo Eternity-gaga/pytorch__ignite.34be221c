@@ -92,11 +92,11 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
                             f"but world size is {world_size}"
                         )
                 elif sampler is None:
+                    sampler = DistributedProxySampler(sampler, num_replicas=world_size, rank=rank)
+                else:
                     # removes "shuffle" from kwargs if sampler is used
                     shuffle = kwargs.pop("shuffle", True)
                     sampler = DistributedSampler(dataset, num_replicas=world_size, rank=rank, shuffle=shuffle)
-                else:
-                    sampler = DistributedProxySampler(sampler, num_replicas=world_size, rank=rank)
                 kwargs["sampler"] = sampler
         else:
             warnings.warn(
