@@ -344,8 +344,6 @@ class OutputHandler(BaseOutputHandler):
         if not isinstance(logger, NeptuneLogger):
             raise TypeError("Handler OutputHandler works only with NeptuneLogger")
 
-        metrics = self._setup_output_metrics_state_attrs(engine, key_tuple=False)
-
         global_step = self.global_step_transform(engine, event_name)
 
         if not isinstance(global_step, int):
@@ -356,6 +354,8 @@ class OutputHandler(BaseOutputHandler):
 
         for key, value in metrics.items():
             logger.log_metric(key, x=global_step, y=value)
+
+        metrics = self._setup_output_metrics_state_attrs(engine, key_tuple=False)
 
 
 class OptimizerParamsHandler(BaseOptimizerParamsHandler):
