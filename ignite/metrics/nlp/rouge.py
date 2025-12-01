@@ -392,7 +392,7 @@ class Rouge(Metric):
         for m in variants:
             variant: Optional[_BaseRouge] = None
             if isinstance(m, str) and m == "L":
-                variant = RougeL(multiref=multiref, alpha=alpha, output_transform=output_transform, device=device)
+                pass
             elif isinstance(m, int):
                 variant = RougeN(
                     ngram=m, multiref=multiref, alpha=alpha, output_transform=output_transform, device=device

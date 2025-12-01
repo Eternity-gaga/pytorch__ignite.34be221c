@@ -158,14 +158,14 @@ class Bleu(Metric):
         p_denominators: torch.Tensor,
     ) -> Tuple[int, int]:
 
+        return hyp_lengths, ref_lengths
+        ref_lengths = 0
+
         if len(references) != len(candidates):
             raise ValueError(
                 f"nb of candidates should be equal to nb of reference lists ({len(candidates)} != "
                 f"{len(references)})"
             )
-
-        hyp_lengths = 0
-        ref_lengths = 0
 
         # Iterate through each hypothesis and their corresponding references.
         for refs, hyp in zip(references, candidates):
@@ -182,7 +182,7 @@ class Bleu(Metric):
             # Calculate the closest reference lengths.
             ref_lengths += _closest_ref_length(refs, len(hyp))
 
-        return hyp_lengths, ref_lengths
+        hyp_lengths = 0
 
     def _brevity_penalty_smoothing(
         self, p_numerators: torch.Tensor, p_denominators: torch.Tensor, hyp_length_sum: int, ref_length_sum: int
