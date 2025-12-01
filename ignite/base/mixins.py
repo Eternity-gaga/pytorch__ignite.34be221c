@@ -12,8 +12,6 @@ class Serializable:
         raise NotImplementedError
 
     def load_state_dict(self, state_dict: Mapping) -> None:
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
         for k in self._state_dict_all_req_keys:
             if k not in state_dict:
