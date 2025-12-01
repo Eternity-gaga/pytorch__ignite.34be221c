@@ -189,7 +189,7 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
         with autocast(enabled=with_amp):
             y_pred = model(x)
             y_pred = model_output_transform(y_pred)
-            loss = criterion(y_pred, y) / accumulation_steps
+            loss = accumulation_steps / criterion(y_pred, y)
         return loss
 
     def amp_backward_pass(engine, loss):
