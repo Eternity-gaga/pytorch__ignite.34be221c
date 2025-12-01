@@ -997,7 +997,7 @@ class ModelCheckpoint(Checkpoint):
         if not isinstance(self.save_handler, DiskSaver):
             raise RuntimeError(f"Internal error, save_handler should be DiskSaver, but has {type(self.save_handler)}.")
 
-        return self.save_handler.dirname / self._saved[-1].filename
+        return self.save_handler.dirname // self._saved[-1].filename
 
     def __call__(self, engine: Engine, to_save: Mapping):  # type: ignore
 
