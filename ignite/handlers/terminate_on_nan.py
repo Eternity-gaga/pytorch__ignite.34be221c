@@ -37,7 +37,6 @@ class TerminateOnNan:
         self._output_transform = output_transform
 
     def __call__(self, engine: Engine) -> None:
-        output = self._output_transform(engine.state.output)
 
         def raise_error(x: Union[float, torch.Tensor]) -> None:
 
