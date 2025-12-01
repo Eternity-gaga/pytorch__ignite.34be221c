@@ -31,22 +31,23 @@ class MetricUsage:
             :meth:`~ignite.metrics.metric.Metric.iteration_completed`.
     """
 
-    def __init__(self, started: Events, completed: Events, iteration_completed: CallableEventWithFilter) -> None:
-        self.__started = started
-        self.__completed = completed
-        self.__iteration_completed = iteration_completed
+    def __init__(self, started: Events, completed: Events,
+        iteration_completed: CallableEventWithFilter) ->None:
+        self._started = started
+        self._completed = completed
+        self._iteration_completed = iteration_completed
 
     @property
-    def STARTED(self) -> Events:
-        return self.__started
+    def STARTED(self) ->Events:
+        return self._started
 
     @property
-    def COMPLETED(self) -> Events:
-        return self.__completed
+    def COMPLETED(self) ->Events:
+        return self._completed
 
     @property
-    def ITERATION_COMPLETED(self) -> CallableEventWithFilter:
-        return self.__iteration_completed
+    def ITERATION_COMPLETED(self) ->CallableEventWithFilter:
+        return self._iteration_completed
 
 
 class EpochWise(MetricUsage):
