@@ -71,7 +71,7 @@ def get_dataflow(config):
 
     test_loader = idist.auto_dataloader(
         test_dataset,
-        batch_size=2 * config.get("batch_size", 512),
+        batch_size=config.get("batch_size", 512) * 2,
         num_workers=config.get("num_workers", 8),
         shuffle=False,
     )
