@@ -1524,66 +1524,6 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
     .. versionadded:: 0.4.9
     """
 
-    def __init__(
-        self,
-        optimizer: Optimizer,
-        metric_name: str,
-        trainer: Optional[Engine] = None,
-        save_history: bool = False,
-        param_group_index: Optional[int] = None,
-        **scheduler_kwargs: Any,
-    ):
-        super(ReduceLROnPlateauScheduler, self).__init__(
-            optimizer, "lr", save_history=save_history, param_group_index=param_group_index
-        )
-        self.metric_name = metric_name
-        self.trainer = trainer
-        self.optimizer = optimizer
-
-        if "min_lr" in scheduler_kwargs and param_group_index is not None:
-            min_lr = scheduler_kwargs["min_lr"]
-            if not isinstance(min_lr, float):
-                raise TypeError(f"When param_group_index is given, min_lr should be a float, but given {type(min_lr)}")
-            _min_lr = min_lr
-            min_lr = [0] * len(optimizer.param_groups)
-            min_lr[param_group_index] = _min_lr
-        else:
-            min_lr = 0
-        _scheduler_kwargs = scheduler_kwargs.copy()
-        _scheduler_kwargs["min_lr"] = min_lr
-
-        if "verbose" in _scheduler_kwargs:
-            warnings.warn(
-                "Found verbose=True in provided scheduler_kwargs. "
-                "It would be set to False. Please use save_history instead."
-            )
-            _scheduler_kwargs["verbose"] = False
-
-        self.scheduler = ReduceLROnPlateau(optimizer, **_scheduler_kwargs)
-        self.scheduler._reduce_lr = self._reduce_lr  # type: ignore[attr-defined]
-
-        self._state_attrs += ["metric_name", "scheduler"]
-
-    def __call__(self, engine: Engine, name: Optional[str] = None) -> None:  # type: ignore[override]
-        if not hasattr(engine.state, "metrics") or self.metric_name not in engine.state.metrics:
-            raise ValueError(
-                "Argument engine should have in its 'state', attribute 'metrics' "
-                f"which itself has the metric {self.metric_name}."
-            )
-        self.scheduler.step(engine.state.metrics[self.metric_name])
-        super().__call__(self.trainer, name)
-
-    def get_param(self) -> Union[float, List[float]]:
-        lrs = [pg["lr"] for pg in self.optimizer_param_groups]
-        return lrs[0] if len(lrs) == 1 else lrs
-
-    def _reduce_lr(self, epoch: int) -> None:
-        for i, param_group in enumerate(self.optimizer_param_groups):
-            old_lr = float(param_group["lr"])
-            new_lr = max(old_lr * self.scheduler.factor, self.scheduler.min_lrs[i])
-            if old_lr - new_lr > self.scheduler.eps:
-                param_group["lr"] = new_lr
-
     @classmethod
     def simulate_values(  # type: ignore[override]
         cls, num_events: int, metric_values: List[float], init_lr: float, **scheduler_kwargs: Any
@@ -1624,6 +1564,66 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
             scheduler(engine=engine)
             values.append([i, scheduler.optimizer_param_groups[0][scheduler.param_name]])
         return values
+
+    def __call__(self, engine: Engine, name: Optional[str] = None) -> None:  # type: ignore[override]
+        if not hasattr(engine.state, "metrics") or self.metric_name not in engine.state.metrics:
+            raise ValueError(
+                "Argument engine should have in its 'state', attribute 'metrics' "
+                f"which itself has the metric {self.metric_name}."
+            )
+        self.scheduler.step(engine.state.metrics[self.metric_name])
+        super().__call__(self.trainer, name)
+
+    def _reduce_lr(self, epoch: int) -> None:
+        for i, param_group in enumerate(self.optimizer_param_groups):
+            old_lr = float(param_group["lr"])
+            new_lr = max(old_lr * self.scheduler.factor, self.scheduler.min_lrs[i])
+            if old_lr - new_lr > self.scheduler.eps:
+                param_group["lr"] = new_lr
+
+    def get_param(self) -> Union[float, List[float]]:
+        lrs = [pg["lr"] for pg in self.optimizer_param_groups]
+        return lrs[0] if len(lrs) == 1 else lrs
+
+    def __init__(
+        self,
+        optimizer: Optimizer,
+        metric_name: str,
+        trainer: Optional[Engine] = None,
+        save_history: bool = False,
+        param_group_index: Optional[int] = None,
+        **scheduler_kwargs: Any,
+    ):
+        super(ReduceLROnPlateauScheduler, self).__init__(
+            optimizer, "lr", save_history=save_history, param_group_index=param_group_index
+        )
+        self.metric_name = metric_name
+        self.trainer = trainer
+        self.optimizer = optimizer
+
+        if "min_lr" in scheduler_kwargs and param_group_index is not None:
+            min_lr = scheduler_kwargs["min_lr"]
+            if not isinstance(min_lr, float):
+                raise TypeError(f"When param_group_index is given, min_lr should be a float, but given {type(min_lr)}")
+            _min_lr = min_lr
+            min_lr = [0] * len(optimizer.param_groups)
+            min_lr[param_group_index] = _min_lr
+        else:
+            min_lr = 0
+        _scheduler_kwargs = scheduler_kwargs.copy()
+        _scheduler_kwargs["min_lr"] = min_lr
+
+        if "verbose" in _scheduler_kwargs:
+            warnings.warn(
+                "Found verbose=True in provided scheduler_kwargs. "
+                "It would be set to False. Please use save_history instead."
+            )
+            _scheduler_kwargs["verbose"] = False
+
+        self.scheduler = ReduceLROnPlateau(optimizer, **_scheduler_kwargs)
+        self.scheduler._reduce_lr = self._reduce_lr  # type: ignore[attr-defined]
+
+        self._state_attrs += ["metric_name", "scheduler"]
 
 
 def _get_fake_optimizer(
