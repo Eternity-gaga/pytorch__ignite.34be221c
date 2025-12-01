@@ -34,57 +34,57 @@ def initialize(config):
 
 
 def create_trainer(model, optimizer, criterion, train_sampler, config, logger):
-    prepare_batch = config.prepare_batch
-    device = config.device
-
-    # Setup trainer
-    accumulation_steps = getattr(config, "accumulation_steps", 1)
-    model_output_transform = getattr(config, "model_output_transform", lambda x: x)
-
-    def train_update_function(engine, batch):
-
+    """Create a trainer engine for supervised model training
+    
+    Args:
+        model: the model to train
+        optimizer: the optimizer to use
+        criterion: the loss function
+        train_sampler: sampler for distributed training
+        config: configuration object with training parameters
+        logger: logger for training progress
+        
+    Returns:
+        An Ignite Engine configured for training
+    """
+    device = idist.device()
+    
+    def train_step(engine, batch):
         model.train()
-
-        x, y = prepare_batch(batch, device=device, non_blocking=True)
+        optimizer.zero_grad()
+        
+        x, y = config.prepare_batch(batch, device=device)
         y_pred = model(x)
-        y_pred = model_output_transform(y_pred)
-        loss = criterion(y_pred, y) / accumulation_steps
-
+        loss = criterion(y_pred, y)
+        
         with amp.scale_loss(loss, optimizer, loss_id=0) as scaled_loss:
             scaled_loss.backward()
-
-        if engine.state.iteration % accumulation_steps == 0:
-            optimizer.step()
-            optimizer.zero_grad()
-
+            
+        optimizer.step()
+        
         return {
-            "supervised batch loss": loss.item(),
+            'y_pred': y_pred,
+            'y': y,
+            'loss': loss.item()
         }
-
-    output_names = getattr(config, "output_names", ["supervised batch loss"])
-    lr_scheduler = config.lr_scheduler
-
-    trainer = Engine(train_update_function)
+    
+    trainer = Engine(train_step)
     trainer.logger = logger
-
-    to_save = {"model": model, "optimizer": optimizer, "lr_scheduler": lr_scheduler, "trainer": trainer, "amp": amp}
-
-    save_every_iters = getattr(config, "save_every_iters", 1000)
-
-    common.setup_common_training_handlers(
-        trainer,
-        train_sampler,
-        to_save=to_save,
-        save_every_iters=save_every_iters,
-        output_path=config.output_path.as_posix(),
-        lr_scheduler=lr_scheduler,
-        with_gpu_stats=True,
-        output_names=output_names,
-        with_pbars=False,
-    )
-
-    common.ProgressBar(persist=False).attach(trainer, metric_names="all")
-
+    
+    # Setup distributed training if needed
+    if idist.get_world_size() > 1:
+        @trainer.on(Events.EPOCH_STARTED)
+        def set_epoch():
+            train_sampler.set_epoch(trainer.state.epoch - 1)
+    
+    # Attach progress bar
+    common.ProgressBar(persist=True).attach(trainer, ['loss'])
+    
+    # Log training loss
+    @trainer.on(Events.ITERATION_COMPLETED(every=getattr(config, "log_every_iters", 100)))
+    def log_training_loss():
+        logger.info(f"Epoch[{trainer.state.epoch}] Iteration[{trainer.state.iteration}] Loss: {trainer.state.output['loss']:.2f}")
+    
     return trainer
 
 
