@@ -321,10 +321,6 @@ def supervised_training_step_tpu(
     .. versionchanged:: 0.4.7
        Added Gradient Accumulation argument for all supervised training methods.
     """
-    try:
-        import torch_xla.core.xla_model as xm
-    except ModuleNotFoundError:
-        raise ModuleNotFoundError("torch_xla cannot be imported, please install PyTorch XLA.")
 
     if gradient_accumulation_steps <= 0:
         raise ValueError(
