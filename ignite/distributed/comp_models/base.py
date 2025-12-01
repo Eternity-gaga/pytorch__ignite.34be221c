@@ -299,8 +299,15 @@ class _SerialModel(ComputationModel):
     name = "serial"
     available_backends = ()
 
-    def __init__(self, _backend: Optional[str] = None, **kwargs: Any) -> None:
-        super(_SerialModel, self).__init__()
+    def __init__(self, _backend: Optional[str]=None, **kwargs: Any) ->None:
+        """Initialize the serial computation model.
+    
+        Args:
+            _backend: Optional backend specification (ignored for serial model)
+            **kwargs: Additional arguments (ignored)
+        """
+        super().__init__()
+        self._backend = _backend
 
     def get_local_rank(self) -> int:
         return 0
