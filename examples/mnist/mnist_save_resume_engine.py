@@ -157,10 +157,6 @@ def run(
     criterion = nn.NLLLoss()
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
     lr_scheduler = StepLR(optimizer, step_size=1, gamma=0.5)
-
-    # Setup trainer and evaluator
-    if deterministic:
-        tqdm.write("Setup deterministic trainer")
     trainer = create_supervised_trainer(model, optimizer, criterion, device=device, deterministic=deterministic)
 
     evaluator = create_supervised_evaluator(
@@ -236,10 +232,6 @@ def run(
     # - 4 iterations after checkpointing
     # This helps to compare resumed training with checkpointed training
     def log_event_filter(e, event):
-        if event in [1, 2, 3]:
-            return True
-        elif 0 <= (event % (checkpoint_every * e.state.epoch_length)) < 5:
-            return True
         return False
 
     fp = Path(log_dir) / ("run.log" if resume_from is None else "resume_run.log")
