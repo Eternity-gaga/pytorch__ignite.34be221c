@@ -804,6 +804,94 @@ class ClearMLSaver(DiskSaver):
 
     """
 
+    class _CallbacksContext:
+        def __init__(
+            self,
+            callback_type: Type[Enum],
+            slots: List,
+            checkpoint_key: str,
+            filename: str,
+            basename: str,
+            metadata: Optional[Mapping] = None,
+        ) -> None:
+            self._callback_type = callback_type
+            self._slots = slots
+            self._checkpoint_key = str(checkpoint_key)
+            self._filename = filename
+            self._basename = basename
+            self._metadata = metadata
+
+        def post_callback(self, action: str, model_info: Any) -> Any:
+            if action != self._callback_type.save:  # type: ignore[attr-defined]
+                return model_info
+
+            model_info.model.name = f"{model_info.task.name}: {self._filename}"
+            prefix = "Checkpoint Metadata: "
+            metadata_items = ", ".join(f"{k}={v}" for k, v in self._metadata.items()) if self._metadata else "none"
+            metadata = f"{prefix}{metadata_items}"
+            comment = "\n".join(
+                metadata if line.startswith(prefix) else line for line in (model_info.model.comment or "").split("\n")
+            )
+            if prefix not in comment:
+                comment += "\n" + metadata
+            model_info.model.comment = comment
+
+            return model_info
+
+        def pre_callback(self, action: str, model_info: Any) -> Any:
+            if action != self._callback_type.save:  # type: ignore[attr-defined]
+                return model_info
+
+            try:
+                slot = self._slots.index(None)
+                self._slots[slot] = model_info.upload_filename
+            except ValueError:
+                self._slots.append(model_info.upload_filename)
+                slot = len(self._slots) - 1
+
+            model_info.upload_filename = f"{self._basename}_{slot}{os.path.splitext(self._filename)[1]}"
+            model_info.local_model_id = f"{self._checkpoint_key}:{model_info.upload_filename}"
+            return model_info
+
+    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
+        try:
+            from clearml.binding.frameworks import WeightsFileHandler
+        except ImportError:
+            try:
+                # Backwards-compatibility for legacy Trains SDK
+                from trains.binding.frameworks import WeightsFileHandler
+            except ImportError:
+                raise ModuleNotFoundError(
+                    "This contrib module requires clearml to be installed. "
+                    "You may install clearml using: \n pip install clearml \n"
+                )
+
+        try:
+            basename = metadata["basename"]  # type: ignore[index]
+        except (TypeError, KeyError):
+            warnings.warn("Checkpoint metadata missing or basename cannot be found")
+            basename = "checkpoint"
+
+        checkpoint_key = (str(self.dirname), basename)
+
+        cb_context = self._CallbacksContext(
+            callback_type=WeightsFileHandler.CallbackType,
+            slots=self._checkpoint_slots[checkpoint_key],
+            checkpoint_key=str(checkpoint_key),
+            filename=filename,
+            basename=basename,
+            metadata=metadata,
+        )
+
+        pre_cb_id = WeightsFileHandler.add_pre_callback(cb_context.pre_callback)
+        post_cb_id = WeightsFileHandler.add_post_callback(cb_context.post_callback)
+
+        try:
+            super(ClearMLSaver, self).__call__(checkpoint, filename, metadata)
+        finally:
+            WeightsFileHandler.remove_pre_callback(pre_cb_id)
+            WeightsFileHandler.remove_post_callback(post_cb_id)
+
     def __init__(
         self,
         logger: Optional[ClearMLLogger] = None,
@@ -859,94 +947,6 @@ class ClearMLSaver(DiskSaver):
 
         if output_uri:
             self._task.output_uri = output_uri
-
-    class _CallbacksContext:
-        def __init__(
-            self,
-            callback_type: Type[Enum],
-            slots: List,
-            checkpoint_key: str,
-            filename: str,
-            basename: str,
-            metadata: Optional[Mapping] = None,
-        ) -> None:
-            self._callback_type = callback_type
-            self._slots = slots
-            self._checkpoint_key = str(checkpoint_key)
-            self._filename = filename
-            self._basename = basename
-            self._metadata = metadata
-
-        def pre_callback(self, action: str, model_info: Any) -> Any:
-            if action != self._callback_type.save:  # type: ignore[attr-defined]
-                return model_info
-
-            try:
-                slot = self._slots.index(None)
-                self._slots[slot] = model_info.upload_filename
-            except ValueError:
-                self._slots.append(model_info.upload_filename)
-                slot = len(self._slots) - 1
-
-            model_info.upload_filename = f"{self._basename}_{slot}{os.path.splitext(self._filename)[1]}"
-            model_info.local_model_id = f"{self._checkpoint_key}:{model_info.upload_filename}"
-            return model_info
-
-        def post_callback(self, action: str, model_info: Any) -> Any:
-            if action != self._callback_type.save:  # type: ignore[attr-defined]
-                return model_info
-
-            model_info.model.name = f"{model_info.task.name}: {self._filename}"
-            prefix = "Checkpoint Metadata: "
-            metadata_items = ", ".join(f"{k}={v}" for k, v in self._metadata.items()) if self._metadata else "none"
-            metadata = f"{prefix}{metadata_items}"
-            comment = "\n".join(
-                metadata if line.startswith(prefix) else line for line in (model_info.model.comment or "").split("\n")
-            )
-            if prefix not in comment:
-                comment += "\n" + metadata
-            model_info.model.comment = comment
-
-            return model_info
-
-    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
-        try:
-            from clearml.binding.frameworks import WeightsFileHandler
-        except ImportError:
-            try:
-                # Backwards-compatibility for legacy Trains SDK
-                from trains.binding.frameworks import WeightsFileHandler
-            except ImportError:
-                raise ModuleNotFoundError(
-                    "This contrib module requires clearml to be installed. "
-                    "You may install clearml using: \n pip install clearml \n"
-                )
-
-        try:
-            basename = metadata["basename"]  # type: ignore[index]
-        except (TypeError, KeyError):
-            warnings.warn("Checkpoint metadata missing or basename cannot be found")
-            basename = "checkpoint"
-
-        checkpoint_key = (str(self.dirname), basename)
-
-        cb_context = self._CallbacksContext(
-            callback_type=WeightsFileHandler.CallbackType,
-            slots=self._checkpoint_slots[checkpoint_key],
-            checkpoint_key=str(checkpoint_key),
-            filename=filename,
-            basename=basename,
-            metadata=metadata,
-        )
-
-        pre_cb_id = WeightsFileHandler.add_pre_callback(cb_context.pre_callback)
-        post_cb_id = WeightsFileHandler.add_post_callback(cb_context.post_callback)
-
-        try:
-            super(ClearMLSaver, self).__call__(checkpoint, filename, metadata)
-        finally:
-            WeightsFileHandler.remove_pre_callback(pre_cb_id)
-            WeightsFileHandler.remove_post_callback(post_cb_id)
 
     @idist.one_rank_only()
     def get_local_copy(self, filename: str) -> Optional[str]:
