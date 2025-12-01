@@ -532,20 +532,24 @@ class MultiStepStateScheduler(StateParamScheduler):
 
     """
 
-    def __init__(
-        self,
-        initial_value: float,
-        gamma: float,
-        milestones: List[int],
-        param_name: str,
-        save_history: bool = False,
-        create_new: bool = False,
-    ):
+    def __init__(self, initial_value: float, gamma: float, milestones: List[int], param_name: str, save_history: bool=False, create_new: bool=False):
         super(MultiStepStateScheduler, self).__init__(param_name, save_history, create_new)
         self.initial_value = initial_value
         self.gamma = gamma
+        
+        if not isinstance(milestones, Sequence):
+            raise TypeError(f"Argument milestones should be a list or tuple, but given {type(milestones)}")
+        if len(milestones) < 1:
+            raise ValueError(f"Argument milestones should be with at least one value, but given {milestones}")
+        
+        for i in range(1, len(milestones)):
+            if milestones[i] <= milestones[i-1]:
+                raise ValueError(f"Milestones should be increasing integers, but given {milestones}")
+        
         self.milestones = milestones
         self._state_attrs += ["initial_value", "gamma", "milestones"]
 
     def get_param(self) -> Union[List[float], float]:
-        return self.initial_value * self.gamma ** bisect_right(self.milestones, self.event_index)
+        # Use bisect to find how many milestones have been passed
+        num_milestones_passed = bisect_right(self.milestones, self.event_index)
+        return self.initial_value * (self.gamma ** num_milestones_passed)
