@@ -804,35 +804,6 @@ class ClearMLSaver(DiskSaver):
 
     """
 
-    def __init__(
-        self,
-        logger: Optional[ClearMLLogger] = None,
-        output_uri: Optional[str] = None,
-        dirname: Optional[str] = None,
-        *args: Any,
-        **kwargs: Any,
-    ):
-
-        self._setup_check_clearml(logger, output_uri)
-
-        if not dirname:
-            dirname = ""
-            if idist.get_rank() == 0:
-                dirname = tempfile.mkdtemp(prefix=f"ignite_checkpoints_{datetime.now().strftime('%Y_%m_%d_%H_%M_%S_')}")
-            if idist.get_world_size() > 1:
-                dirname = idist.all_gather(dirname)[0]  # type: ignore[index, assignment]
-
-            warnings.warn(f"ClearMLSaver created a temporary checkpoints directory: {dirname}")
-            idist.barrier()
-
-        # Let's set non-atomic tmp dir saving behaviour
-        if "atomic" not in kwargs:
-            kwargs["atomic"] = False
-
-        self._checkpoint_slots: DefaultDict[Union[str, Tuple[str, str]], List[Any]] = defaultdict(list)
-
-        super(ClearMLSaver, self).__init__(dirname=dirname, *args, **kwargs)  # type: ignore[misc]
-
     @idist.one_rank_only()
     def _setup_check_clearml(self, logger: ClearMLLogger, output_uri: str) -> None:
         try:
@@ -890,23 +861,6 @@ class ClearMLSaver(DiskSaver):
 
             model_info.upload_filename = f"{self._basename}_{slot}{os.path.splitext(self._filename)[1]}"
             model_info.local_model_id = f"{self._checkpoint_key}:{model_info.upload_filename}"
-            return model_info
-
-        def post_callback(self, action: str, model_info: Any) -> Any:
-            if action != self._callback_type.save:  # type: ignore[attr-defined]
-                return model_info
-
-            model_info.model.name = f"{model_info.task.name}: {self._filename}"
-            prefix = "Checkpoint Metadata: "
-            metadata_items = ", ".join(f"{k}={v}" for k, v in self._metadata.items()) if self._metadata else "none"
-            metadata = f"{prefix}{metadata_items}"
-            comment = "\n".join(
-                metadata if line.startswith(prefix) else line for line in (model_info.model.comment or "").split("\n")
-            )
-            if prefix not in comment:
-                comment += "\n" + metadata
-            model_info.model.comment = comment
-
             return model_info
 
     def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
