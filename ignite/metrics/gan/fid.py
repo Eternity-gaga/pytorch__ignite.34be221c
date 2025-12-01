@@ -177,11 +177,6 @@ class FID(_BaseInceptionMetric):
         except ImportError:
             raise ModuleNotFoundError("This module requires numpy to be installed.")
 
-        try:
-            import scipy  # noqa: F401
-        except ImportError:
-            raise ModuleNotFoundError("This module requires scipy to be installed.")
-
         if num_features is None and feature_extractor is None:
             num_features = 1000
             feature_extractor = InceptionModel(return_features=False, device=device)
