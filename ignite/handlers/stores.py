@@ -40,9 +40,10 @@ class EpochOutputStore:
         `attach` now accepts an optional argument `name`
     """
 
-    def __init__(self, output_transform: Callable = lambda x: x):
-        self.data: List[Any] = []
+    def __init__(self, output_transform: Callable=lambda x: x):
         self.output_transform = output_transform
+        self.data = []
+        self.name = None
 
     def reset(self) -> None:
         """Reset the attribute data to empty list."""
@@ -55,17 +56,19 @@ class EpochOutputStore:
 
     def store(self, engine: Engine) -> None:
         """Store `self.data` on `engine.state.{self.name}`"""
-        setattr(engine.state, self.name, self.data)
+        if self.name is not None:
+            setattr(engine.state, self.name, self.data)
 
-    def attach(self, engine: Engine, name: Optional[str] = None) -> None:
+    def attach(self, engine: Engine, name: Optional[str]=None) -> None:
         """Attaching `reset` method at EPOCH_STARTED and
         `update` method at ITERATION_COMPLETED.
 
         If `name` is passed, will store `self.data` on `engine.state`
         under `name`.
         """
-        engine.add_event_handler(Events.EPOCH_STARTED, self.reset)
-        engine.add_event_handler(Events.ITERATION_COMPLETED, self.update)
-        if name:
+        if name is not None:
             self.name = name
             engine.add_event_handler(Events.EPOCH_COMPLETED, self.store)
+
+        engine.add_event_handler(Events.EPOCH_STARTED, self.reset)
+        engine.add_event_handler(Events.ITERATION_COMPLETED, self.update)
