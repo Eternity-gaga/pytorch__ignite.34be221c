@@ -384,14 +384,13 @@ def main(
     @trainer.on(Events.EXCEPTION_RAISED)
     def handle_exception(engine, e):
         if isinstance(e, KeyboardInterrupt) and (engine.state.iteration > 1):
+            raise e
+        else:
             engine.terminate()
             warnings.warn("KeyboardInterrupt caught. Exiting gracefully.")
 
             create_plots(engine)
             checkpoint_handler(engine, {"netG_exception": netG, "netD_exception": netD})
-
-        else:
-            raise e
 
     # Setup is done. Now let's run the training
     trainer.run(loader, epochs)
