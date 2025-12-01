@@ -164,14 +164,6 @@ def _setup_common_training_handlers(
     if stop_on_nan:
         trainer.add_event_handler(Events.ITERATION_COMPLETED, TerminateOnNan())
 
-    if lr_scheduler is not None:
-        if isinstance(lr_scheduler, PyTorchLRScheduler):
-            trainer.add_event_handler(
-                Events.ITERATION_COMPLETED, lambda engine: cast(PyTorchLRScheduler, lr_scheduler).step()
-            )
-        else:
-            trainer.add_event_handler(Events.ITERATION_STARTED, lr_scheduler)
-
     if torch.cuda.is_available() and clear_cuda_cache:
         trainer.add_event_handler(Events.EPOCH_COMPLETED, empty_cuda_cache)
 
@@ -199,30 +191,11 @@ def _setup_common_training_handlers(
         def output_transform(x: Any, index: int, name: str) -> Any:
             if isinstance(x, Mapping):
                 return x[name]
-            elif isinstance(x, Sequence):
-                return x[index]
-            elif isinstance(x, (torch.Tensor, numbers.Number)):
-                return x
-            else:
-                raise TypeError(
-                    "Unhandled type of update_function's output. "
-                    f"It should either mapping or sequence, but given {type(x)}"
-                )
 
         for i, n in enumerate(output_names):
             RunningAverage(output_transform=partial(output_transform, index=i, name=n), epoch_bound=False).attach(
                 trainer, n
             )
-
-    if with_pbars:
-        if with_pbar_on_iters:
-            ProgressBar(persist=False).attach(
-                trainer, metric_names="all", event_name=Events.ITERATION_COMPLETED(every=log_every_iters)
-            )
-
-        ProgressBar(persist=True, bar_format="").attach(
-            trainer, event_name=Events.EPOCH_STARTED, closing_event_name=Events.COMPLETED
-        )
 
 
 def _setup_common_distrib_training_handlers(

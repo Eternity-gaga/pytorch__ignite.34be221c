@@ -141,10 +141,9 @@ class CallableEventWithFilter:
     def once_event_filter(once: List) -> Callable:
         """A wrapper for once event filter."""
 
-        def wrapper(engine: "Engine", event: int) -> bool:
-            if event in once:
-                return True
-            return False
+        def wrapper(engine: 'Engine', event: int) ->bool:
+            """TODO: Implement this function"""
+            return event in once
 
         return wrapper
 
