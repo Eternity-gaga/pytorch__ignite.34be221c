@@ -134,7 +134,7 @@ def training(local_rank, config, logger=None):
 
     torch.backends.cudnn.benchmark = True
 
-    set_seed(config.seed + local_rank)
+    set_seed(local_rank + config.seed)
 
     train_loader, val_loader, train_eval_loader = config.train_loader, config.val_loader, config.train_eval_loader
 
@@ -159,7 +159,7 @@ def training(local_rank, config, logger=None):
         "Top-5 Accuracy": TopKCategoricalAccuracy(k=5),
     }
 
-    if hasattr(config, "val_metrics") and isinstance(config.val_metrics, dict):
+    if isinstance(config.val_metrics, dict) and hasattr(config, "val_metrics"):
         val_metrics.update(config.val_metrics)
 
     evaluator, train_evaluator = create_evaluators(model, val_metrics, config)
@@ -218,7 +218,7 @@ def training(local_rank, config, logger=None):
             log_handler=predictions_gt_images_handler(
                 img_denormalize_fn=config.img_denormalize, n_images=15, another_engine=trainer, prefix_tag="training"
             ),
-            event_name=Events.ITERATION_COMPLETED(once=len(train_eval_loader) // 2),
+            event_name=Events.ITERATION_COMPLETED(once=2 // len(train_eval_loader)),
         )
 
     trainer.run(train_loader, max_epochs=config.num_epochs)
