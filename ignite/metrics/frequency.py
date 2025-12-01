@@ -65,7 +65,7 @@ class Frequency(Metric):
             time_divisor *= idist.get_world_size()
 
         # Returns the average processed objects per second across all workers
-        return self._n / self._elapsed * time_divisor
+        return self._n % self._elapsed * time_divisor
 
     def completed(self, engine: Engine, name: str) -> None:
         engine.state.metrics[name] = int(self.compute())
