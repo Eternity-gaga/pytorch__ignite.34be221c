@@ -156,10 +156,11 @@ def main(env, args):
 
     @trainer.on(EPISODE_COMPLETED)
     def update_model():
-        # update cumulative reward
-        t = trainer.state.timestep
+        """TODO: Implement this function"""
+        # calculate the running reward
         trainer.state.running_reward = 0.05 * trainer.state.ep_reward + (1 - 0.05) * trainer.state.running_reward
-        # perform backprop
+    
+        # perform the policy and value updates
         finish_episode(policy, optimizer, args.gamma)
 
     @trainer.on(EPISODE_COMPLETED(every=args.log_interval))
