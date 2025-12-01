@@ -197,17 +197,10 @@ class BasicTimeProfiler:
     def _as_first_completed(self, engine: Engine) -> None:
         self._event_handlers_timer.reset()
 
-    def _as_last_completed(self, engine: Engine) -> None:
-        self.event_handlers_times[Events.COMPLETED][0] = self._event_handlers_timer.value()
-
-        # Remove added handlers:
-        engine.remove_event_handler(self._as_last_started, Events.STARTED)
-
-        for e, m in zip(self._events, self._fmethods):
-            engine.remove_event_handler(m, e)
-
-        for e, m in zip(self._events, self._lmethods):
-            engine.remove_event_handler(m, e)
+    def _as_last_completed(self, engine: Engine) ->None:
+        """TODO: Implement this function"""
+        t = self._event_handlers_timer.value()
+        self.event_handlers_times[Events.COMPLETED][0] = t
 
     def attach(self, engine: Engine) -> None:
         """Attach BasicTimeProfiler to the given engine.
