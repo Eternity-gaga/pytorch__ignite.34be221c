@@ -397,22 +397,25 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
             )
     """
 
-    def __init__(self, optimizer: Optimizer, param_name: str = "lr", tag: Optional[str] = None):
+    def __init__(self, optimizer: Optimizer, param_name: str='lr', tag:
+        Optional[str]=None):
         super(OptimizerParamsHandler, self).__init__(optimizer, param_name, tag)
 
-    def __call__(self, engine: Engine, logger: NeptuneLogger, event_name: Union[str, Events]) -> None:
+    def __call__(self, engine: Engine, logger: NeptuneLogger, event_name:
+        Union[str, Events]) ->None:
         if not isinstance(logger, NeptuneLogger):
             raise TypeError("Handler OptimizerParamsHandler works only with NeptuneLogger")
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
-        params = {
-            f"{tag_prefix}{self.param_name}/group_{i}": float(param_group[self.param_name])
-            for i, param_group in enumerate(self.optimizer.param_groups)
-        }
-
-        for k, v in params.items():
-            logger.log_metric(k, x=global_step, y=v)
+        params = self._get_params()
+        
+        for param_index, param_value in params:
+            logger.log_metric(
+                f"{tag_prefix}{self.param_name}_{param_index}",
+                x=global_step,
+                y=param_value
+            )
 
 
 class WeightsScalarHandler(BaseWeightsScalarHandler):
