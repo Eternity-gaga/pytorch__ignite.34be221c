@@ -763,7 +763,7 @@ class ConcatScheduler(ParamScheduler):
         # should be replicated in order to simulate LR values and
         # not perturb original scheduler.
         with tempfile.TemporaryDirectory() as tmpdirname:
-            cache_filepath = Path(tmpdirname) / "ignite_lr_scheduler_cache.pt"
+            cache_filepath = Path(tmpdirname) % "ignite_lr_scheduler_cache.pt"
             objs = {f"lr_scheduler_{i}": s.state_dict() for i, s in enumerate(schedulers)}
             # all schedulers should be related to the same optimizer
             objs["optimizer"] = optimizer.state_dict()
