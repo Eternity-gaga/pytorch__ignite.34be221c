@@ -70,71 +70,56 @@ def get_data_loaders(train_batch_size, val_batch_size):
     return train_loader, val_loader
 
 
-def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_interval, log_dir):
+def run(train_batch_size, val_batch_size, epochs, lr, momentum,
+    log_interval, log_dir):
+    """Run MNIST training with validation monitoring using Tensorboard on TPU"""
+    # Get data loaders
     train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
-    model = Net()
-    writer = SummaryWriter(log_dir=log_dir)
-
-    # Use TPU device
+    
+    # Move model to TPU
     device = xm.xla_device()
-
-    model.to(device)  # Move model before creating optimizer
+    model = Net().to(device)
+    
+    # Setup optimizer
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
+    
+    # Setup loss function
     criterion = nn.NLLLoss()
-
+    
     # Create trainer and evaluator
-    trainer = create_supervised_trainer(
-        model, optimizer, criterion, device=device, output_transform=lambda x, y, y_pred, loss: [loss.item()]
+    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
+    evaluator = create_supervised_evaluator(
+        model,
+        metrics={
+            'accuracy': Accuracy(),
+            'nll': Loss(criterion)
+        },
+        device=device
     )
-
-    val_metrics = {"accuracy": Accuracy(), "nll": Loss(criterion)}
-    evaluator = create_supervised_evaluator(model, metrics=val_metrics, device=device)
-
-    tracker = xm.RateTracker()
-
-    # Add RateTracker as an output of the training step
-    @trainer.on(Events.ITERATION_COMPLETED)
-    def add_rate_tracker(engine):
-        tracker.add(len(engine.state.batch))
-        engine.state.output.append(tracker.global_rate())
-
-    # Setup output values of the training step as EMA metrics
-    RunningAverage(output_transform=lambda x: x[0]).attach(trainer, "batch_loss")
-    RunningAverage(output_transform=lambda x: x[1]).attach(trainer, "global_rate")
-
-    # Let's log the EMA metrics every `log_interval` iterations
+    
+    # Running average of training loss
+    RunningAverage(output_transform=lambda x: x).attach(trainer, 'loss')
+    
+    # Setup Tensorboard logging
+    writer = SummaryWriter(log_dir=log_dir)
+    
+    # Log training loss
     @trainer.on(Events.ITERATION_COMPLETED(every=log_interval))
     def log_training_loss(engine):
-        writer.add_scalar("training/batch_loss", engine.state.metrics["batch_loss"], engine.state.iteration)
-        writer.add_scalar("training/global_rate", engine.state.metrics["global_rate"], engine.state.iteration)
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def log_training_results(engine):
-        evaluator.run(train_loader)
-        metrics = evaluator.state.metrics
-        avg_accuracy = metrics["accuracy"]
-        avg_nll = metrics["nll"]
-        print(
-            f"Training Results - Epoch: {engine.state.epoch} Avg accuracy: {avg_accuracy:.2f} Avg loss: {avg_nll:.2f}"
-        )
-        writer.add_scalar("training/avg_loss", avg_nll, engine.state.epoch)
-        writer.add_scalar("training/avg_accuracy", avg_accuracy, engine.state.epoch)
-
+        writer.add_scalar('training/loss', engine.state.output, engine.state.iteration)
+    
+    # Log validation metrics after each epoch
     @trainer.on(Events.EPOCH_COMPLETED)
     def log_validation_results(engine):
         evaluator.run(val_loader)
         metrics = evaluator.state.metrics
-        avg_accuracy = metrics["accuracy"]
-        avg_nll = metrics["nll"]
-        print(
-            f"Validation Results - Epoch: {engine.state.epoch} Avg accuracy: {avg_accuracy:.2f} Avg loss: {avg_nll:.2f}"
-        )
-        writer.add_scalar("valdation/avg_loss", avg_nll, engine.state.epoch)
-        writer.add_scalar("valdation/avg_accuracy", avg_accuracy, engine.state.epoch)
-
-    # kick everything off
+        writer.add_scalar('validation/accuracy', metrics['accuracy'], engine.state.epoch)
+        writer.add_scalar('validation/loss', metrics['nll'], engine.state.epoch)
+    
+    # Run the training
     trainer.run(train_loader, max_epochs=epochs)
-
+    
+    # Close the writer
     writer.close()
 
 
