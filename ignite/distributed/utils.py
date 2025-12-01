@@ -82,8 +82,6 @@ def device() -> torch.device:
     .. versionchanged:: 0.4.2
         Added Horovod distributed framework.
     """
-    if _need_to_sync and isinstance(_model, _SerialModel):
-        sync(temporary=True)
 
     return _model.device()
 
