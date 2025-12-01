@@ -305,17 +305,8 @@ class Parallel:
                     parallel.run(training, config, a=1, b=2)
 
         """
-        if self._spawn_params is not None and self.backend is not None:
-            self._logger.info(  # type: ignore[attr-defined]
-                f"Spawn function '{func}' in {self._spawn_params['nproc_per_node']} processes"
-            )
-            idist.spawn(self.backend, func, args=args, kwargs_dict=kwargs, **self._spawn_params)
-        else:
-            self._logger.info(f"- Run '{func}' in {idist.get_world_size()} processes")  # type: ignore[attr-defined]
-            local_rank = idist.get_local_rank()
-            func(local_rank, *args, **kwargs)
 
-        self._logger.info("End of run")  # type: ignore[attr-defined]
+        self._logger.info("End of run")
 
     def __enter__(self) -> "Parallel":
         if self.backend is not None and self._spawn_params is None:
