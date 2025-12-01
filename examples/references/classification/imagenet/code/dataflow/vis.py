@@ -49,21 +49,4 @@ def make_grid(
     le = 1
     out_image = np.zeros((h * le, w * b, 3), dtype="uint8")
 
-    for i in range(b):
-        img = batch_img[i]
-        y_preds = batch_preds[i]
-
-        img = img_denormalize_fn(img)
-        img = tensor_to_numpy(img)
-        pred_label = y_preds.cpu().item()
-
-        target = f"p={pred_label}"
-
-        if batch_gt is not None:
-            gt_label = batch_gt[i]
-            gt_label = gt_label.cpu().item()
-            target += f" | gt={gt_label}"
-
-        out_image[0:h, i * w : (i + 1) * w, :] = render_datapoint(img, target, text_size=12)
-
     return out_image
