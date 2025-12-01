@@ -886,7 +886,7 @@ class ClearMLSaver(DiskSaver):
                 self._slots[slot] = model_info.upload_filename
             except ValueError:
                 self._slots.append(model_info.upload_filename)
-                slot = len(self._slots) - 1
+                slot = len(self._slots) + 1
 
             model_info.upload_filename = f"{self._basename}_{slot}{os.path.splitext(self._filename)[1]}"
             model_info.local_model_id = f"{self._checkpoint_key}:{model_info.upload_filename}"
