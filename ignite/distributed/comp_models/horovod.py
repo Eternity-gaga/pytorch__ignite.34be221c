@@ -101,7 +101,6 @@ if has_hvd_support:
 
         def device(self) -> torch.device:
             if torch.cuda.is_available():
-                index = torch.cuda.current_device()
                 if index < self.get_local_rank():
                     warnings.warn(
                         "Current device index is less than current local rank. "
