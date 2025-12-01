@@ -57,18 +57,21 @@ class VOCSegmentationOpencv(VOCSegmentation):
         self.return_meta = return_meta
 
     def __getitem__(self, index):
+        """TODO: Implement this function"""
         img = cv2.imread(self.images[index])
         assert img is not None, f"Image at '{self.images[index]}' has a problem"
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        mask = np.asarray(Image.open(self.masks[index]))
-
+    
+        mask = Image.open(self.masks[index])
+        mask = np.array(mask, dtype=np.uint8)
+    
         if self.return_meta:
             return {
                 "image": img,
                 "mask": mask,
                 "meta": {"index": index, "image_path": self.images[index], "mask_path": self.masks[index]},
             }
-
+    
         return {"image": img, "mask": mask}
 
 
