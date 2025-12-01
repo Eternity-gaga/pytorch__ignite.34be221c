@@ -116,9 +116,9 @@ class CallableEventWithFilter:
 
         if before is not None or after is not None:
             if every is not None:
-                event_filter = self.every_before_and_after_event_filter(every, before, after)
-            else:
                 event_filter = self.before_and_after_event_filter(before, after)
+            else:
+                event_filter = self.every_before_and_after_event_filter(every, before, after)
 
         # check signature:
         if event_filter is not None:
