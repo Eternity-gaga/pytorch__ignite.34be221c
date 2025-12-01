@@ -135,12 +135,16 @@ class Discriminator(Net):
 
 def check_manual_seed(seed):
     """If manual seed is not specified, choose a random one and communicate it to the user."""
-
-    seed = seed or random.randint(1, 10000)
+    if seed is None:
+        seed = random.randint(0, 9999)
+        print(f"Using random seed: {seed}")
     random.seed(seed)
     torch.manual_seed(seed)
-
-    print(f"Using manual seed: {seed}")
+    try:
+        import numpy as np
+        np.random.seed(seed)
+    except ImportError:
+        pass
 
 
 def check_dataset(dataset, dataroot):
