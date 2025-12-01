@@ -119,10 +119,11 @@ class MetricsLambda(Metric):
 
         self._updated = True
 
-    def compute(self) -> Any:
-        materialized = [_get_value_on_cpu(i) for i in self.args]
-        materialized_kwargs = {k: _get_value_on_cpu(v) for k, v in self.kwargs.items()}
-        return self.function(*materialized, **materialized_kwargs)
+    def compute(self) ->Any:
+        """TODO: Implement this function"""
+        args = [_get_value_on_cpu(a) for a in self.args]
+        kwargs = {k: _get_value_on_cpu(v) for k, v in self.kwargs.items()}
+        return self.function(*args, **kwargs)
 
     def _internal_attach(self, engine: Engine, usage: MetricUsage) -> None:
         self.engine = engine
