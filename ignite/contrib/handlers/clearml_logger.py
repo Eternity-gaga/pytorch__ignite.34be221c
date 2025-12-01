@@ -123,6 +123,16 @@ class ClearMLLogger(BaseLogger):
         experiment_kwargs = {k: v for k, v in kwargs.items() if k not in ("project_name", "task_name", "task_type")}
 
         if self.bypass_mode():
+            # Try to retrieve current the ClearML Task before trying to create a new one
+            self._task = Task.current_task()
+            if self._task is None:
+                self._task = Task.init(
+                    project_name=kwargs.get("project_name"),
+                    task_name=kwargs.get("task_name"),
+                    task_type=kwargs.get("task_type", Task.TaskTypes.training),
+                    **experiment_kwargs,
+                )
+        else:
             warnings.warn("ClearMLSaver: running in bypass mode")
 
             class _Stub(object):
@@ -138,16 +148,6 @@ class ClearMLLogger(BaseLogger):
                     pass
 
             self._task = _Stub()
-        else:
-            # Try to retrieve current the ClearML Task before trying to create a new one
-            self._task = Task.current_task()
-            if self._task is None:
-                self._task = Task.init(
-                    project_name=kwargs.get("project_name"),
-                    task_name=kwargs.get("task_name"),
-                    task_type=kwargs.get("task_type", Task.TaskTypes.training),
-                    **experiment_kwargs,
-                )
 
         self.clearml_logger = self._task.get_logger()
 
