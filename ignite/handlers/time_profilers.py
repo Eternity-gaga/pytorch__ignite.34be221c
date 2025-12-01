@@ -122,9 +122,6 @@ class BasicTimeProfiler:
         # Setup all other handlers:
         engine._event_handlers[Events.STARTED].append((self._as_last_started, (engine,), {}))
 
-        for e, m in zip(self._events, self._fmethods):
-            engine._event_handlers[e].insert(0, (m, (engine,), {}))
-
         for e, m in zip(self._events, self._lmethods):
             engine._event_handlers[e].append((m, (engine,), {}))
 
