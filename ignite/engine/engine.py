@@ -372,7 +372,7 @@ class Engine(Serializable):
             raise ValueError(f"Input handler '{handler}' is not found among registered event handlers")
         self._event_handlers[event_name] = new_event_handlers
 
-    def on(self, event_name: Any, *args: Any, **kwargs: Any) -> Callable:
+    def on(self, event_name: Any, *args: Any, **kwargs: Any) ->Callable:
         """Decorator shortcut for :meth:`~ignite.engine.engine.Engine.add_event_handler`.
 
         Args:
@@ -395,11 +395,9 @@ class Engine(Serializable):
                     # do some thing not related to engine
                     pass
         """
-
         def decorator(f: Callable) -> Callable:
             self.add_event_handler(event_name, f, *args, **kwargs)
             return f
-
         return decorator
 
     def _fire_event(self, event_name: Any, *event_args: Any, **event_kwargs: Any) -> None:
