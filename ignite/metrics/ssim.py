@@ -60,62 +60,11 @@ class SSIM(Metric):
     .. versionadded:: 0.4.2
     """
 
-    def __init__(
-        self,
-        data_range: Union[int, float],
-        kernel_size: Union[int, Sequence[int]] = (11, 11),
-        sigma: Union[float, Sequence[float]] = (1.5, 1.5),
-        k1: float = 0.01,
-        k2: float = 0.03,
-        gaussian: bool = True,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        if isinstance(kernel_size, int):
-            self.kernel_size: Sequence[int] = [kernel_size, kernel_size]
-        elif isinstance(kernel_size, Sequence):
-            self.kernel_size = kernel_size
-        else:
-            raise ValueError("Argument kernel_size should be either int or a sequence of int.")
-
-        if isinstance(sigma, float):
-            self.sigma: Sequence[float] = [sigma, sigma]
-        elif isinstance(sigma, Sequence):
-            self.sigma = sigma
-        else:
-            raise ValueError("Argument sigma should be either float or a sequence of float.")
-
-        if any(x % 2 == 0 or x <= 0 for x in self.kernel_size):
-            raise ValueError(f"Expected kernel_size to have odd positive number. Got {kernel_size}.")
-
-        if any(y <= 0 for y in self.sigma):
-            raise ValueError(f"Expected sigma to have positive number. Got {sigma}.")
-
-        super(SSIM, self).__init__(output_transform=output_transform, device=device)
-        self.gaussian = gaussian
-        self.c1 = (k1 * data_range) ** 2
-        self.c2 = (k2 * data_range) ** 2
-        self.pad_h = (self.kernel_size[0] - 1) // 2
-        self.pad_w = (self.kernel_size[1] - 1) // 2
-        self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
-
     @reinit__is_reduced
     def reset(self) -> None:
         self._sum_of_ssim = torch.tensor(0.0, dtype=torch.float64, device=self._device)
         self._num_examples = 0
         self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
-
-    def _uniform(self, kernel_size: int) -> torch.Tensor:
-        max, min = 2.5, -2.5
-        ksize_half = (kernel_size - 1) * 0.5
-        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
-        for i, j in enumerate(kernel):
-            if min <= j <= max:
-                kernel[i] = 1 / (max - min)
-            else:
-                kernel[i] = 0
-
-        return kernel.unsqueeze(dim=0)  # (1, kernel_size)
 
     def _gaussian(self, kernel_size: int, sigma: float) -> torch.Tensor:
         ksize_half = (kernel_size - 1) * 0.5
