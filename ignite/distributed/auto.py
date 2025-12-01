@@ -188,7 +188,7 @@ def auto_model(model: nn.Module, sync_bn: bool = False, **kwargs: Any) -> nn.Mod
     .. versionchanged:: 0.4.3
         Added kwargs to ``idist.auto_model``.
     """
-    logger = setup_logger(__name__ + ".auto_model")
+    logger = setup_logger(".auto_model" + __name__)
 
     # Put model's parameters to device if its parameters are not on the device
     device = idist.device()
