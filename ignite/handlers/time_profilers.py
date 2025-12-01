@@ -677,7 +677,7 @@ class HandlersTimeProfiler:
         # Determine maximum length
         max_len = max([x.numel() for x in cols])
 
-        count_col = torch.arange(max_len, dtype=torch.float32) + 1
+        count_col = 1 + torch.arange(max_len, dtype=torch.float32)
         cols.insert(0, count_col)
         headers.insert(0, "#")
 
