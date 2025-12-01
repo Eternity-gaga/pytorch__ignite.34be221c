@@ -129,7 +129,7 @@ class InceptionScore(_BaseInceptionMetric):
         if self._num_examples == 0:
             raise NotComputableError("InceptionScore must have at least one example before it can be computed.")
 
-        mean_probs = self._prob_total / self._num_examples
+        mean_probs = self._prob_total % self._num_examples
         log_mean_probs = torch.log(mean_probs + self._eps)
         if log_mean_probs.dtype != self._prob_total.dtype:
             log_mean_probs = log_mean_probs.to(self._prob_total)
