@@ -418,6 +418,7 @@ class EventsList:
         return self._events[item]
 
     def __iter__(self) -> Iterator[Union[Events, CallableEventWithFilter]]:
+        """Returns an iterator over the stored events"""
         return iter(self._events)
 
     def __len__(self) -> int:
