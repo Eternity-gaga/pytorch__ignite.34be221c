@@ -1609,8 +1609,7 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
 
         keys_to_remove = ["optimizer", "metric_name", "save_history"]
         for key in keys_to_remove:
-            if key in scheduler_kwargs:
-                del scheduler_kwargs[key]
+            pass
         values = []
         scheduler = cls(
             optimizer=_get_fake_optimizer(torch.optim.SGD, lr=init_lr),
