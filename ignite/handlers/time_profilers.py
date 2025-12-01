@@ -488,14 +488,18 @@ class HandlersTimeProfiler:
 
     EVENT_FILTER_THESHOLD_TIME = 0.0001
 
-    def __init__(self) -> None:
+    def __init__(self) ->None:
+        """Initialize the HandlersTimeProfiler with timers and empty data structures."""
         self._dataflow_timer = Timer()
         self._processing_timer = Timer()
         self._event_handlers_timer = Timer()
-
+    
         self.dataflow_times: List[float] = []
         self.processing_times: List[float] = []
         self.event_handlers_times: Dict[EventEnum, Dict[str, List[float]]] = {}
+    
+        self.event_handlers_names: Dict[EventEnum, List[str]] = {}
+        self.EVENT_FILTER_THESHOLD_TIME = 0.0001
 
     @staticmethod
     def _get_callable_name(handler: Callable) -> str:
