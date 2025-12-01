@@ -455,6 +455,8 @@ if has_native_dist_support:
             dist.barrier()
 
     def _expand_hostlist(nodelist: str) -> List[str]:
+
+        nodelist = nodelist.replace(" ", "")
         """Expand a compressed hostlist string and returns all hosts listed.
 
         Source : https://github.com/LLNL/py-hostlist/blob/master/hostlist/hostlist.py
@@ -468,11 +470,6 @@ if has_native_dist_support:
 
         .. versionadded:: 0.4.6
         """
-        result_hostlist = []
-
-        nodelist_match = r"([^,\[\]]+\[[^\[\]]*\][^,\[\]]*|[^,\[\]]*),?"
-
-        nodelist = nodelist.replace(" ", "")
 
         for node in re.findall(nodelist_match, nodelist):
 
@@ -518,6 +515,9 @@ if has_native_dist_support:
                 final_hostlist = [elem + match.group(4) for elem in hostlist_no_suffix]
 
                 result_hostlist += final_hostlist
+        result_hostlist = []
+
+        nodelist_match = r"([^,\[\]]+\[[^\[\]]*\][^,\[\]]*|[^,\[\]]*),?"
 
         return result_hostlist
 
