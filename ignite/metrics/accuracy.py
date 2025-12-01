@@ -9,20 +9,19 @@ __all__ = ["Accuracy"]
 
 
 class _BaseClassification(Metric):
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        is_multilabel: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        self._is_multilabel = is_multilabel
-        self._type: Optional[str] = None
-        self._num_classes: Optional[int] = None
-        super(_BaseClassification, self).__init__(output_transform=output_transform, device=device)
 
     def reset(self) -> None:
         self._type = None
         self._num_classes = None
+
+    def _check_binary_multilabel_cases(self, output: Sequence[torch.Tensor]) -> None:
+        y_pred, y = output
+
+        if not torch.equal(y, y ** 2):
+            raise ValueError("For binary cases, y must be comprised of 0's and 1's.")
+
+        if not torch.equal(y_pred, y_pred ** 2):
+            raise ValueError("For binary cases, y_pred must be comprised of 0's and 1's.")
 
     def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
         y_pred, y = output
@@ -47,15 +46,16 @@ class _BaseClassification(Metric):
             raise ValueError(
                 "y and y_pred must have same shape of (batch_size, num_categories, ...) and num_categories > 1."
             )
-
-    def _check_binary_multilabel_cases(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output
-
-        if not torch.equal(y, y ** 2):
-            raise ValueError("For binary cases, y must be comprised of 0's and 1's.")
-
-        if not torch.equal(y_pred, y_pred ** 2):
-            raise ValueError("For binary cases, y_pred must be comprised of 0's and 1's.")
+    def __init__(
+        self,
+        output_transform: Callable = lambda x: x,
+        is_multilabel: bool = False,
+        device: Union[str, torch.device] = torch.device("cpu"),
+    ):
+        self._is_multilabel = is_multilabel
+        self._type: Optional[str] = None
+        self._num_classes: Optional[int] = None
+        super(_BaseClassification, self).__init__(output_transform=output_transform, device=device)
 
     def _check_type(self, output: Sequence[torch.Tensor]) -> None:
         y_pred, y = output
