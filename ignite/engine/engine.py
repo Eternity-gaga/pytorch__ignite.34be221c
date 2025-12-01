@@ -1032,10 +1032,6 @@ class Engine(Serializable):
             while True:
                 self.state.batch = self.state.output = None
                 try:
-                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
-                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
-                        self._fire_event(Events.GET_BATCH_STARTED)
-                        yield from self._maybe_terminate_or_interrupt()
 
                     self.state.batch = next(self._dataloader_iter)
                     self._fire_event(Events.GET_BATCH_COMPLETED)
@@ -1050,22 +1046,6 @@ class Engine(Serializable):
                         self.state.epoch_length = iter_counter
                         if self.state.max_iters is not None:
                             self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
-                        break
-
-                    # Should exit while loop if we can not iterate
-                    if should_exit:
-                        if not self._is_done(self.state):
-                            total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
-                                if self.state.max_epochs is not None
-                                else self.state.max_iters
-                            )
-
-                            warnings.warn(
-                                "Data iterator can not provide data anymore but required total number of "
-                                "iterations to run is not reached. "
-                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
-                            )
                         break
 
                     self._fire_event(Events.DATALOADER_STOP_ITERATION)
@@ -1086,10 +1066,6 @@ class Engine(Serializable):
 
                 if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
                     break
-
-                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
-                    self.should_terminate = True
-                    raise _EngineTerminateException()
 
         except _EngineTerminateSingleEpochException:
             self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
