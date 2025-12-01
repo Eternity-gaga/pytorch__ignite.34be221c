@@ -239,7 +239,7 @@ class BasicTimeProfiler:
             )
         return OrderedDict(out)
 
-    def get_results(self) -> Dict[str, Dict[str, Any]]:
+    def get_results(self) ->Dict[str, Dict[str, Any]]:
         """
         Method to fetch the aggregated profiler results after the engine is run
 
@@ -248,29 +248,16 @@ class BasicTimeProfiler:
             results = profiler.get_results()
 
         """
-        total_eh_time: Union[int, torch.Tensor] = sum(
-            [(self.event_handlers_times[e]).sum() for e in Events if e not in self.events_to_ignore]
-        )
-        event_handlers_stats = dict(
-            [
-                (str(e.name).replace(".", "_"), self._compute_basic_stats(self.event_handlers_times[e]))
-                for e in Events
-                if e not in self.events_to_ignore
-            ]
-            + [("total_time", total_eh_time)]
-        )
-
-        return OrderedDict(
-            [
-                ("processing_stats", self._compute_basic_stats(self.processing_times)),
-                ("dataflow_stats", self._compute_basic_stats(self.dataflow_times)),
-                ("event_handlers_stats", event_handlers_stats),
-                (
-                    "event_handlers_names",
-                    {str(e.name).replace(".", "_") + "_names": v for e, v in self.event_handlers_names.items()},
-                ),
-            ]
-        )
+        results = {
+            "processing_stats": self._compute_basic_stats(self.processing_times),
+            "dataflow_stats": self._compute_basic_stats(self.dataflow_times),
+            "event_handlers_stats": {
+                e: self._compute_basic_stats(self.event_handlers_times[e])
+                for e in self.event_handlers_times
+            },
+            "event_handlers_names": self.event_handlers_names,
+        }
+        return results
 
     def write_results(self, output_path: str) -> None:
         """
