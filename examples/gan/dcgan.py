@@ -221,9 +221,6 @@ def main(
 
     # criterion
     bce = nn.BCELoss()
-
-    # optimizers
-    optimizerG = optim.Adam(netG.parameters(), lr=learning_rate, betas=(beta_1, 0.999))
     optimizerD = optim.Adam(netD.parameters(), lr=learning_rate, betas=(beta_1, 0.999))
 
     # load pre-trained models
@@ -265,13 +262,9 @@ def main(
 
         # train with fake
         output = netD(fake.detach())
-        errD_fake = bce(output, fake_labels)
         D_G_z1 = output.mean().item()
 
         errD_fake.backward()
-
-        # gradient update
-        errD = errD_real + errD_fake
         optimizerD.step()
 
         # -----------------------------------------------------------
@@ -292,25 +285,17 @@ def main(
 
     # ignite objects
     trainer = Engine(step)
-    checkpoint_handler = ModelCheckpoint(output_dir, CKPT_PREFIX, n_saved=10, require_empty=False)
     timer = Timer(average=True)
-
-    # attach running average metrics
-    monitoring_metrics = ["errD", "errG", "D_x", "D_G_z1", "D_G_z2"]
     RunningAverage(alpha=alpha, output_transform=lambda x: x["errD"]).attach(trainer, "errD")
     RunningAverage(alpha=alpha, output_transform=lambda x: x["errG"]).attach(trainer, "errG")
     RunningAverage(alpha=alpha, output_transform=lambda x: x["D_x"]).attach(trainer, "D_x")
     RunningAverage(alpha=alpha, output_transform=lambda x: x["D_G_z1"]).attach(trainer, "D_G_z1")
     RunningAverage(alpha=alpha, output_transform=lambda x: x["D_G_z2"]).attach(trainer, "D_G_z2")
-
-    # attach progress bar
-    pbar = ProgressBar()
     pbar.attach(trainer, metric_names=monitoring_metrics)
 
     @trainer.on(Events.ITERATION_COMPLETED(every=PRINT_FREQ))
     def print_logs(engine):
         fname = output_dir / LOGS_FNAME
-        columns = ["iteration"] + list(engine.state.metrics.keys())
         values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
 
         with open(fname, "a") as f:
@@ -326,7 +311,6 @@ def main(
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EPOCH_COMPLETED)
     def save_fake_example(engine):
-        fake = netG(fixed_noise)
         path = output_dir / FAKE_IMG_FNAME.format(engine.state.epoch)
         vutils.save_image(fake.detach(), path, normalize=True)
 
@@ -334,7 +318,6 @@ def main(
     @trainer.on(Events.EPOCH_COMPLETED)
     def save_real_example(engine):
         img, y = engine.state.batch
-        path = output_dir / REAL_IMG_FNAME.format(engine.state.epoch)
         vutils.save_image(img, path, normalize=True)
 
     # adding handlers using `trainer.add_event_handler` method API
@@ -372,10 +355,7 @@ def main(
             warnings.warn("Loss plots will not be generated -- pandas or matplotlib not found")
 
         else:
-            df = pd.read_csv(output_dir / LOGS_FNAME, delimiter="\t", index_col="iteration")
-            _ = df.plot(subplots=True, figsize=(20, 20))
             _ = plt.xlabel("Iteration number")
-            fig = plt.gcf()
             path = output_dir / PLOT_FNAME
 
             fig.savefig(path)
