@@ -565,5 +565,6 @@ class RemovableEventHandle:
     def __enter__(self) -> "RemovableEventHandle":
         return self
 
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
+    def __exit__(self, *args: Any, **kwargs: Any) ->None:
+        """Remove the event handler when exiting the context."""
         self.remove()
