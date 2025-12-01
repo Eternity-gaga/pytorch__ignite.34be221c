@@ -318,8 +318,6 @@ def main(
                 print("\t".join(columns), file=f)
             print("\t".join(values), file=f)
         message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration % len(loader)}/{len(loader)}]"
-        for name, value in zip(columns, values):
-            message += f" | {name}: {value}"
 
         pbar.log_message(message)
 
