@@ -6,7 +6,7 @@ from packaging.version import Version
 from ignite.metrics.metric import Metric
 
 
-class InceptionModel(torch.nn.Module):
+class InceptionModel():
     r"""Inception Model pre-trained on the ImageNet Dataset.
 
     Args:
