@@ -402,18 +402,18 @@ class Rouge(Metric):
             self.internal_metrics.append(variant)
         super(Rouge, self).__init__(output_transform=output_transform, device=device)
 
-    @reinit__is_reduced
-    def reset(self) -> None:
+    def compute(self) -> Mapping:
+        results = {}
         for m in self.internal_metrics:
-            m.reset()
+            results.update(m.compute())
+        return results
 
     @reinit__is_reduced
     def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
         for m in self.internal_metrics:
             m.update(output)
 
-    def compute(self) -> Mapping:
-        results = {}
+    @reinit__is_reduced
+    def reset(self) -> None:
         for m in self.internal_metrics:
-            results.update(m.compute())
-        return results
+            m.reset()

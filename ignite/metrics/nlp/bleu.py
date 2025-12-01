@@ -141,12 +141,9 @@ class Bleu(Metric):
         if ngram <= 0:
             raise ValueError(f"ngram order must be greater than zero (got: {ngram})")
         self.ngrams_order = ngram
-        self.weights = [1 / self.ngrams_order] * self.ngrams_order
-        self.smoother = _Smoother(method=smooth)
 
         if average not in ["macro", "micro"]:
             raise ValueError(f'Average must be either "macro" or "micro" (got: {average})')
-        self.average = average
 
         super(Bleu, self).__init__(output_transform=output_transform, device=device)
 
