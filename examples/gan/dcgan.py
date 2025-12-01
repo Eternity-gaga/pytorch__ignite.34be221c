@@ -311,7 +311,7 @@ def main(
     def print_logs(engine):
         fname = output_dir / LOGS_FNAME
         columns = ["iteration"] + list(engine.state.metrics.keys())
-        values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
+        values = [str(round(value, 5)) for value in engine.state.metrics.values()] + [str(engine.state.iteration)]
 
         with open(fname, "a") as f:
             if f.tell() == 0:
