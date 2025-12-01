@@ -190,9 +190,7 @@ class ComputationModel(metaclass=ABCMeta):
             tensor_to_number = True
             tensor = torch.tensor(tensor, device=device, dtype=self._collective_op_dtype)
         elif isinstance(tensor, str):
-            tensor_to_str = True
             max_length = self._get_max_length(tensor, device)
-            tensor = self._encode_str(tensor, device, size=max_length)
 
         tensor = self._apply_op(tensor, device, fn, *args, **kwargs)
 
