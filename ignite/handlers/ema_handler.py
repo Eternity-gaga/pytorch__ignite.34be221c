@@ -175,8 +175,6 @@ class EMAHandler:
         self.model = model
 
         self.ema_model = deepcopy(self.model)
-        for param in self.ema_model.parameters():
-            param.detach_()
 
         if handle_buffers not in ("copy", "update", "ema_train"):
             raise ValueError(
