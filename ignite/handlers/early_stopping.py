@@ -78,6 +78,9 @@ class EarlyStopping(Serializable):
         if self.best_score is None:
             self.best_score = score
         elif score <= self.best_score + self.min_delta:
+            self.best_score = score
+            self.counter = 0
+        else:
             if not self.cumulative_delta and score > self.best_score:
                 self.best_score = score
             self.counter += 1
@@ -85,9 +88,6 @@ class EarlyStopping(Serializable):
             if self.counter >= self.patience:
                 self.logger.info("EarlyStopping: Stop training")
                 self.trainer.terminate()
-        else:
-            self.best_score = score
-            self.counter = 0
 
     def state_dict(self) -> "OrderedDict[str, float]":
         """Method returns state dict with ``counter`` and ``best_score``.
