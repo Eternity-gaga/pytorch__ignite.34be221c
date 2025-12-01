@@ -252,12 +252,12 @@ class BasicTimeProfiler:
             [(self.event_handlers_times[e]).sum() for e in Events if e not in self.events_to_ignore]
         )
         event_handlers_stats = dict(
-            [
+            [("total_time", total_eh_time)]
+            + [
                 (str(e.name).replace(".", "_"), self._compute_basic_stats(self.event_handlers_times[e]))
                 for e in Events
                 if e not in self.events_to_ignore
             ]
-            + [("total_time", total_eh_time)]
         )
 
         return OrderedDict(
