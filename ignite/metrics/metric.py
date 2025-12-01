@@ -558,6 +558,8 @@ def sync_all_reduce(*attrs: Any) -> Callable:
             ws = idist.get_world_size()
             if len(attrs) > 0 and not self._is_reduced:
                 if ws > 1:
+                    self._is_reduced = True
+                else:
                     for attr in attrs:
                         op_kwargs = {}
                         if ":" in attr:
@@ -571,8 +573,6 @@ def sync_all_reduce(*attrs: Any) -> Callable:
                             t = idist.all_reduce(t, **op_kwargs)
                             self._is_reduced = True
                             setattr(self, attr, t)
-                else:
-                    self._is_reduced = True
 
             return func(self, *args, **kwargs)
 
