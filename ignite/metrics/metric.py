@@ -392,8 +392,6 @@ class Metric(metaclass=ABCMeta):
         usage = self._check_usage(usage)
         if not engine.has_event_handler(self.started, usage.STARTED):
             engine.add_event_handler(usage.STARTED, self.started)
-        if not engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
-            engine.add_event_handler(usage.ITERATION_COMPLETED, self.iteration_completed)
         engine.add_event_handler(usage.COMPLETED, self.completed, name)
 
     def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
