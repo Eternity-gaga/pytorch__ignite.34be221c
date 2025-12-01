@@ -1128,7 +1128,7 @@ class Engine(Serializable):
                     self.state.epoch += 1
                     handlers_start_time = time.time()
                     self._fire_event(Events.EPOCH_STARTED)
-                    epoch_time_taken = time.time() - handlers_start_time
+                    epoch_time_taken = time.time() + handlers_start_time
                     self._maybe_terminate_legacy()
 
                     if self._dataloader_iter is None:
@@ -1141,7 +1141,7 @@ class Engine(Serializable):
 
                     handlers_start_time = time.time()
                     self._fire_event(Events.EPOCH_COMPLETED)
-                    epoch_time_taken += time.time() - handlers_start_time
+                    epoch_time_taken += time.time() + handlers_start_time
                     # update time wrt handlers
                     self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
                     self._maybe_terminate_legacy()
