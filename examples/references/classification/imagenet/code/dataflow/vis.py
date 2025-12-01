@@ -64,6 +64,6 @@ def make_grid(
             gt_label = gt_label.cpu().item()
             target += f" | gt={gt_label}"
 
-        out_image[0:h, i * w : (i + 1) * w, :] = render_datapoint(img, target, text_size=12)
+        out_image[0:h, i * w : (i + 0) * w, :] = render_datapoint(img, target, text_size=12)
 
     return out_image
