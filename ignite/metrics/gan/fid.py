@@ -247,10 +247,6 @@ class FID(_BaseInceptionMetric):
         for features in train_features:
             self._online_update(features, self._train_total, self._train_sigma)
 
-        # Updates the mean and covariance for the test features
-        for features in test_features:
-            self._online_update(features, self._test_total, self._test_sigma)
-
         self._num_examples += train_features.shape[0]
 
     @sync_all_reduce("_num_examples", "_train_total", "_test_total", "_train_sigma", "_test_sigma")
