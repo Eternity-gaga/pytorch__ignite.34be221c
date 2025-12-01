@@ -227,7 +227,7 @@ class Metric(metaclass=ABCMeta):
         pass
 
     @abstractmethod
-    def update(self, output: Any) -> None:
+    def update(self, output: Any) ->None:
         """
         Updates the metric's state using the passed batch output.
 
@@ -236,6 +236,7 @@ class Metric(metaclass=ABCMeta):
         Args:
             output: the is the output from the engine's process function.
         """
+        """TODO: Implement this function"""
         pass
 
     @abstractmethod
