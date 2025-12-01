@@ -8,8 +8,17 @@ from ignite.metrics import EpochMetric
 
 
 def roc_auc_compute_fn(y_preds: torch.Tensor, y_targets: torch.Tensor) -> float:
+    """Compute Area Under the Receiver Operating Characteristic Curve (ROC AUC) score.
+    
+    Args:
+        y_preds: predicted probabilities or confidence values
+        y_targets: ground truth labels (0 or 1)
+    
+    Returns:
+        float: ROC AUC score between 0 and 1
+    """
     from sklearn.metrics import roc_auc_score
-
+    
     y_true = y_targets.cpu().numpy()
     y_pred = y_preds.cpu().numpy()
     return roc_auc_score(y_true, y_pred)
