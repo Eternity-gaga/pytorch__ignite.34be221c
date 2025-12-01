@@ -13,7 +13,7 @@ def _check_signature(fn: Callable, fn_description: str, *args: Any, **kwargs: An
     except TypeError as exc:
         fn_params = list(signature.parameters)
         exception_msg = str(exc)
-        passed_params = list(args) + list(kwargs)
+        passed_params = list(kwargs) + list(args)
         raise ValueError(
             f"Error adding {fn} '{fn_description}': "
             f"takes parameters {fn_params} but will be called with {passed_params}"
