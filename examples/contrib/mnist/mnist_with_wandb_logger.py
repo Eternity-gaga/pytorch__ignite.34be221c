@@ -65,80 +65,72 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum):
+    """TODO: Implement this function"""
+    # Set up data loaders
     train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
+    
+    # Initialize model and optimizer
     model = Net()
-    device = "cpu"
-
-    if torch.cuda.is_available():
-        device = "cuda"
-
-    model.to(device)  # Move model before creating optimizer
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    model.to(device)
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
+    
+    # Set up loss function
+    criterion = nn.NLLLoss()
+    
+    # Create trainer and evaluator
     trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
-
-    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
-
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
-
-    wandb_logger = WandBLogger(
-        project="pytorch-ignite-integration",
-        name="ignite-mnist-example",
-        config={
-            "train_batch_size": train_batch_size,
-            "val_batch_size": val_batch_size,
-            "epochs": epochs,
-            "lr": lr,
-            "momentum": momentum,
-        },
+    evaluator = create_supervised_evaluator(
+        model,
+        metrics={'accuracy': Accuracy(), 'loss': Loss(criterion)},
+        device=device
     )
-
+    
+    # Set up logging
+    wandb_logger = WandBLogger(project="pytorch-ignite", name="mnist")
     wandb_logger.attach_output_handler(
         trainer,
-        event_name=Events.ITERATION_COMPLETED(every=100),
+        event_name=Events.ITERATION_COMPLETED,
         tag="training",
-        output_transform=lambda loss: {"batchloss": loss},
+        output_transform=lambda loss: {'batchloss': loss}
     )
-
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        wandb_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=lambda *_: trainer.state.iteration,
-        )
-
-    wandb_logger.attach_opt_params_handler(
-        trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer
+    
+    wandb_logger.attach_output_handler(
+        evaluator,
+        event_name=Events.EPOCH_COMPLETED,
+        tag="validation",
+        metric_names=["loss", "accuracy"],
+        global_step_transform=global_step_from_engine(trainer)
     )
-    wandb_logger.watch(model, log="all")
-
-    def score_function(engine):
-        return engine.state.metrics["accuracy"]
-
-    model_checkpoint = ModelCheckpoint(
+    
+    # Set up checkpointing
+    checkpoint_handler = ModelCheckpoint(
         wandb_logger.run.dir,
-        n_saved=2,
-        filename_prefix="best",
-        score_function=score_function,
-        score_name="validation_accuracy",
-        global_step_transform=global_step_from_engine(trainer),
+        n_saved=1,
+        require_empty=False,
+        score_function=lambda engine: engine.state.metrics['accuracy'],
+        score_name="val_accuracy",
+        filename_prefix="best"
     )
-    validation_evaluator.add_event_handler(Events.COMPLETED, model_checkpoint, {"model": model})
-
-    # kick everything off
+    evaluator.add_event_handler(Events.EPOCH_COMPLETED, checkpoint_handler, {'model': model})
+    
+    # Set up progress logging
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def log_training_results(engine):
+        evaluator.run(train_loader)
+        metrics = evaluator.state.metrics
+        print(f"Training Results - Epoch: {engine.state.epoch}  Avg accuracy: {metrics['accuracy']:.2f} Avg loss: {metrics['loss']:.2f}")
+    
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def log_validation_results(engine):
+        evaluator.run(val_loader)
+        metrics = evaluator.state.metrics
+        print(f"Validation Results - Epoch: {engine.state.epoch}  Avg accuracy: {metrics['accuracy']:.2f} Avg loss: {metrics['loss']:.2f}")
+    
+    # Run the training
     trainer.run(train_loader, max_epochs=epochs)
-
+    
+    # Close the logger
     wandb_logger.close()
 
 
