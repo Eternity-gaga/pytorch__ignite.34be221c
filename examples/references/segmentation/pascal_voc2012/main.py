@@ -360,23 +360,6 @@ def run_training(config_filepath, backend="nccl", with_clearml=True):
 def get_model_weights(config, logger, with_clearml):
 
     path = ""
-    if with_clearml:
-        from clearml import Model
-
-        if idist.get_rank() > 0:
-            idist.barrier()
-        else:
-            model_id = config.weights_path
-
-            logger.info(f"Loading trained model: {model_id}")
-            model = Model(model_id)
-            assert model is not None, f"{model_id}"
-            path = model.get_local_copy()
-            idist.barrier()
-        path = idist.broadcast(path, src=0)
-    else:
-        path = config.weights_path
-        logger.info(f"Loading {path}")
 
     assert Path(path).exists(), f"{path} is not found"
     return torch.load(path)
