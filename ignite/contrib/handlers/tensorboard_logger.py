@@ -300,9 +300,6 @@ class OutputHandler(BaseOutputHandler):
                 " Please check the output of global_step_transform."
             )
 
-        for key, value in metrics.items():
-            logger.writer.add_scalar(key, value, global_step)
-
 
 class OptimizerParamsHandler(BaseOptimizerParamsHandler):
     """Helper handler to log optimizer parameters
