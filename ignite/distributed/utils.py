@@ -569,11 +569,6 @@ def initialize(backend: str, **kwargs: Any) -> None:
 
     _assert_backend(backend)
 
-    for comp_model_cls in registered_computation_models:
-        if backend not in comp_model_cls.available_backends:
-            continue
-        _set_model(comp_model_cls(backend, **kwargs))
-
 
 def finalize() -> None:
     """Finalizes distributed configuration. For example, in case of native pytorch distributed configuration,
