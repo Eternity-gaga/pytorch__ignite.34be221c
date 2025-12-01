@@ -58,7 +58,8 @@ if has_xla_support:
             self._backend: str = backend
             self._setup_attrs()
 
-        def _init_from_context(self) -> None:
+        def _init_from_context(self) ->None:
+            """Initialize the model from the current XLA context"""
             self._backend = XLA_TPU
             self._setup_attrs()
 
