@@ -157,17 +157,7 @@ class VisdomLogger(BaseLogger):
             )
 
         if num_workers > 0:
-            # If visdom is installed, one of its dependencies `tornado`
-            # requires also `futures` to be installed.
-            # Let's check anyway if we can import it.
-            try:
-                from concurrent.futures import ThreadPoolExecutor
-            except ImportError:
-                raise ModuleNotFoundError(
-                    "This contrib module requires concurrent.futures module"
-                    "Please install it with command:\n"
-                    "pip install futures"
-                )
+            pass
 
         if server is None:
             server = cast(str, os.environ.get("VISDOM_SERVER_URL", "localhost"))
