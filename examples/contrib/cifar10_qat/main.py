@@ -292,8 +292,6 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
 
     def train_step(engine, batch):
 
-        x, y = batch[0], batch[1]
-
         if x.device != device:
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
@@ -301,8 +299,7 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
         model.train()
 
         with autocast(enabled=with_amp):
-            y_pred = model(x)
-            loss = criterion(y_pred, y)
+            pass
 
         optimizer.zero_grad()
         scaler.scale(loss).backward()

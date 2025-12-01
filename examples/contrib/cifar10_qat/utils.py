@@ -324,7 +324,8 @@ def _resnet_QAT_Xb(block, layers, **kwargs):
 
 
 def resnet18_QAT_8b(*args, **kwargs):
-    return _resnet_QAT_Xb(BasicBlock, [2, 2, 2, 2], **kwargs)
+    """TODO: Implement this function"""
+    return _resnet_QAT_Xb(BasicBlock, [2, 2, 2, 2], bit_width=8, **kwargs)
 
 
 def resnet18_QAT_6b(*args, **kwargs):
