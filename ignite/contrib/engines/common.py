@@ -140,89 +140,52 @@ def setup_common_training_handlers(
 setup_common_distrib_training_handlers = setup_common_training_handlers
 
 
-def _setup_common_training_handlers(
-    trainer: Engine,
-    to_save: Optional[Mapping] = None,
-    save_every_iters: int = 1000,
-    output_path: Optional[str] = None,
-    lr_scheduler: Optional[Union[ParamScheduler, PyTorchLRScheduler]] = None,
-    with_gpu_stats: bool = False,
-    output_names: Optional[Iterable[str]] = None,
-    with_pbars: bool = True,
-    with_pbar_on_iters: bool = True,
-    log_every_iters: int = 100,
-    stop_on_nan: bool = True,
-    clear_cuda_cache: bool = True,
-    save_handler: Optional[Union[Callable, BaseSaveHandler]] = None,
-    **kwargs: Any,
-) -> None:
-    if output_path is not None and save_handler is not None:
-        raise ValueError(
-            "Arguments output_path and save_handler are mutually exclusive. Please, define only one of them"
-        )
-
+def _setup_common_training_handlers(trainer: Engine, to_save: Optional[
+    Mapping]=None, save_every_iters: int=1000, output_path: Optional[str]=
+    None, lr_scheduler: Optional[Union[ParamScheduler, PyTorchLRScheduler]]
+    =None, with_gpu_stats: bool=False, output_names: Optional[Iterable[str]
+    ]=None, with_pbars: bool=True, with_pbar_on_iters: bool=True,
+    log_every_iters: int=100, stop_on_nan: bool=True, clear_cuda_cache:
+    bool=True, save_handler: Optional[Union[Callable, BaseSaveHandler]]=
+    None, **kwargs: Any) ->None:
+    """Helper method to setup trainer with common handlers for non-distributed training."""
+    
     if stop_on_nan:
         trainer.add_event_handler(Events.ITERATION_COMPLETED, TerminateOnNan())
 
     if lr_scheduler is not None:
         if isinstance(lr_scheduler, PyTorchLRScheduler):
-            trainer.add_event_handler(
-                Events.ITERATION_COMPLETED, lambda engine: cast(PyTorchLRScheduler, lr_scheduler).step()
-            )
+            trainer.add_event_handler(Events.ITERATION_COMPLETED, lambda engine: lr_scheduler.step())
         else:
             trainer.add_event_handler(Events.ITERATION_STARTED, lr_scheduler)
 
-    if torch.cuda.is_available() and clear_cuda_cache:
-        trainer.add_event_handler(Events.EPOCH_COMPLETED, empty_cuda_cache)
-
     if to_save is not None:
-
-        if output_path is None and save_handler is None:
-            raise ValueError(
-                "If to_save argument is provided then output_path or save_handler arguments should be also defined"
-            )
-        if output_path is not None:
-            save_handler = DiskSaver(dirname=output_path, require_empty=False)
-
-        checkpoint_handler = Checkpoint(
-            to_save, cast(Union[Callable, BaseSaveHandler], save_handler), filename_prefix="training", **kwargs
-        )
-        trainer.add_event_handler(Events.ITERATION_COMPLETED(every=save_every_iters), checkpoint_handler)
+        if save_handler is None:
+            if output_path is None:
+                raise ValueError("Either output_path or save_handler should be defined")
+            save_handler = DiskSaver(output_path, require_empty=False)
+        
+        checkpoint = Checkpoint(to_save, save_handler, save_every_iters, **kwargs)
+        trainer.add_event_handler(Events.ITERATION_COMPLETED(every=save_every_iters), checkpoint)
 
     if with_gpu_stats:
-        GpuInfo().attach(
-            trainer, name="gpu", event_name=Events.ITERATION_COMPLETED(every=log_every_iters)  # type: ignore[arg-type]
-        )
-
-    if output_names is not None:
-
-        def output_transform(x: Any, index: int, name: str) -> Any:
-            if isinstance(x, Mapping):
-                return x[name]
-            elif isinstance(x, Sequence):
-                return x[index]
-            elif isinstance(x, (torch.Tensor, numbers.Number)):
-                return x
-            else:
-                raise TypeError(
-                    "Unhandled type of update_function's output. "
-                    f"It should either mapping or sequence, but given {type(x)}"
-                )
-
-        for i, n in enumerate(output_names):
-            RunningAverage(output_transform=partial(output_transform, index=i, name=n), epoch_bound=False).attach(
-                trainer, n
-            )
+        GpuInfo().attach(trainer, name='gpu', event_name=Events.ITERATION_COMPLETED(every=log_every_iters))
 
     if with_pbars:
         if with_pbar_on_iters:
-            ProgressBar(persist=False).attach(
-                trainer, metric_names="all", event_name=Events.ITERATION_COMPLETED(every=log_every_iters)
+            ProgressBar(persist=True).attach(
+                trainer,
+                event_name=Events.ITERATION_STARTED(every=log_every_iters),
+                closing_event_name=Events.EPOCH_COMPLETED,
             )
-
-        ProgressBar(persist=True, bar_format="").attach(
-            trainer, event_name=Events.EPOCH_STARTED, closing_event_name=Events.COMPLETED
+        ProgressBar(persist=False).attach(
+            trainer,
+            event_name=Events.EPOCH_STARTED,
+            closing_event_name=Events.EPOCH_COMPLETED,
         )
+
+    if clear_cuda_cache:
+        trainer.add_event_handler(Events.EPOCH_COMPLETED, empty_cuda_cache)
 
 
 def _setup_common_distrib_training_handlers(
