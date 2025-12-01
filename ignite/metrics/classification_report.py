@@ -108,10 +108,6 @@ def ClassificationReport(
             {'precision': 0.2333..., 'recall': 0.6666..., 'f1-score': 0.3333...}
 
     """
-
-    # setup all the underlying metrics
-    precision = Precision(average=False, is_multilabel=is_multilabel, output_transform=output_transform, device=device)
-    recall = Recall(average=False, is_multilabel=is_multilabel, output_transform=output_transform, device=device)
     fbeta = Fbeta(beta, average=False, precision=precision, recall=recall)
     averaged_precision = precision.mean()
     averaged_recall = recall.mean()
@@ -126,7 +122,6 @@ def ClassificationReport(
                 f"{pr.shape} vs {re.shape}. Please, open an issue "
                 "with a reference on this error. Thank you!"
             )
-        dict_obj = {}
         for idx, p_label in enumerate(pr):
             dict_obj[_get_label_for_class(idx)] = {
                 "precision": p_label.item(),
