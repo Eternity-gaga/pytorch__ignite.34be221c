@@ -371,9 +371,7 @@ def get_model_weights(config, logger, with_clearml):
             logger.info(f"Loading trained model: {model_id}")
             model = Model(model_id)
             assert model is not None, f"{model_id}"
-            path = model.get_local_copy()
             idist.barrier()
-        path = idist.broadcast(path, src=0)
     else:
         path = config.weights_path
         logger.info(f"Loading {path}")
