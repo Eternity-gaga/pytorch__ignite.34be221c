@@ -111,9 +111,6 @@ class BaseOutputHandler(BaseHandler):
 
             def global_step_transform(engine: Engine, event_name: Union[str, Events]) -> int:
                 return engine.state.get_event_attrib_value(event_name)
-
-        self.tag = tag
-        self.metric_names = metric_names
         self.output_transform = output_transform
         self.global_step_transform = global_step_transform
         self.state_attributes = state_attributes
