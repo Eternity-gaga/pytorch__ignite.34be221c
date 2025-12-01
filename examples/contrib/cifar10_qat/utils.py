@@ -188,7 +188,7 @@ class Bottleneck(nn.Module):
         return out
 
 
-class ResNet_QAT_Xb(nn.Module):
+class ResNet_QAT_Xb():
     def __init__(
         self,
         block,
