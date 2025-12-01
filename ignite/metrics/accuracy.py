@@ -9,86 +9,58 @@ __all__ = ["Accuracy"]
 
 
 class _BaseClassification(Metric):
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        is_multilabel: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        self._is_multilabel = is_multilabel
-        self._type: Optional[str] = None
-        self._num_classes: Optional[int] = None
+
+    def __init__(self, output_transform: Callable=lambda x: x,
+        is_multilabel: bool=False, device: Union[str, torch.device]=torch.
+        device('cpu')):
         super(_BaseClassification, self).__init__(output_transform=output_transform, device=device)
-
-    def reset(self) -> None:
+        self._is_multilabel = is_multilabel
         self._type = None
-        self._num_classes = None
 
-    def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output
+    def reset(self) ->None:
+        self._type = None
+        super(_BaseClassification, self).reset()
 
+    def _check_shape(self, output: Sequence[torch.Tensor]) ->None:
+        y_pred, y = output[0], output[1]
+        if y.ndimension() > 1 and y.shape[1] == 1:
+            y = y.squeeze(dim=1)
+        if y_pred.ndimension() > 1 and y_pred.shape[1] == 1:
+            y_pred = y_pred.squeeze(dim=1)
+        
         if not (y.ndimension() == y_pred.ndimension() or y.ndimension() + 1 == y_pred.ndimension()):
-            raise ValueError(
-                "y must have shape of (batch_size, ...) and y_pred must have "
-                "shape of (batch_size, num_categories, ...) or (batch_size, ...), "
-                f"but given {y.shape} vs {y_pred.shape}."
-            )
+            raise ValueError(f"Input y_pred and y must have same number of dimensions, or one additional dimension for y_pred.")
 
-        y_shape = y.shape
-        y_pred_shape: Tuple[int, ...] = y_pred.shape
+    def _check_binary_multilabel_cases(self, output: Sequence[torch.Tensor]
+        ) ->None:
+        y_pred, y = output[0], output[1]
+        if self._type == "binary":
+            if not torch.all((y == 0) | (y == 1)):
+                raise ValueError("For binary cases, y values must be 0 or 1")
+            if not torch.all((y_pred == 0) | (y_pred == 1)):
+                raise ValueError("For binary cases, y_pred values must be 0 or 1")
+        elif self._type == "multilabel":
+            if not torch.all((y == 0) | (y == 1)):
+                raise ValueError("For multilabel cases, y values must be 0 or 1")
+            if not torch.all((y_pred == 0) | (y_pred == 1)):
+                raise ValueError("For multilabel cases, y_pred values must be 0 or 1")
 
-        if y.ndimension() + 1 == y_pred.ndimension():
-            y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
-
-        if not (y_shape == y_pred_shape):
-            raise ValueError("y and y_pred must have compatible shapes.")
-
-        if self._is_multilabel and not (y.shape == y_pred.shape and y.ndimension() > 1 and y.shape[1] > 1):
-            raise ValueError(
-                "y and y_pred must have same shape of (batch_size, num_categories, ...) and num_categories > 1."
-            )
-
-    def _check_binary_multilabel_cases(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output
-
-        if not torch.equal(y, y ** 2):
-            raise ValueError("For binary cases, y must be comprised of 0's and 1's.")
-
-        if not torch.equal(y_pred, y_pred ** 2):
-            raise ValueError("For binary cases, y_pred must be comprised of 0's and 1's.")
-
-    def _check_type(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output
-
-        if y.ndimension() + 1 == y_pred.ndimension():
-            num_classes = y_pred.shape[1]
-            if num_classes == 1:
-                update_type = "binary"
-                self._check_binary_multilabel_cases((y_pred, y))
-            else:
-                update_type = "multiclass"
-        elif y.ndimension() == y_pred.ndimension():
-            self._check_binary_multilabel_cases((y_pred, y))
-
-            if self._is_multilabel:
-                update_type = "multilabel"
-                num_classes = y_pred.shape[1]
-            else:
-                update_type = "binary"
-                num_classes = 1
+    def _check_type(self, output: Sequence[torch.Tensor]) ->None:
+        y_pred, y = output[0], output[1]
+        if self._is_multilabel:
+            self._type = "multilabel"
         else:
-            raise RuntimeError(
-                f"Invalid shapes of y (shape={y.shape}) and y_pred (shape={y_pred.shape}), check documentation."
-                " for expected shapes of y and y_pred."
-            )
-        if self._type is None:
-            self._type = update_type
-            self._num_classes = num_classes
-        else:
-            if self._type != update_type:
-                raise RuntimeError(f"Input data type has changed from {self._type} to {update_type}.")
-            if self._num_classes != num_classes:
-                raise ValueError(f"Input data number of classes has changed from {self._num_classes} to {num_classes}")
+            if y_pred.ndimension() == y.ndimension():
+                if y_pred.shape[1:] != y.shape[1:]:
+                    raise ValueError("y_pred and y shapes do not match")
+                if torch.all((y == 0) | (y == 1)) and torch.all((y_pred == 0) | (y_pred == 1)):
+                    self._type = "binary"
+                else:
+                    self._type = "multiclass"
+            elif y_pred.ndimension() == y.ndimension() + 1:
+                self._type = "multiclass"
+            else:
+                raise ValueError("Input shape not recognized")
 
 
 class Accuracy(_BaseClassification):
