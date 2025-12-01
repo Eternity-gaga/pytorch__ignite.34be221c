@@ -526,7 +526,7 @@ def create_supervised_trainer(
             gradient_accumulation_steps,
         )
     elif mode == "tpu":
-        _update = supervised_training_step_tpu(
+        _update = supervised_training_step(
             model,
             optimizer,
             loss_fn,
@@ -537,7 +537,7 @@ def create_supervised_trainer(
             gradient_accumulation_steps,
         )
     else:
-        _update = supervised_training_step(
+        _update = supervised_training_step_tpu(
             model,
             optimizer,
             loss_fn,
