@@ -1004,8 +1004,6 @@ class Engine(Serializable):
         return self.state
 
     def _maybe_terminate_or_interrupt(self) -> Generator:
-        if self.should_terminate:
-            raise _EngineTerminateException()
 
         if self.should_terminate_single_epoch:
             raise _EngineTerminateSingleEpochException()
