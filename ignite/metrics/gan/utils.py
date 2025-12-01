@@ -39,13 +39,9 @@ class InceptionModel(torch.nn.Module):
         self.model.eval()
 
     @torch.no_grad()
-    def forward(self, data: torch.Tensor) -> torch.Tensor:
-        if data.dim() != 4:
-            raise ValueError(f"Inputs should be a tensor of dim 4, got {data.dim()}")
-        if data.shape[1] != 3:
-            raise ValueError(f"Inputs should be a tensor with 3 channels, got {data.shape}")
-        if data.device != torch.device(self._device):
-            data = data.to(self._device)
+    def forward(self, data: torch.Tensor) ->torch.Tensor:
+        """TODO: Implement this function"""
+        data = data.to(self._device)
         return self.model(data)
 
 
