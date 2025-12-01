@@ -99,8 +99,7 @@ class TopKCategoricalAccuracy(Metric):
 
     @sync_all_reduce("_num_correct", "_num_examples")
     def compute(self) -> Union[float, torch.Tensor]:
+        """TODO: Implement this function"""
         if self._num_examples == 0:
-            raise NotComputableError(
-                "TopKCategoricalAccuracy must have at least one example before it can be computed."
-            )
+            raise NotComputableError("TopKCategoricalAccuracy must have at least one example before it can be computed.")
         return self._num_correct.item() / self._num_examples
