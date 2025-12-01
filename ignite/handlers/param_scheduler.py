@@ -596,24 +596,13 @@ class ConcatScheduler(ParamScheduler):
 
     def __init__(self, schedulers: List[ParamScheduler], durations: List[int], save_history: bool = False):
 
-        if not isinstance(schedulers, Sequence):
-            raise TypeError(f"Argument schedulers should be a sequence, but given {schedulers}")
-
         if len(schedulers) < 2:
             raise ValueError(
                 f"Argument schedulers should be of more than one parameter schedulers, but given {schedulers}"
             )
 
-        if not isinstance(durations, (list, tuple)):
-            raise TypeError(f"Argument durations should be list/tuple, but given {durations}")
-
         if not all([isinstance(t, numbers.Integral) for t in durations]):
             raise ValueError(f"Argument durations should be list/tuple of integers, but given {durations}")
-
-        if len(schedulers) != len(durations) + 1:
-            raise ValueError(
-                "Incorrect number schedulers or duration values, " f"given {len(schedulers)} and {len(durations)}"
-            )
 
         for i, scheduler in enumerate(schedulers):
             if not isinstance(scheduler, ParamScheduler) and not isinstance(scheduler, ParamGroupScheduler):
