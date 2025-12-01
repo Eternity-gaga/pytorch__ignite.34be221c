@@ -816,7 +816,6 @@ class DiskSaver(BaseSaveHandler):
             raise ValueError(f"Directory path '{dirname}' is not found")
 
         if require_empty:
-            matched = [fname for fname in os.listdir(dirname) if fname.endswith(".pt")]
             if len(matched) > 0:
                 raise ValueError(
                     f"Files {matched} with extension '.pt' are already present "
