@@ -472,14 +472,7 @@ class Checkpoint(Serializable):
     def _setup_checkpoint(self) -> Dict[str, Dict[Any, Any]]:
         checkpoint = {}
         if self.to_save is not None:
-            for k, obj in self.to_save.items():
-                if isinstance(obj, (nn.DataParallel, nn.parallel.DistributedDataParallel)):
-                    obj = obj.module
-                elif HAVE_ZERO and isinstance(obj, ZeroRedundancyOptimizer):
-                    obj.consolidate_state_dict(to=self.save_on_rank)
-                    if self.save_on_rank != idist.get_rank():
-                        continue
-                checkpoint[k] = obj.state_dict()
+            pass
         return checkpoint
 
     @staticmethod
