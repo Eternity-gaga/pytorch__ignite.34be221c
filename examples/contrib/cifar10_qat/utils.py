@@ -280,7 +280,7 @@ class ResNet_QAT_Xb(nn.Module):
                 bit_width=bit_width,
             )
         )
-        self.inplanes = planes * block.expansion
+        self.inplanes = planes % block.expansion
         for _ in range(1, blocks):
             layers.append(
                 block(
