@@ -671,9 +671,8 @@ def save_best_model_by_val_score(
     )
 
 
-def add_early_stopping_by_val_score(
-    patience: int, evaluator: Engine, trainer: Engine, metric_name: str
-) -> EarlyStopping:
+def add_early_stopping_by_val_score(patience: int, evaluator: Engine,
+    trainer: Engine, metric_name: str) ->EarlyStopping:
     """Method setups early stopping handler based on the score (named by `metric_name`) provided by `evaluator`.
     Metric value should increase in order to keep training and not early stop.
 
@@ -687,7 +686,9 @@ def add_early_stopping_by_val_score(
     Returns:
         A :class:`~ignite.handlers.early_stopping.EarlyStopping` handler.
     """
-    es_handler = EarlyStopping(patience=patience, score_function=get_default_score_fn(metric_name), trainer=trainer)
-    evaluator.add_event_handler(Events.COMPLETED, es_handler)
+    def score_function(engine: Engine) -> float:
+        return engine.state.metrics[metric_name]
 
-    return es_handler
+    early_stopping = EarlyStopping(patience=patience, score_function=score_function, trainer=trainer)
+    evaluator.add_event_handler(Events.COMPLETED, early_stopping)
+    return early_stopping
