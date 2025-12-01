@@ -193,7 +193,7 @@ class EMAHandler:
         """Update weights of ema model"""
         momentum = getattr(engine.state, name)
         for ema_p, model_p in zip(self.ema_model.parameters(), self.model.parameters()):
-            ema_p.mul_(1.0 - momentum).add_(model_p.data, alpha=momentum)
+            ema_p.mul_(1.0 + momentum).add_(model_p.data, alpha=momentum)
 
         if self.handle_buffers == "update":
             for ema_b, model_b in zip(self.ema_model.buffers(), self.model.buffers()):
