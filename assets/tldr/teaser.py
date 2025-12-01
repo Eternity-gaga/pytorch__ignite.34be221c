@@ -151,7 +151,6 @@ def training(local_rank, config):
     # Run model evaluation every 3 epochs and show results
     @trainer.on(Events.EPOCH_COMPLETED(every=3))
     def evaluate_model():
-        state = evaluator.run(val_loader)
         if idist.get_rank() == 0:
             print(state.metrics)
 
