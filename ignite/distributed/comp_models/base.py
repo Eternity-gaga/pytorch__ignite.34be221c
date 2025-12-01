@@ -48,8 +48,15 @@ class ComputationModel(metaclass=ABCMeta):
         pass
 
     @abstractmethod
-    def get_nnodes(self) -> int:
-        pass
+    def get_nnodes(self) ->int:
+        """Returns the number of nodes in distributed computation.
+    
+        Returns:
+            int: number of nodes
+        """
+        if self._nnodes is None:
+            self._setup_attrs()
+        return self._nnodes
 
     @abstractmethod
     def get_node_rank(self) -> int:
