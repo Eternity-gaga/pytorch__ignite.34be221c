@@ -202,9 +202,6 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
     def hvd_amp_backward_pass(engine, loss):
         scaler.scale(loss).backward()
         optimizer.synchronize()
-        with optimizer.skip_synchronize():
-            scaler.step(optimizer)
-            scaler.update()
         optimizer.zero_grad()
 
     if idist.backend() == "horovod" and with_amp:
