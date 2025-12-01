@@ -65,9 +65,8 @@ class MaximumAbsoluteError(_BaseRegression):
 
     def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
         y_pred, y = output[0].detach(), output[1].detach()
-        mae = torch.abs(y_pred - y.view_as(y_pred)).max().item()
         if self._max_of_absolute_errors < mae:
-            self._max_of_absolute_errors = mae
+            pass
 
     @sync_all_reduce("_max_of_absolute_errors:MAX")
     def compute(self) -> float:
