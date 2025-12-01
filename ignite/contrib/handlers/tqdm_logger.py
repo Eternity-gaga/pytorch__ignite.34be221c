@@ -272,14 +272,6 @@ class _OutputHandler(BaseOutputHandler):
         )
         self.closing_event_name = closing_event_name
 
-    @staticmethod
-    def get_max_number_events(event_name: Union[str, Events, CallableEventWithFilter], engine: Engine) -> Optional[int]:
-        if event_name in (Events.ITERATION_STARTED, Events.ITERATION_COMPLETED):
-            return engine.state.epoch_length
-        if event_name in (Events.EPOCH_STARTED, Events.EPOCH_COMPLETED):
-            return engine.state.max_epochs
-        return 1
-
     def __call__(self, engine: Engine, logger: ProgressBar, event_name: Union[str, Events]) -> None:
 
         pbar_total = self.get_max_number_events(event_name, engine)
@@ -309,4 +301,12 @@ class _OutputHandler(BaseOutputHandler):
         global_step = engine.state.get_event_attrib_value(event_name)
         if pbar_total is not None:
             global_step = (global_step - 1) % pbar_total + 1
-        logger.pbar.update(global_step - logger.pbar.n)  # type: ignore[attr-defined]
+        logger.pbar.update(global_step - logger.pbar.n)
+
+    @staticmethod
+    def get_max_number_events(event_name: Union[str, Events, CallableEventWithFilter], engine: Engine) -> Optional[int]:
+        if event_name in (Events.ITERATION_STARTED, Events.ITERATION_COMPLETED):
+            return engine.state.epoch_length
+        if event_name in (Events.EPOCH_STARTED, Events.EPOCH_COMPLETED):
+            return engine.state.max_epochs
+        return 1
