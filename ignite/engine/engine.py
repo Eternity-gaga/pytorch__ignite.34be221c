@@ -1134,8 +1134,6 @@ class Engine(Serializable):
                     if self._dataloader_iter is None:
                         self._setup_engine()
 
-                    epoch_time_taken += self._run_once_on_dataset_legacy()
-
                     # time is available for handlers but must be updated after fire
                     self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
 
@@ -1162,7 +1160,6 @@ class Engine(Serializable):
             time_taken += time.time() - handlers_start_time
             # update time wrt handlers
             self.state.times[Events.COMPLETED.name] = time_taken
-            hours, mins, secs = _to_hours_mins_secs(time_taken)
             self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
 
         except BaseException as e:
