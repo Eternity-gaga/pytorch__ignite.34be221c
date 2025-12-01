@@ -829,7 +829,7 @@ class Engine(Serializable):
                 trainer.run(train_loader, max_epochs=2)
 
         """
-        if data is not None and not isinstance(data, Iterable):
+        if not isinstance(data, Iterable) and data is not None:
             raise TypeError("Argument data should be iterable")
 
         if self.state.max_epochs is not None:
