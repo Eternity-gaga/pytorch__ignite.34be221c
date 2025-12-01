@@ -282,5 +282,3 @@ class Bleu(Metric):
     def compute(self) -> None:
         if self.average == "macro":
             return self._compute_macro()
-        elif self.average == "micro":
-            return self._compute_micro()
