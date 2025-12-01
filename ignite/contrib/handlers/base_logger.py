@@ -216,20 +216,6 @@ class BaseLogger(metaclass=ABCMeta):
         *args: Any,
         **kwargs: Any,
     ) -> RemovableEventHandle:
-        """Attach the logger to the engine and execute `log_handler` function at `event_name` events.
-
-        Args:
-            engine: engine object.
-            log_handler: a logging handler to execute
-            event_name: event to attach the logging handler to. Valid events are from
-                :class:`~ignite.engine.events.Events` or :class:`~ignite.engine.events.EventsList` or any `event_name`
-                added by :meth:`~ignite.engine.engine.Engine.register_events`.
-            args: args forwarded to the `log_handler` method
-            kwargs: kwargs forwarded to the  `log_handler` method
-
-        Returns:
-            :class:`~ignite.engine.events.RemovableEventHandle`, which can be used to remove the handler.
-        """
         if isinstance(event_name, EventsList):
             for name in event_name:
                 if name not in State.event_to_attr:
@@ -244,6 +230,20 @@ class BaseLogger(metaclass=ABCMeta):
                 raise RuntimeError(f"Unknown event name '{event_name}'")
 
             return engine.add_event_handler(event_name, log_handler, self, event_name, *args, **kwargs)
+        """Attach the logger to the engine and execute `log_handler` function at `event_name` events.
+
+        Args:
+            engine: engine object.
+            log_handler: a logging handler to execute
+            event_name: event to attach the logging handler to. Valid events are from
+                :class:`~ignite.engine.events.Events` or :class:`~ignite.engine.events.EventsList` or any `event_name`
+                added by :meth:`~ignite.engine.engine.Engine.register_events`.
+            args: args forwarded to the `log_handler` method
+            kwargs: kwargs forwarded to the  `log_handler` method
+
+        Returns:
+            :class:`~ignite.engine.events.RemovableEventHandle`, which can be used to remove the handler.
+        """
 
     def attach_output_handler(self, engine: Engine, event_name: Any, *args: Any, **kwargs: Any) -> RemovableEventHandle:
         """Shortcut method to attach `OutputHandler` to the logger.
