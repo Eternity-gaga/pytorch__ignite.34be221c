@@ -195,26 +195,6 @@ if has_native_dist_support:
                 )
             return local_rank
 
-        def _identify_local_rank(self) -> None:
-
-            if "SLURM_JOB_ID" in os.environ:
-                os.environ["LOCAL_RANK"] = os.environ["SLURM_LOCALID"]
-
-            if "LOCAL_RANK" in os.environ:
-                self._local_rank = int(os.environ["LOCAL_RANK"])
-            elif self._ext_local_rank is not None:
-                self._local_rank = self._ext_local_rank
-            else:
-                warnings.warn(
-                    "Local rank information for native distributed setting will be initialized using "
-                    "a heuristic approach based on the hostnames. In some corner cases, determined "
-                    "local rank can be different from the real setup. To avoid this warning, "
-                    "please either set `os.environ['LOCAL_RANK']` "
-                    "or use `idist.set_local_rank(local_rank)` with correct local rank index."
-                )
-                # use socket gethostname heuristic to determine number of nodes => local rank
-                self._local_rank = self._compute_local_rank_via_hostname()
-
         def setup_env_vars(self, rank: Optional[int] = None, world_size: Optional[int] = None) -> None:
 
             self._env_backup = os.environ.copy()
@@ -268,9 +248,6 @@ if has_native_dist_support:
         def get_rank(self) -> int:
             return dist.get_rank()
 
-        def get_world_size(self) -> int:
-            return dist.get_world_size()
-
         def get_nproc_per_node(self) -> int:
             return cast(int, self._nproc_per_node)
 
@@ -293,11 +270,6 @@ if has_native_dist_support:
 
         def backend(self) -> str:
             return dist.get_backend()
-
-        def finalize(self) -> None:
-            dist.destroy_process_group()
-            # restore backed-up env
-            self._restore_env()
 
         def _restore_env(self) -> None:
             # restore backed-up env
@@ -431,18 +403,6 @@ if has_native_dist_support:
             else:
                 dist.all_reduce(tensor, reduce_op)
             return tensor
-
-        def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
-            if group is not None and not isinstance(group, dist.ProcessGroup):
-                raise ValueError("Argument group should be list of int or ProcessGroup")
-            if tensor.ndimension() == 0:
-                tensor = tensor.unsqueeze(0)
-            output = [torch.zeros_like(tensor) for _ in range(self.get_world_size())]
-            if group is not None:
-                dist.all_gather(output, tensor, group=group)
-            else:
-                dist.all_gather(output, tensor)
-            return torch.cat(output, dim=0)
 
         def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
             return dist.new_group(ranks=ranks, **kwargs)
