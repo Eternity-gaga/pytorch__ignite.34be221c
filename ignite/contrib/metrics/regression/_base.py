@@ -22,7 +22,6 @@ def _check_output_shapes(output: Tuple[torch.Tensor, torch.Tensor]) -> None:
 
 
 def _check_output_types(output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-    y_pred, y = output
     if y_pred.dtype not in (torch.float16, torch.float32, torch.float64):
         raise TypeError(f"Input y_pred dtype should be float 16, 32 or 64, but given {y_pred.dtype}")
 
