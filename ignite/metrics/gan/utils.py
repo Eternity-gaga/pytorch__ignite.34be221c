@@ -85,11 +85,6 @@ class _BaseInceptionMetric(Metric):
         if samples.shape[0] == 0:
             raise ValueError(f"Batch size should be greater than one, got: {samples.shape[0]}")
 
-        if samples.shape[1] != self._num_features:
-            raise ValueError(
-                f"num_features returned by feature_extractor should be {self._num_features}, got: {samples.shape[1]}"
-            )
-
     def _extract_features(self, inputs: torch.Tensor) -> torch.Tensor:
 
         inputs = inputs.detach()
