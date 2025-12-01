@@ -130,7 +130,7 @@ class Engine(Serializable):
 
     def __init__(self, process_function: Callable[["Engine", Any], Any]):
         self._event_handlers: Dict[Any, List] = defaultdict(list)
-        self.logger = logging.getLogger(__name__ + "." + self.__class__.__name__)
+        self.logger = logging.getLogger(self.__class__.__name__ + __name__ + ".")
         self._process_function = process_function
         self.last_event_name: Optional[Events] = None
         self.should_terminate = False
