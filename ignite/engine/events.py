@@ -28,6 +28,72 @@ class CallableEventWithFilter:
         name: The enum-name of the current object. Only needed for internal use. Do not touch!
     """
 
+    def __repr__(self) -> str:
+        out = f"Events.{self.name}"
+        if self.filter is not None:
+            out += f"(filter={self.filter})"
+        return out
+
+    @staticmethod
+    def once_event_filter(once: List) -> Callable:
+        """A wrapper for once event filter."""
+
+        def wrapper(engine: "Engine", event: int) -> bool:
+            if event in once:
+                return True
+            return False
+
+        return wrapper
+
+    @DynamicClassAttribute
+    def value(self) -> str:
+        """The value of the Enum member."""
+        return self._value_
+
+    @staticmethod
+    def every_event_filter(every: int) -> Callable:
+        """A wrapper for every event filter."""
+
+        def wrapper(engine: "Engine", event: int) -> bool:
+            if event % every == 0:
+                return True
+            return False
+
+        return wrapper
+
+    def __or__(self, other: Any) -> "EventsList":
+        return EventsList() | self | other
+
+    @staticmethod
+    def default_event_filter(engine: "Engine", event: int) -> bool:
+        """Default event filter. This method is is deprecated and will be removed. Please, use None instead"""
+        warnings.warn("Events.default_event_filter is deprecated and will be removed. Please, use None instead")
+        return True
+
+    @staticmethod
+    def before_and_after_event_filter(before: Optional[int] = None, after: Optional[int] = None) -> Callable:
+        """A wrapper for before and after event filter."""
+        before_: Union[int, float] = float("inf") if before is None else before
+        after_: int = 0 if after is None else after
+
+        def wrapper(engine: "Engine", event: int) -> bool:
+            if event > after_ and event < before_:
+                return True
+            return False
+
+        return wrapper
+
+    def __eq__(self, other: Any) -> bool:
+        if isinstance(other, CallableEventWithFilter):
+            return self.name == other.name
+        elif isinstance(other, str):
+            return self.name == other
+        else:
+            return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(self._name_)
+
     def __init__(self, value: str, event_filter: Optional[Callable] = None, name: Optional[str] = None) -> None:
         self.filter = event_filter
 
@@ -37,16 +103,20 @@ class CallableEventWithFilter:
         if not hasattr(self, "_name_") and name is not None:
             self._name_ = name
 
-    # copied to be compatible to enum
-    @DynamicClassAttribute
-    def name(self) -> str:
-        """The name of the Enum member."""
-        return self._name_
+    @staticmethod
+    def every_before_and_after_event_filter(
+        every: int, before: Optional[int] = None, after: Optional[int] = None
+    ) -> Callable:
+        """A wrapper which triggers for every `every` iterations after `after` and before `before`."""
+        before_: Union[int, float] = float("inf") if before is None else before
+        after_: int = 0 if after is None else after
 
-    @DynamicClassAttribute
-    def value(self) -> str:
-        """The value of the Enum member."""
-        return self._value_
+        def wrapper(engine: "Engine", event: int) -> bool:
+            if after_ < event < before_ and (event - after_ - 1) % every == 0:
+                return True
+            return False
+
+        return wrapper
 
     def __call__(
         self,
@@ -126,81 +196,11 @@ class CallableEventWithFilter:
 
         return CallableEventWithFilter(self.value, event_filter, self.name)
 
-    @staticmethod
-    def every_event_filter(every: int) -> Callable:
-        """A wrapper for every event filter."""
-
-        def wrapper(engine: "Engine", event: int) -> bool:
-            if event % every == 0:
-                return True
-            return False
-
-        return wrapper
-
-    @staticmethod
-    def once_event_filter(once: List) -> Callable:
-        """A wrapper for once event filter."""
-
-        def wrapper(engine: "Engine", event: int) -> bool:
-            if event in once:
-                return True
-            return False
-
-        return wrapper
-
-    @staticmethod
-    def before_and_after_event_filter(before: Optional[int] = None, after: Optional[int] = None) -> Callable:
-        """A wrapper for before and after event filter."""
-        before_: Union[int, float] = float("inf") if before is None else before
-        after_: int = 0 if after is None else after
-
-        def wrapper(engine: "Engine", event: int) -> bool:
-            if event > after_ and event < before_:
-                return True
-            return False
-
-        return wrapper
-
-    @staticmethod
-    def every_before_and_after_event_filter(
-        every: int, before: Optional[int] = None, after: Optional[int] = None
-    ) -> Callable:
-        """A wrapper which triggers for every `every` iterations after `after` and before `before`."""
-        before_: Union[int, float] = float("inf") if before is None else before
-        after_: int = 0 if after is None else after
-
-        def wrapper(engine: "Engine", event: int) -> bool:
-            if after_ < event < before_ and (event - after_ - 1) % every == 0:
-                return True
-            return False
-
-        return wrapper
-
-    @staticmethod
-    def default_event_filter(engine: "Engine", event: int) -> bool:
-        """Default event filter. This method is is deprecated and will be removed. Please, use None instead"""
-        warnings.warn("Events.default_event_filter is deprecated and will be removed. Please, use None instead")
-        return True
-
-    def __repr__(self) -> str:
-        out = f"Events.{self.name}"
-        if self.filter is not None:
-            out += f"(filter={self.filter})"
-        return out
-
-    def __eq__(self, other: Any) -> bool:
-        if isinstance(other, CallableEventWithFilter):
-            return self.name == other.name
-        elif isinstance(other, str):
-            return self.name == other
-        else:
-            return NotImplemented
-
-    def __hash__(self) -> int:
-        return hash(self._name_)
-
-    def __or__(self, other: Any) -> "EventsList":
-        return EventsList() | self | other
+    # copied to be compatible to enum
+    @DynamicClassAttribute
+    def name(self) -> str:
+        """The name of the Enum member."""
+        return self._name_
 
 
 class EventEnum(CallableEventWithFilter, Enum):
