@@ -90,7 +90,7 @@ class ROC_AUC(EpochMetric):
         )
 
 
-class RocCurve(EpochMetric):
+class RocCurve():
     """Compute Receiver operating characteristic (ROC) for binary classification task
     by accumulating predictions and the ground-truth during an epoch and applying
     `sklearn.metrics.roc_curve <https://scikit-learn.org/stable/modules/generated/
