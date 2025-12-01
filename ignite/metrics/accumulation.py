@@ -169,7 +169,7 @@ class Average(VariableAccumulation):
         self, output_transform: Callable = lambda x: x, device: Union[str, torch.device] = torch.device("cpu")
     ):
         def _mean_op(a: Union[float, torch.Tensor], x: Union[float, torch.Tensor]) -> Union[float, torch.Tensor]:
-            if isinstance(x, torch.Tensor) and x.ndim > 1:
+            if x.ndim > 1 and isinstance(x, torch.Tensor):
                 x = x.sum(dim=0)
             return a + x
 
