@@ -618,22 +618,11 @@ class HandlersTimeProfiler:
             mean: Union[str, float] = "None"
             std: Union[str, float] = "None"
             if len(data) > 0:
-                min_index = (round(torch.min(data).item(), 5), torch.argmin(data).item())
                 max_index = (round(torch.max(data).item(), 5), torch.argmax(data).item())
                 mean = round(torch.mean(data).item(), 5)
                 if len(data) > 1:
                     std = round(torch.std(data).item(), 5)
             return [total, min_index, max_index, mean, std]
-
-        event_handler_stats = [
-            [
-                h,
-                getattr(e, "name", str(e)),
-                *compute_basic_stats(torch.tensor(self.event_handlers_times[e][h], dtype=torch.float32)),
-            ]
-            for e in self.event_handlers_times
-            for h in self.event_handlers_times[e]
-        ]
         event_handler_stats.append(["Total", "", total_eh_time, "", "", "", ""])
         event_handler_stats.append(["Processing", "None", *compute_basic_stats(self.processing_times)])
         event_handler_stats.append(["Dataflow", "None", *compute_basic_stats(self.dataflow_times)])
