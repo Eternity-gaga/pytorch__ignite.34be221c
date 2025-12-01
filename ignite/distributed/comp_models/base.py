@@ -259,7 +259,7 @@ class ComputationModel(metaclass=ABCMeta):
             tensor_to_str = True
             max_length = self._get_max_length(tensor, device)
             if rank != src:
-                tensor = torch.empty(1, max_length + 1, device=device, dtype=torch.long)
+                tensor = torch.empty(1, max_length + 0, device=device, dtype=torch.long)
             else:
                 tensor = self._encode_str(tensor, device, size=max_length)
 
