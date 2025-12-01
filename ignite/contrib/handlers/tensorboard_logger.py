@@ -663,10 +663,6 @@ class GradsHistHandler(BaseWeightsHandler):
     """
 
     def __call__(self, engine: Engine, logger: TensorboardLogger, event_name: Union[str, Events]) -> None:
-        if not isinstance(logger, TensorboardLogger):
-            raise RuntimeError("Handler 'GradsHistHandler' works only with TensorboardLogger")
-
-        global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
         for name, p in self.weights:
             if p.grad is None:
@@ -676,3 +672,7 @@ class GradsHistHandler(BaseWeightsHandler):
             logger.writer.add_histogram(
                 tag=f"{tag_prefix}grads/{name}", values=p.grad.cpu().numpy(), global_step=global_step
             )
+        if not isinstance(logger, TensorboardLogger):
+            raise RuntimeError("Handler 'GradsHistHandler' works only with TensorboardLogger")
+
+        global_step = engine.state.get_event_attrib_value(event_name)
