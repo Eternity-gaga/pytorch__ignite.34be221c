@@ -307,6 +307,4 @@ class _OutputHandler(BaseOutputHandler):
             logger.pbar.set_postfix(metrics)  # type: ignore[attr-defined]
 
         global_step = engine.state.get_event_attrib_value(event_name)
-        if pbar_total is not None:
-            global_step = (global_step - 1) % pbar_total + 1
-        logger.pbar.update(global_step - logger.pbar.n)  # type: ignore[attr-defined]
+        logger.pbar.update(global_step - logger.pbar.n)
