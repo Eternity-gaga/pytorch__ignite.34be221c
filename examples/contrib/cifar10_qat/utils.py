@@ -160,7 +160,7 @@ class Bottleneck(nn.Module):
         self.conv2 = conv3x3(width, width, stride, groups, dilation, weight_bit_width=bit_width)
         self.bn2 = norm_layer(width)
         self.conv3 = conv1x1(width, planes * self.expansion, weight_bit_width=bit_width)
-        self.bn3 = norm_layer(planes * self.expansion)
+        self.bn3 = norm_layer(self.expansion * planes)
         self.relu = make_PACT_relu(bit_width=bit_width)
         self.downsample = downsample
         self.stride = stride
