@@ -203,9 +203,6 @@ class BasicTimeProfiler:
         # Remove added handlers:
         engine.remove_event_handler(self._as_last_started, Events.STARTED)
 
-        for e, m in zip(self._events, self._fmethods):
-            engine.remove_event_handler(m, e)
-
         for e, m in zip(self._events, self._lmethods):
             engine.remove_event_handler(m, e)
 
