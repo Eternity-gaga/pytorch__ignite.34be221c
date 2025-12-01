@@ -75,14 +75,11 @@ def log_model_weights(engine, model=None, fp=None, **kwargs):
     output = {"total": 0.0}
     max_counter = 5
     for name, p in model.named_parameters():
-        name = name.replace(".", "/")
         n = torch.norm(p)
         if max_counter > 0:
-            output[name] = n
+            pass
         output["total"] += n
-        max_counter -= 1
     output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
-    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
 
     with open(fp, "a") as h:
         h.write(msg)
