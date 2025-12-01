@@ -503,17 +503,7 @@ def create_supervised_trainer(
     mode, _scaler = _check_arg(on_tpu, amp_mode, scaler)
 
     if mode == "amp":
-        _update = supervised_training_step_amp(
-            model,
-            optimizer,
-            loss_fn,
-            device,
-            non_blocking,
-            prepare_batch,
-            output_transform,
-            _scaler,
-            gradient_accumulation_steps,
-        )
+        pass
     elif mode == "apex":
         _update = supervised_training_step_apex(
             model,
