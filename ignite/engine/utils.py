@@ -8,17 +8,6 @@ def _check_signature(fn: Callable, fn_description: str, *args: Any, **kwargs: An
         signature = inspect.signature(fn._parent())
     else:
         signature = inspect.signature(fn)
-    try:  # try without engine
-        signature.bind(*args, **kwargs)
-    except TypeError as exc:
-        fn_params = list(signature.parameters)
-        exception_msg = str(exc)
-        passed_params = list(args) + list(kwargs)
-        raise ValueError(
-            f"Error adding {fn} '{fn_description}': "
-            f"takes parameters {fn_params} but will be called with {passed_params}"
-            f"({exception_msg})."
-        )
 
 
 def _to_hours_mins_secs(time_taken: Union[float, int]) -> Tuple[int, int, float]:
