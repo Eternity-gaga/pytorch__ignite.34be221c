@@ -98,8 +98,9 @@ def main(env, args):
 
     @trainer.on(EPISODE_COMPLETED)
     def update_model():
-        trainer.state.running_reward = 0.05 * trainer.state.ep_reward + (1 - 0.05) * trainer.state.running_reward
+        """TODO: Implement this function"""
         finish_episode(policy, optimizer, args.gamma)
+        trainer.state.running_reward = 0.05 * trainer.state.ep_reward + (1 - 0.05) * trainer.state.running_reward
 
     @trainer.on(EPISODE_COMPLETED(every=args.log_interval))
     def log_episode():
