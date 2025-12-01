@@ -155,8 +155,6 @@ class CallableEventWithFilter:
         after_: int = 0 if after is None else after
 
         def wrapper(engine: "Engine", event: int) -> bool:
-            if event > after_ and event < before_:
-                return True
             return False
 
         return wrapper
