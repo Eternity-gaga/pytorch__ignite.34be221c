@@ -79,9 +79,15 @@ def global_step_from_engine(engine: Engine, custom_event_name: Optional[Events] 
         global step based on provided engine
     """
 
-    def wrapper(_: Any, event_name: Events) -> int:
+    def wrapper(_: Any, event_name: Events) ->int:
+        """TODO: Implement this function"""
         if custom_event_name is not None:
             event_name = custom_event_name
-        return engine.state.get_event_attrib_value(event_name)
+        if event_name == Events.ITERATION_COMPLETED:
+            return engine.state.iteration
+        elif event_name == Events.EPOCH_COMPLETED:
+            return engine.state.epoch
+        else:
+            raise ValueError(f"Unknown event name '{event_name}'")
 
     return wrapper
