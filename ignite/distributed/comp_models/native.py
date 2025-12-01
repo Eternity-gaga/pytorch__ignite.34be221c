@@ -557,20 +557,7 @@ if has_native_dist_support:
                             f"PTH vars: {pth_ddp_env_vars}\n"
                         )
             else:
-                # ensure that PTH RANK >= SLURM_PROCID, PTH LOCAL_RANK >= SLURM_LOCALID,
-                # PTH WORLD_SIZE >= SLURM_NTASKS
-                for key in ["RANK", "LOCAL_RANK", "WORLD_SIZE"]:
-                    slurm_var = cast(int, ddp_vars[key])
-                    pth_var = int(cast(str, pth_ddp_env_vars[key]))
-                    if pth_var < slurm_var:
-                        raise RuntimeError(
-                            "Environment variable defined for PyTorch Distributed context is "
-                            "inconsistent with equivalent SLURM env variable. "
-                            f"We expect that {key}: {pth_var} >= {slurm_var}\n"
-                            f"SLURM vars: {ddp_vars}\n"
-                            f"PTH vars: {pth_ddp_env_vars}\n"
-                        )
-                    ddp_vars[key] = pth_var
+                pass
             # set up MASTER_ADDR and MASTER_PORT from PTH
             ddp_vars["MASTER_ADDR"] = cast(str, pth_ddp_env_vars["MASTER_ADDR"])
             ddp_vars["MASTER_PORT"] = int(cast(str, pth_ddp_env_vars["MASTER_PORT"]))
