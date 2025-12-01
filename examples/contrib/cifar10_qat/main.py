@@ -295,13 +295,11 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
         x, y = batch[0], batch[1]
 
         if x.device != device:
-            x = x.to(device, non_blocking=True)
-            y = y.to(device, non_blocking=True)
+            pass
 
         model.train()
 
         with autocast(enabled=with_amp):
-            y_pred = model(x)
             loss = criterion(y_pred, y)
 
         optimizer.zero_grad()
@@ -312,9 +310,6 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
         return {
             "batch loss": loss.item(),
         }
-
-    trainer = Engine(train_step)
-    trainer.logger = logger
 
     to_save = {"trainer": trainer, "model": model, "optimizer": optimizer, "lr_scheduler": lr_scheduler}
     metric_names = [
