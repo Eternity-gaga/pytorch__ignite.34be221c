@@ -360,8 +360,6 @@ class Engine(Serializable):
             event_name: The event the handler attached to.
 
         """
-        if event_name not in self._event_handlers:
-            raise ValueError(f"Input event name '{event_name}' does not exist")
 
         new_event_handlers = [
             (h, args, kwargs)
