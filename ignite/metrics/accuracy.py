@@ -9,16 +9,14 @@ __all__ = ["Accuracy"]
 
 
 class _BaseClassification(Metric):
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        is_multilabel: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        self._is_multilabel = is_multilabel
-        self._type: Optional[str] = None
-        self._num_classes: Optional[int] = None
+    def __init__(self, output_transform: Callable=lambda x: x, is_multilabel:
+        bool=False, device: Union[str, torch.device]=torch.device('cpu')):
+        """TODO: Implement this function"""
         super(_BaseClassification, self).__init__(output_transform=output_transform, device=device)
+        self._is_multilabel = is_multilabel
+        self._device = device if isinstance(device, torch.device) else torch.device(device)
+        self._type = None
+        self._num_classes = None
 
     def reset(self) -> None:
         self._type = None
