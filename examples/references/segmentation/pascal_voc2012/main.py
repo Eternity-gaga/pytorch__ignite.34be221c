@@ -456,14 +456,6 @@ def run_evaluation(config_filepath, backend="nccl", with_clearml=True):
 
         utils.log_basic_info(logger, get_params(config, InferenceConfigSchema))
 
-        try:
-            parallel.run(evaluation, config, logger=logger, with_clearml=with_clearml)
-        except KeyboardInterrupt:
-            logger.info("Catched KeyboardInterrupt -> exit")
-        except Exception as e:  # noqa
-            logger.exception("")
-            raise e
-
 
 if __name__ == "__main__":
 
