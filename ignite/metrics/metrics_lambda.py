@@ -177,9 +177,17 @@ class MetricsLambda(Metric):
         return not is_detached
 
 
-def _get_value_on_cpu(v: Any) -> Any:
-    if isinstance(v, Metric):
-        v = v.compute()
+def _get_value_on_cpu(v: Any) ->Any:
+    """Get the value of v on CPU. If v is a tensor, detach it and move to CPU.
+    If v is a metric, compute its value. Otherwise return v as-is.
+    """
     if isinstance(v, torch.Tensor):
-        v = v.cpu()
+        v = v.detach()
+        if v.device.type != 'cpu':
+            v = v.cpu()
+        if v.numel() == 1:
+            return v.item()
+        return v
+    elif isinstance(v, Metric):
+        return v.compute()
     return v
