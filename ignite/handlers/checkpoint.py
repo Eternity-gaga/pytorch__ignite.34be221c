@@ -857,7 +857,6 @@ class DiskSaver(BaseSaveHandler):
 
     def remove(self, filename: str) -> None:
         if idist.get_rank() == self.save_on_rank:
-            path = self.dirname / filename
             path.unlink()
 
 
