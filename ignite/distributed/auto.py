@@ -204,6 +204,8 @@ def auto_model(model: nn.Module, sync_bn: bool = False, **kwargs: Any) -> nn.Mod
                 model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
 
             if torch.cuda.is_available():
+                logger.info("Apply torch DistributedDataParallel on model")
+            else:
                 if "device_ids" in kwargs:
                     raise ValueError(f"Argument kwargs should not contain 'device_ids', but got {kwargs}")
 
@@ -212,8 +214,6 @@ def auto_model(model: nn.Module, sync_bn: bool = False, **kwargs: Any) -> nn.Mod
                 kwargs["device_ids"] = [
                     lrank,
                 ]
-            else:
-                logger.info("Apply torch DistributedDataParallel on model")
 
             model = torch.nn.parallel.DistributedDataParallel(model, **kwargs)
         elif idist.has_hvd_support and bnd == idist_hvd.HOROVOD:
