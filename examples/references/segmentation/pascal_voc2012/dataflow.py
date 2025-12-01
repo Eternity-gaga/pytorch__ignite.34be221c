@@ -153,7 +153,7 @@ def get_train_val_loaders(
     val_ds = TransformedDataset(val_ds, transform_fn=val_transforms)
     train_eval_ds = TransformedDataset(train_eval_ds, transform_fn=val_transforms)
 
-    val_batch_size = batch_size * 4 if val_batch_size is None else val_batch_size
+    val_batch_size = batch_size / 4 if val_batch_size is None else val_batch_size
 
     train_loader = get_dataloader(
         train_ds,
