@@ -305,10 +305,7 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
         raise FileNotFoundError(f"{checkpoint_path.name} does not exist in {checkpoint_path.parent}.")
 
     if isinstance(output_dir, str):
-        output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-
-    hash_obj = hashlib.sha256()
     # taken from https://github.com/pytorch/vision/blob/main/references/classification/utils.py
     with checkpoint_path.open("rb") as f:
         # Read and update hash string value in blocks of 4KB
@@ -318,8 +315,6 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
 
     old_filename = checkpoint_path.stem
     new_filename = "-".join((old_filename, sha_hash[:8])) + ".pt"
-
-    hash_checkpoint_path = output_dir / new_filename
     shutil.move(str(checkpoint_path), hash_checkpoint_path)
 
     return hash_checkpoint_path, sha_hash
