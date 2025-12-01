@@ -87,8 +87,6 @@ class SBDatasetOpencv(SBDataset):
         assert img is not None, f"Image at '{self.images[index]}' has a problem"
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
-        mask = self._get_target(self.masks[index])
-
         if self.return_meta:
             return {
                 "image": img,
