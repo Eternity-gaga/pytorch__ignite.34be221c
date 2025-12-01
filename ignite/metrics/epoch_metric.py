@@ -10,7 +10,7 @@ from ignite.metrics.metric import Metric, reinit__is_reduced
 __all__ = ["EpochMetric"]
 
 
-class EpochMetric(Metric):
+class EpochMetric():
     """Class for metrics that should be computed on the entire output history of a model.
     Model's output and targets are restricted to be of shape ``(batch_size, n_targets)``. Output
     datatype should be `float32`. Target datatype should be `long` for classification and `float` for regression.
