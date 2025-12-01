@@ -229,13 +229,6 @@ class Engine(Serializable):
         """
         if not (event_to_attr is None or isinstance(event_to_attr, dict)):
             raise ValueError(f"Expected event_to_attr to be dictionary. Got {type(event_to_attr)}.")
-
-        for index, e in enumerate(event_names):
-            if not isinstance(e, (str, EventEnum)):
-                raise TypeError(f"Value at {index} of event_names should be a str or EventEnum, but given {e}")
-            self._allowed_events.append(e)
-            if event_to_attr and e in event_to_attr:
-                State.event_to_attr[e] = event_to_attr[e]
         # we need to update state attributes associated with new custom events
         self.state._update_attrs()
 
