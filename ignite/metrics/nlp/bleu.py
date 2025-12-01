@@ -130,6 +130,107 @@ class Bleu(Metric):
         - added ``average`` option to handle micro and macro averaging modes.
     """
 
+    @sync_all_reduce("p_numerators", "p_denominators", "hyp_length_sum", "ref_length_sum")
+    def _compute_micro(self) -> float:
+
+        bleu_score = self._brevity_penalty_smoothing(
+            p_numerators=self.p_numerators,
+            p_denominators=self.p_denominators,
+            hyp_length_sum=self.hyp_length_sum,
+            ref_length_sum=self.ref_length_sum,
+        )
+        return bleu_score
+
+    @sync_all_reduce("_sum_of_bleu", "_num_sentences")
+    def _compute_macro(self) -> torch.Tensor:
+        if self._num_sentences == 0:
+            raise NotComputableError("Bleu must have at least one example before it can be computed.")
+
+        return self._sum_of_bleu / self._num_sentences
+
+    @reinit__is_reduced
+    def reset(self) -> None:
+
+        if self.average == "macro":
+            self._sum_of_bleu = torch.tensor(0.0, dtype=torch.double, device=self._device)
+            self._num_sentences = 0
+
+        if self.average == "micro":
+            self.p_numerators = torch.zeros(self.ngrams_order + 1)
+            self.p_denominators = torch.zeros(self.ngrams_order + 1)
+            self.hyp_length_sum = 0
+            self.ref_length_sum = 0
+
+    @reinit__is_reduced
+    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
+        y_pred, y = output
+
+        if self.average == "macro":
+            for refs, hyp in zip(y, y_pred):
+                self._sum_of_bleu += self._sentence_bleu(references=refs, candidates=hyp)
+                self._num_sentences += 1
+
+        elif self.average == "micro":
+            hyp_lengths, ref_lengths = self._n_gram_counter(
+                references=y, candidates=y_pred, p_numerators=self.p_numerators, p_denominators=self.p_denominators
+            )
+            self.hyp_length_sum += hyp_lengths
+            self.ref_length_sum += ref_lengths
+
+    def _sentence_bleu(self, references: Sequence[Sequence[Any]], candidates: Sequence[Any]) -> float:
+        return self._corpus_bleu([references], [candidates])
+
+    def _brevity_penalty_smoothing(
+        self, p_numerators: torch.Tensor, p_denominators: torch.Tensor, hyp_length_sum: int, ref_length_sum: int
+    ) -> float:
+
+        # Returns 0 if there's no matching n-grams
+        # We only need to check for p_numerators[1] == 0, since if there's
+        # no unigrams, there won't be any higher order ngrams.
+        if p_numerators[1] == 0:
+            return 0
+
+        # If no smoother, returns 0 if there's at least one a not matching n-grams]
+        if self.smoother.smooth == "no_smooth" and min(p_numerators[1:]).item() == 0:
+            return 0
+
+        # Calculate corpus-level brevity penalty.
+        if hyp_length_sum < ref_length_sum:
+            bp = math.exp(1 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
+        else:
+            bp = 1.0
+
+        # Smoothing
+        p_n = self.smoother(p_numerators[1:], p_denominators[1:])
+
+        # Compute the geometric mean
+        s = [w_i * math.log(p_i) for w_i, p_i in zip(self.weights, p_n)]
+        gm = bp * math.exp(math.fsum(s))
+        return gm
+
+    def _corpus_bleu(self, references: Sequence[Sequence[Sequence[Any]]], candidates: Sequence[Sequence[Any]]) -> float:
+
+        p_numerators: torch.Tensor = torch.zeros(self.ngrams_order + 1)
+        p_denominators: torch.Tensor = torch.zeros(self.ngrams_order + 1)
+
+        hyp_length_sum, ref_length_sum = self._n_gram_counter(
+            references=references, candidates=candidates, p_numerators=p_numerators, p_denominators=p_denominators
+        )
+        bleu_score = self._brevity_penalty_smoothing(
+            p_numerators=p_numerators,
+            p_denominators=p_denominators,
+            hyp_length_sum=hyp_length_sum,
+            ref_length_sum=ref_length_sum,
+        )
+
+        return bleu_score
+
+    def compute(self) -> None:
+        if self.average == "macro":
+            return self._compute_macro()
+        elif self.average == "micro":
+            return self._compute_micro()
+
     def __init__(
         self,
         ngram: int = 4,
@@ -183,104 +284,3 @@ class Bleu(Metric):
             ref_lengths += _closest_ref_length(refs, len(hyp))
 
         return hyp_lengths, ref_lengths
-
-    def _brevity_penalty_smoothing(
-        self, p_numerators: torch.Tensor, p_denominators: torch.Tensor, hyp_length_sum: int, ref_length_sum: int
-    ) -> float:
-
-        # Returns 0 if there's no matching n-grams
-        # We only need to check for p_numerators[1] == 0, since if there's
-        # no unigrams, there won't be any higher order ngrams.
-        if p_numerators[1] == 0:
-            return 0
-
-        # If no smoother, returns 0 if there's at least one a not matching n-grams]
-        if self.smoother.smooth == "no_smooth" and min(p_numerators[1:]).item() == 0:
-            return 0
-
-        # Calculate corpus-level brevity penalty.
-        if hyp_length_sum < ref_length_sum:
-            bp = math.exp(1 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
-        else:
-            bp = 1.0
-
-        # Smoothing
-        p_n = self.smoother(p_numerators[1:], p_denominators[1:])
-
-        # Compute the geometric mean
-        s = [w_i * math.log(p_i) for w_i, p_i in zip(self.weights, p_n)]
-        gm = bp * math.exp(math.fsum(s))
-        return gm
-
-    def _sentence_bleu(self, references: Sequence[Sequence[Any]], candidates: Sequence[Any]) -> float:
-        return self._corpus_bleu([references], [candidates])
-
-    def _corpus_bleu(self, references: Sequence[Sequence[Sequence[Any]]], candidates: Sequence[Sequence[Any]]) -> float:
-
-        p_numerators: torch.Tensor = torch.zeros(self.ngrams_order + 1)
-        p_denominators: torch.Tensor = torch.zeros(self.ngrams_order + 1)
-
-        hyp_length_sum, ref_length_sum = self._n_gram_counter(
-            references=references, candidates=candidates, p_numerators=p_numerators, p_denominators=p_denominators
-        )
-        bleu_score = self._brevity_penalty_smoothing(
-            p_numerators=p_numerators,
-            p_denominators=p_denominators,
-            hyp_length_sum=hyp_length_sum,
-            ref_length_sum=ref_length_sum,
-        )
-
-        return bleu_score
-
-    @reinit__is_reduced
-    def reset(self) -> None:
-
-        if self.average == "macro":
-            self._sum_of_bleu = torch.tensor(0.0, dtype=torch.double, device=self._device)
-            self._num_sentences = 0
-
-        if self.average == "micro":
-            self.p_numerators = torch.zeros(self.ngrams_order + 1)
-            self.p_denominators = torch.zeros(self.ngrams_order + 1)
-            self.hyp_length_sum = 0
-            self.ref_length_sum = 0
-
-    @reinit__is_reduced
-    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
-        y_pred, y = output
-
-        if self.average == "macro":
-            for refs, hyp in zip(y, y_pred):
-                self._sum_of_bleu += self._sentence_bleu(references=refs, candidates=hyp)
-                self._num_sentences += 1
-
-        elif self.average == "micro":
-            hyp_lengths, ref_lengths = self._n_gram_counter(
-                references=y, candidates=y_pred, p_numerators=self.p_numerators, p_denominators=self.p_denominators
-            )
-            self.hyp_length_sum += hyp_lengths
-            self.ref_length_sum += ref_lengths
-
-    @sync_all_reduce("_sum_of_bleu", "_num_sentences")
-    def _compute_macro(self) -> torch.Tensor:
-        if self._num_sentences == 0:
-            raise NotComputableError("Bleu must have at least one example before it can be computed.")
-
-        return self._sum_of_bleu / self._num_sentences
-
-    @sync_all_reduce("p_numerators", "p_denominators", "hyp_length_sum", "ref_length_sum")
-    def _compute_micro(self) -> float:
-
-        bleu_score = self._brevity_penalty_smoothing(
-            p_numerators=self.p_numerators,
-            p_denominators=self.p_denominators,
-            hyp_length_sum=self.hyp_length_sum,
-            ref_length_sum=self.ref_length_sum,
-        )
-        return bleu_score
-
-    def compute(self) -> None:
-        if self.average == "macro":
-            return self._compute_macro()
-        elif self.average == "micro":
-            return self._compute_micro()
