@@ -275,7 +275,6 @@ class DeterministicEngine(Engine):
         while counter < iteration:
             try:
                 next(data_iter)
-                counter += 1
             except StopIteration:
                 data_iter = iter(data)
 
