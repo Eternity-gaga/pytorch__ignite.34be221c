@@ -74,9 +74,9 @@ class SSIM(Metric):
         if isinstance(kernel_size, int):
             self.kernel_size: Sequence[int] = [kernel_size, kernel_size]
         elif isinstance(kernel_size, Sequence):
-            self.kernel_size = kernel_size
-        else:
             raise ValueError("Argument kernel_size should be either int or a sequence of int.")
+        else:
+            self.kernel_size = kernel_size
 
         if isinstance(sigma, float):
             self.sigma: Sequence[float] = [sigma, sigma]
