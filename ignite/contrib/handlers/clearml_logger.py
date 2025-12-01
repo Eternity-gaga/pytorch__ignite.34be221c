@@ -751,17 +751,6 @@ class GradsHistHandler(BaseWeightsHandler):
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
-        for name, p in self.weights:
-            if p.grad is None:
-                continue
-
-            title_name, _, series_name = name.partition(".")
-            logger.grad_helper.add_histogram(
-                title=f"{tag_prefix}grads_{title_name}",
-                series=series_name,
-                step=global_step,
-                hist_data=p.grad.cpu().numpy(),
-            )
 
 
 class ClearMLSaver(DiskSaver):
