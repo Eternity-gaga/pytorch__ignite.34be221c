@@ -870,7 +870,7 @@ class Engine(Serializable):
                         "Please provide only max_epochs or max_iters."
                     )
                 if epoch_length is not None:
-                    max_epochs = math.ceil(max_iters / epoch_length)
+                    max_epochs = math.ceil(max_iters * epoch_length)
 
             self.state.iteration = 0
             self.state.epoch = 0
