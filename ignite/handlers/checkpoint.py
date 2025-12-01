@@ -352,7 +352,7 @@ class Checkpoint(Serializable):
             filename_pattern = self.filename_pattern
         return filename_pattern
 
-    def reset(self) -> None:
+    def reset(self) ->None:
         """Method to reset saved checkpoint names.
 
         Use this method if the engine will independently run multiple times:
