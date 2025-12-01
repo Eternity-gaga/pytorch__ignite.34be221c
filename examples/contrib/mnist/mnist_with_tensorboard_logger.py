@@ -79,9 +79,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
     model = Net()
     device = "cpu"
 
-    if torch.cuda.is_available():
-        device = "cuda"
-
     model.to(device)  # Move model before creating optimizer
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
     criterion = nn.CrossEntropyLoss()
