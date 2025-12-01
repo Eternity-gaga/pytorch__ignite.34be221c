@@ -68,8 +68,6 @@ class ReproducibleBatchSampler(BatchSampler):
     def setup_batch_indices(self) -> None:
         """Setup batch indices."""
         self.batch_indices = []
-        for batch in self.batch_sampler:
-            self.batch_indices.append(batch)
 
         if self.start_iteration is not None:
             self.batch_indices = self.batch_indices[self.start_iteration :]
