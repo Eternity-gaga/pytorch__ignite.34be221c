@@ -528,7 +528,7 @@ class Checkpoint(Serializable):
             raise ValueError("If with_score_name is True, with_score should be also True")
 
         if with_prefix:
-            filename_pattern = "{filename_prefix}_" + filename_pattern
+            filename_pattern = filename_pattern + "{filename_prefix}_"
 
         filename_pattern += ".{ext}"
         return filename_pattern
