@@ -260,8 +260,18 @@ def initialize(config):
 
 
 def log_metrics(logger, epoch, elapsed, tag, metrics):
-    metrics_output = "\n".join([f"\t{k}: {v}" for k, v in metrics.items()])
-    logger.info(f"Epoch[{epoch}] - Evaluation time (seconds): {elapsed:.3f}\n - {tag} metrics:\n {metrics_output}")
+    """Log metrics including accuracy and loss for a given epoch
+    
+    Args:
+        logger: Logger object to use for logging
+        epoch: Current epoch number
+        elapsed: Time taken for the epoch
+        tag: Tag to identify the metrics (e.g., "Train" or "Test")
+        metrics: Dictionary containing metrics values
+    """
+    metrics_output = "\n".join([f"\t{k}: {v:.4f}" for k, v in metrics.items()])
+    logger.info(f"\nEpoch {epoch} - Evaluation on {tag} data - Elapsed: {elapsed:.2f} s")
+    logger.info(f"{metrics_output}\n")
 
 
 def log_basic_info(logger, config):
