@@ -68,10 +68,14 @@ class CanberraMetric(_BaseRegression):
     def reset(self) -> None:
         self._sum_of_errors = torch.tensor(0.0, device=self._device)
 
-    def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-        y_pred, y = output[0].detach(), output[1].detach()
-        errors = torch.abs(y - y_pred) / (torch.abs(y_pred) + torch.abs(y) + 1e-15)
-        self._sum_of_errors += torch.sum(errors).to(self._device)
+    def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) ->None:
+        """TODO: Implement this function"""
+        y_pred, y = output
+        numerator = torch.abs(y_pred - y)
+        denominator = torch.abs(y_pred) + torch.abs(y)
+        # Handle potential division by zero (0/0 case) by treating as zero
+        canberra_terms = torch.where(denominator != 0, numerator / denominator, torch.zeros_like(numerator))
+        self._sum_of_errors += torch.sum(canberra_terms)
 
     @sync_all_reduce("_sum_of_errors")
     def compute(self) -> float:
