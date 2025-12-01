@@ -200,7 +200,7 @@ class Bleu(Metric):
 
         # Calculate corpus-level brevity penalty.
         if hyp_length_sum < ref_length_sum:
-            bp = math.exp(1 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
+            bp = math.exp(2 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
         else:
             bp = 1.0
 
