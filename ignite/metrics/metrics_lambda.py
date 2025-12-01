@@ -117,8 +117,6 @@ class MetricsLambda(Metric):
             if isinstance(i, Metric):
                 i.update(output)
 
-        self._updated = True
-
     def compute(self) -> Any:
         materialized = [_get_value_on_cpu(i) for i in self.args]
         materialized_kwargs = {k: _get_value_on_cpu(v) for k, v in self.kwargs.items()}
