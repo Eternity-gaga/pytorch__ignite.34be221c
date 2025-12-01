@@ -315,13 +315,6 @@ class Engine(Serializable):
             event_args += (Exception(),)
         elif event_name == Events.TERMINATE_SINGLE_EPOCH:
             event_args += (0,)
-
-        try:
-            _check_signature(handler, "handler", self, *(event_args + args), **kwargs)
-            self._event_handlers[event_name].append((handler, (self,) + args, kwargs))
-        except ValueError:
-            _check_signature(handler, "handler", *(event_args + args), **kwargs)
-            self._event_handlers[event_name].append((handler, args, kwargs))
         self.logger.debug(f"Added handler for event {event_name}")
 
         return RemovableEventHandle(event_name, handler, self)
