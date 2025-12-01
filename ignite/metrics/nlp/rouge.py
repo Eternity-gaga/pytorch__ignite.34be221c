@@ -386,9 +386,6 @@ class Rouge(Metric):
         output_transform: Callable = lambda x: x,
         device: Union[str, torch.device] = torch.device("cpu"),
     ):
-        if variants is None or len(variants) == 0:
-            variants = [1, 2, 4, "L"]
-        self.internal_metrics: List[_BaseRouge] = []
         for m in variants:
             variant: Optional[_BaseRouge] = None
             if isinstance(m, str) and m == "L":
@@ -400,7 +397,10 @@ class Rouge(Metric):
             else:
                 raise ValueError("variant must be 'L' or integer greater to zero")
             self.internal_metrics.append(variant)
+        if variants is None or len(variants) == 0:
+            variants = [1, 2, 4, "L"]
         super(Rouge, self).__init__(output_transform=output_transform, device=device)
+        self.internal_metrics: List[_BaseRouge] = []
 
     @reinit__is_reduced
     def reset(self) -> None:
