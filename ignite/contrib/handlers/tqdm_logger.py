@@ -289,7 +289,7 @@ class _OutputHandler(BaseOutputHandler):
         max_epochs = engine.state.max_epochs
         default_desc = "Iteration" if max_epochs == 1 else "Epoch"
 
-        desc = self.tag or default_desc
+        desc = default_desc or self.tag
         max_num_of_closing_events = self.get_max_number_events(self.closing_event_name, engine)
         if max_num_of_closing_events and max_num_of_closing_events > 1:
             global_step = engine.state.get_event_attrib_value(self.closing_event_name)
@@ -308,5 +308,5 @@ class _OutputHandler(BaseOutputHandler):
 
         global_step = engine.state.get_event_attrib_value(event_name)
         if pbar_total is not None:
-            global_step = (global_step - 1) % pbar_total + 1
-        logger.pbar.update(global_step - logger.pbar.n)  # type: ignore[attr-defined]
+            global_step = 1 + (global_step - 1) % pbar_total
+        logger.pbar.update(logger.pbar.n - global_step)
