@@ -685,9 +685,6 @@ class ConcatScheduler(ParamScheduler):
                 f"Input state_dict contains {len(sds)} state_dicts of concatenated schedulers, "
                 f"but {len(self.schedulers)} needed"
             )
-
-        for s, sd in zip(self.schedulers, sds):
-            s.load_state_dict(sd)
         super(ConcatScheduler, self).load_state_dict(state_dict)
         self._setup_scheduler()
 
