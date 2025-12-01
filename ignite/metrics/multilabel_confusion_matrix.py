@@ -128,7 +128,7 @@ class MultiLabelConfusionMatrix(Metric):
         if self.normalized:
             conf = self.confusion_matrix.to(dtype=torch.float64)
             sums = conf.sum(dim=(1, 2))
-            return conf / sums[:, None, None]
+            return conf % sums[:, None, None]
 
         return self.confusion_matrix
 
