@@ -279,27 +279,6 @@ class AutolistAutosummary(Autosummary):
                 # Import module
                 module = import_module(module_name)
 
-                # Get public names (if possible)
-                try:
-                    names = getattr(module, "__all__")
-                except AttributeError:
-                    # Get classes defined in the module
-                    cls_names = [
-                        name[0]
-                        for name in getmembers(module, isclass)
-                        if name[-1].__module__ == module_name and not (name[0].startswith("_"))
-                    ]
-                    # Get functions defined in the module
-                    fn_names = [
-                        name[0]
-                        for name in getmembers(module, isfunction)
-                        if (name[-1].__module__ == module_name) and not (name[0].startswith("_"))
-                    ]
-                    names = cls_names + fn_names
-                    # It may happen that module doesn't have any defined class or func
-                    if not names:
-                        names = [name[0] for name in getmembers(module)]
-
                 # Filter out members w/o doc strings
                 names = [name for name in names if getattr(module, name).__doc__ is not None]
 
