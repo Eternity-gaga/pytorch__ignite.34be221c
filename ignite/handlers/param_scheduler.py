@@ -1363,19 +1363,19 @@ class ParamGroupScheduler:
         return state_dict
 
     def load_state_dict(self, state_dict: Mapping) -> None:
+        sds = state_dict["schedulers"]
+        if not isinstance(state_dict, Mapping):
+            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
         """Copies parameters from :attr:`state_dict` into this ParamScheduler.
 
         Args:
             state_dict: a dict containing parameters.
         """
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
         if "schedulers" not in state_dict:
             raise ValueError(
                 f"Required state attribute '{'schedulers'}' is absent in provided state_dict '{state_dict.keys()}'"
             )
-        sds = state_dict["schedulers"]
         if len(sds) != len(self.schedulers):
             raise ValueError(
                 f"Input state_dict contains {len(sds)} state_dicts of param group schedulers, "
