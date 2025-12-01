@@ -222,6 +222,18 @@ class ComputationModel(metaclass=ABCMeta):
         return self._collective_op(tensor, self._do_all_gather, group=group)
 
     def new_group(self, ranks: List[int], **kwargs: Any) -> Any:
+        """Create a new distributed communication group from a subset of ranks.
+    
+        Args:
+            ranks: List of ranks to include in the new group
+            **kwargs: Additional arguments for group creation
+        
+        Returns:
+            A handle representing the new group
+        
+        Raises:
+            ValueError: If ranks is not a list of integers
+        """
         if isinstance(ranks, list) and all(isinstance(item, int) for item in ranks):
             return self._do_new_group(ranks, **kwargs)
         else:
