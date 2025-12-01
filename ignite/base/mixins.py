@@ -4,22 +4,32 @@ from typing import Tuple
 
 
 class Serializable:
-
     _state_dict_all_req_keys: Tuple = ()
     _state_dict_one_of_opt_keys: Tuple = ()
 
     def state_dict(self) -> OrderedDict:
-        raise NotImplementedError
+        """Returns an OrderedDict containing the object's state"""
+        state_dict = OrderedDict()
+        for key in self._state_dict_all_req_keys + self._state_dict_one_of_opt_keys:
+            if hasattr(self, key):
+                state_dict[key] = getattr(self, key)
+        return state_dict
 
     def load_state_dict(self, state_dict: Mapping) -> None:
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
-
-        for k in self._state_dict_all_req_keys:
-            if k not in state_dict:
+        """Loads the object's state from a dictionary after validation"""
+        # Check all required keys are present
+        missing_req_keys = [key for key in self._state_dict_all_req_keys if key not in state_dict]
+        if missing_req_keys:
+            raise ValueError(f"Missing required keys in state_dict: {missing_req_keys}")
+        
+        # Check at least one optional key is present (if any optional keys defined)
+        if self._state_dict_one_of_opt_keys:
+            has_opt_key = any(key in state_dict for key in self._state_dict_one_of_opt_keys)
+            if not has_opt_key:
                 raise ValueError(
-                    f"Required state attribute '{k}' is absent in provided state_dict '{state_dict.keys()}'"
+                    f"State dict must contain at least one of: {self._state_dict_one_of_opt_keys}"
                 )
-        opts = [k in state_dict for k in self._state_dict_one_of_opt_keys]
-        if len(opts) > 0 and ((not any(opts)) or (all(opts))):
-            raise ValueError(f"state_dict should contain only one of '{self._state_dict_one_of_opt_keys}' keys")
+        
+        # Set attributes from state_dict
+        for key, value in state_dict.items():
+            setattr(self, key, value)
