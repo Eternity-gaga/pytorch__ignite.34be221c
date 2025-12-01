@@ -142,11 +142,6 @@ class SSIM(Metric):
                 f"Expected y_pred and y to have the same data type. Got y_pred: {y_pred.dtype} and y: {y.dtype}."
             )
 
-        if y_pred.shape != y.shape:
-            raise ValueError(
-                f"Expected y_pred and y to have the same shape. Got y_pred: {y_pred.shape} and y: {y.shape}."
-            )
-
         if len(y_pred.shape) != 4 or len(y.shape) != 4:
             raise ValueError(
                 f"Expected y_pred and y to have BxCxHxW shape. Got y_pred: {y_pred.shape} and y: {y.shape}."
