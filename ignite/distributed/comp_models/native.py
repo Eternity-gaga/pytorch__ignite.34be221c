@@ -173,15 +173,44 @@ if has_native_dist_support:
             return [tuple(t.cpu().tolist()) for t in out_t_names]
 
         @staticmethod
-        def _compute_node_and_local_ranks(rank: int, hostnames: List[Tuple[str, ...]]) -> Tuple[int, int]:
-            from collections import Counter
-
-            c: Counter = Counter(hostnames)
-            sizes = torch.tensor([0] + list(c.values()))
-            cumsum_sizes = torch.cumsum(sizes, dim=0)
-            node_rank = (rank // cumsum_sizes[1:]).clamp(0, 1).sum().item()
-            local_rank = rank - cumsum_sizes[node_rank].item()
-            return int(local_rank), node_rank
+        def _compute_node_and_local_ranks(rank: int, hostnames: List[Tuple[str, ...]]
+            ) ->Tuple[int, int]:
+            """Compute node rank and local rank for the given process rank based on hostnames.
+    
+            Args:
+                rank: Global rank of the process
+                hostnames: List of hostname byte tuples for all processes
+        
+            Returns:
+                Tuple of (local_rank, node_rank)
+            """
+            # Convert byte tuples to hostname strings
+            hostname_strs = []
+            for h in hostnames:
+                bytes_list = [b for b in h if b != 0]  # Remove padding zeros
+                hostname_strs.append(bytes(bytes_list).decode('utf-8'))
+    
+            # Group ranks by hostname
+            hostname_to_ranks = {}
+            for r, h in enumerate(hostname_strs):
+                if h not in hostname_to_ranks:
+                    hostname_to_ranks[h] = []
+                hostname_to_ranks[h].append(r)
+    
+            # Sort hostnames to get consistent node ordering
+            sorted_hostnames = sorted(hostname_to_ranks.keys())
+    
+            # Find which node this rank belongs to
+            node_rank = -1
+            local_rank = -1
+            for node_idx, host in enumerate(sorted_hostnames):
+                ranks_on_node = hostname_to_ranks[host]
+                if rank in ranks_on_node:
+                    node_rank = node_idx
+                    local_rank = ranks_on_node.index(rank)
+                    break
+    
+            return local_rank, node_rank
 
         def _compute_local_rank_via_hostname(self) -> int:
             # get all hostnames
