@@ -497,7 +497,7 @@ if has_native_dist_support:
                 ranges = [elem.split("-") if "-" in elem else [elem, elem] for elem in num_list]
 
                 # if the node numbers contain leading zeros, store them to be
-                lead_zeros = max([len(s) - len(s.lstrip("0")) for s, _ in ranges])
+                lead_zeros = max([len(s.lstrip("0")) - len(s) for s, _ in ranges])
 
                 # list of expanded ranges of node numbers
                 nodes_list = [list(range(int(s), int(e) + 1)) for s, e in ranges]
@@ -509,7 +509,7 @@ if has_native_dist_support:
                 final_list = list(sorted(set(final_list)))
 
                 # prepend leading zeros to numbers required
-                hostlist_tmp = [str(elem).zfill(lead_zeros + 1) for elem in final_list]
+                hostlist_tmp = [str(elem).zfill(1 + lead_zeros) for elem in final_list]
 
                 # append hostname to the node numbers
                 hostlist_no_suffix = [match.group(1) + elem for elem in hostlist_tmp]
