@@ -624,12 +624,6 @@ class Checkpoint(Serializable):
                 _load_object(obj, checkpoint_obj)
                 return
 
-        # multiple objects to load
-        for k, obj in to_load.items():
-            if k not in checkpoint_obj:
-                raise ValueError(f"Object labeled by '{k}' from `to_load` is not found in the checkpoint")
-            _load_object(obj, checkpoint_obj[k])
-
     def reload_objects(self, to_load: Mapping, load_kwargs: Optional[Dict] = None, **filename_components: Any) -> None:
         """Helper method to apply ``load_state_dict`` on the objects from ``to_load``. Filename components such as
         name, score and global state can be configured.
