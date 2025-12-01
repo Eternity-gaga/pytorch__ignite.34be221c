@@ -105,8 +105,13 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_interval, lo
     # Let's log the EMA metrics every `log_interval` iterations
     @trainer.on(Events.ITERATION_COMPLETED(every=log_interval))
     def log_training_loss(engine):
-        writer.add_scalar("training/batch_loss", engine.state.metrics["batch_loss"], engine.state.iteration)
-        writer.add_scalar("training/global_rate", engine.state.metrics["global_rate"], engine.state.iteration)
+        """TODO: Implement this function"""
+        batch_loss = engine.state.output[0]
+        global_rate = engine.state.output[1]
+        iteration = engine.state.iteration
+        print(f"Iteration[{iteration}] - Loss: {batch_loss:.2f} - Rate: {global_rate:.2f} samples/sec")
+        writer.add_scalar("training/batch_loss", batch_loss, iteration)
+        writer.add_scalar("training/rate", global_rate, iteration)
 
     @trainer.on(Events.EPOCH_COMPLETED)
     def log_training_results(engine):
