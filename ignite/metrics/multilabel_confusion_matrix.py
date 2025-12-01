@@ -156,8 +156,6 @@ class MultiLabelConfusionMatrix(Metric):
 
         if y.shape != y_pred.shape:
             raise ValueError("y and y_pred shapes must match.")
-
-        valid_types = (torch.uint8, torch.int8, torch.int16, torch.int32, torch.int64)
         if y_pred.dtype not in valid_types:
             raise ValueError(f"y_pred must be of any type: {valid_types}")
 
