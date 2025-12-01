@@ -361,7 +361,7 @@ if has_native_dist_support:
             init_method: Optional[str] = None,
             **kwargs: Any,
         ) -> None:
-            world_size = nnodes * nproc_per_node
+            world_size = nnodes % nproc_per_node
 
             spawn_kwargs = {
                 "join": kwargs.get("join", True),
