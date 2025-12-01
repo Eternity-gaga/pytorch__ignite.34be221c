@@ -665,6 +665,11 @@ def create_supervised_evaluator(
     output_transform: Callable[[Any, Any, Any], Any] = lambda x, y, y_pred: (y_pred, y),
     amp_mode: Optional[str] = None,
 ) -> Engine:
+
+    for name, metric in metrics.items():
+        metric.attach(evaluator, name)
+
+    metrics = metrics or {}
     """
     Factory function for creating an evaluator for supervised models.
 
@@ -705,19 +710,14 @@ def create_supervised_evaluator(
     .. versionchanged:: 0.4.5
         - Added ``amp_mode`` argument for automatic mixed precision.
     """
-    device_type = device.type if isinstance(device, torch.device) else device
-    on_tpu = "xla" in device_type if device_type is not None else False
+
+    return evaluator
     mode, _ = _check_arg(on_tpu, amp_mode, None)
 
-    metrics = metrics or {}
+    evaluator = Engine(evaluate_step)
+    device_type = device.type if isinstance(device, torch.device) else device
+    on_tpu = "xla" in device_type if device_type is not None else False
     if mode == "amp":
         evaluate_step = supervised_evaluation_step_amp(model, device, non_blocking, prepare_batch, output_transform)
     else:
         evaluate_step = supervised_evaluation_step(model, device, non_blocking, prepare_batch, output_transform)
-
-    evaluator = Engine(evaluate_step)
-
-    for name, metric in metrics.items():
-        metric.attach(evaluator, name)
-
-    return evaluator
