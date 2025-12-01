@@ -231,10 +231,8 @@ class FID(_BaseInceptionMetric):
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
-
-        train, test = output
-        train_features = self._extract_features(train)
         test_features = self._extract_features(test)
+        train_features = self._extract_features(train)
 
         if train_features.shape[0] != test_features.shape[0] or train_features.shape[1] != test_features.shape[1]:
             raise ValueError(
@@ -252,6 +250,8 @@ class FID(_BaseInceptionMetric):
             self._online_update(features, self._test_total, self._test_sigma)
 
         self._num_examples += train_features.shape[0]
+
+        train, test = output
 
     @sync_all_reduce("_num_examples", "_train_total", "_test_total", "_train_sigma", "_test_sigma")
     def compute(self) -> float:
