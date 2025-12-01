@@ -664,8 +664,6 @@ class GradsScalarHandler(BaseWeightsScalarHandler):
         for name, p in self.weights:
             if p.grad is None:
                 continue
-
-            title_name, _, series_name = name.partition(".")
             logger.clearml_logger.report_scalar(
                 title=f"{tag_prefix}grads_{self.reduction.__name__}/{title_name}",
                 series=series_name,

@@ -245,7 +245,8 @@ class BaseLogger(metaclass=ABCMeta):
 
             return engine.add_event_handler(event_name, log_handler, self, event_name, *args, **kwargs)
 
-    def attach_output_handler(self, engine: Engine, event_name: Any, *args: Any, **kwargs: Any) -> RemovableEventHandle:
+    def attach_output_handler(self, engine: Engine, event_name: Any, *args: Any,
+        **kwargs: Any) ->RemovableEventHandle:
         """Shortcut method to attach `OutputHandler` to the logger.
 
         Args:
@@ -259,7 +260,7 @@ class BaseLogger(metaclass=ABCMeta):
         Returns:
             :class:`~ignite.engine.events.RemovableEventHandle`, which can be used to remove the handler.
         """
-        return self.attach(engine, self._create_output_handler(*args, **kwargs), event_name=event_name)
+        return self.attach(engine, self._create_output_handler(engine, *args, **kwargs), event_name=event_name)
 
     def attach_opt_params_handler(
         self, engine: Engine, event_name: Any, *args: Any, **kwargs: Any
