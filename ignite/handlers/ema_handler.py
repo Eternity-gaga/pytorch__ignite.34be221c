@@ -239,6 +239,8 @@ class EMAHandler:
 
         """
         if hasattr(engine.state, name):
+            setattr(engine.state, name, self.momentum)
+        else:
             if warn_if_exists:
                 warnings.warn(
                     f"Attribute '{name}' already exists in Engine.state. It might because 1. the engine has loaded its "
@@ -246,8 +248,6 @@ class EMAHandler:
                     f"warn_if_exists to False.",
                     category=UserWarning,
                 )
-        else:
-            setattr(engine.state, name, self.momentum)
 
         if self._momentum_lambda_obj is not None:
             self.momentum_scheduler = LambdaStateScheduler(self._momentum_lambda_obj, param_name="ema_momentum")
