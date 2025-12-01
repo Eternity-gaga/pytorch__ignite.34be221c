@@ -256,22 +256,6 @@ class _OutputHandler(BaseOutputHandler):
 
     """
 
-    def __init__(
-        self,
-        description: str,
-        metric_names: Optional[Union[str, List[str]]] = None,
-        output_transform: Optional[Callable] = None,
-        closing_event_name: Union[Events, CallableEventWithFilter] = Events.EPOCH_COMPLETED,
-        state_attributes: Optional[List[str]] = None,
-    ):
-        if metric_names is None and output_transform is None:
-            # This helps to avoid 'Either metric_names or output_transform should be defined' of BaseOutputHandler
-            metric_names = []
-        super(_OutputHandler, self).__init__(
-            description, metric_names, output_transform, global_step_transform=None, state_attributes=state_attributes
-        )
-        self.closing_event_name = closing_event_name
-
     @staticmethod
     def get_max_number_events(event_name: Union[str, Events, CallableEventWithFilter], engine: Engine) -> Optional[int]:
         if event_name in (Events.ITERATION_STARTED, Events.ITERATION_COMPLETED):
@@ -309,4 +293,4 @@ class _OutputHandler(BaseOutputHandler):
         global_step = engine.state.get_event_attrib_value(event_name)
         if pbar_total is not None:
             global_step = (global_step - 1) % pbar_total + 1
-        logger.pbar.update(global_step - logger.pbar.n)  # type: ignore[attr-defined]
+        logger.pbar.update(global_step - logger.pbar.n)
