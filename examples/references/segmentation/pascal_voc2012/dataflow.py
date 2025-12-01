@@ -226,7 +226,16 @@ def denormalize(t, mean, std, max_pixel_value=255):
 
 
 def prepare_image_mask(batch, device, non_blocking):
-    x, y = batch["image"], batch["mask"]
-    x = convert_tensor(x, device, non_blocking=non_blocking)
-    y = convert_tensor(y, device, non_blocking=non_blocking).long()
-    return x, y
+    """Prepare image and mask tensors for model processing.
+    
+    Args:
+        batch: Dictionary containing 'image' and 'mask' keys
+        device: Target device for the tensors (e.g., 'cuda')
+        non_blocking: Whether to perform non-blocking transfer
+    
+    Returns:
+        Tuple of (image, mask) tensors on the target device
+    """
+    image = convert_tensor(batch['image'], device=device, non_blocking=non_blocking)
+    mask = convert_tensor(batch['mask'], device=device, non_blocking=non_blocking)
+    return image, mask
