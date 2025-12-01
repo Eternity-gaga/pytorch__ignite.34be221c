@@ -272,56 +272,37 @@ class AutolistAutosummary(Autosummary):
     option_spec = _option_spec
 
     def run(self):
-        for auto in ("autolist", "autolist-classes", "autolist-functions"):
-            if auto in self.options:
-                # Get current module name
-                module_name = self.env.ref_context.get("py:module")
-                # Import module
-                module = import_module(module_name)
+        """Generate autosummary entries for classes/functions in current module."""
+        # Get current module from document context
+        current_module = self.env.ref_context.get('py:module')
+        if not current_module:
+            return []
 
-                # Get public names (if possible)
-                try:
-                    names = getattr(module, "__all__")
-                except AttributeError:
-                    # Get classes defined in the module
-                    cls_names = [
-                        name[0]
-                        for name in getmembers(module, isclass)
-                        if name[-1].__module__ == module_name and not (name[0].startswith("_"))
-                    ]
-                    # Get functions defined in the module
-                    fn_names = [
-                        name[0]
-                        for name in getmembers(module, isfunction)
-                        if (name[-1].__module__ == module_name) and not (name[0].startswith("_"))
-                    ]
-                    names = cls_names + fn_names
-                    # It may happen that module doesn't have any defined class or func
-                    if not names:
-                        names = [name[0] for name in getmembers(module)]
+        # Import the module
+        try:
+            mod = import_module(current_module)
+        except ImportError:
+            return []
 
-                # Filter out members w/o doc strings
-                names = [name for name in names if getattr(module, name).__doc__ is not None]
+        # Get all public names (__all__) or all members
+        names = getattr(mod, '__all__', None)
+        if names is None:
+            # No __all__, get all classes/functions
+            members = getmembers(mod)
+            if self.options.get('autolist-classes'):
+                names = [name for name, obj in members if isclass(obj)]
+            elif self.options.get('autolist-functions'):
+                names = [name for name, obj in members if isfunction(obj)]
+            elif self.options.get('autolist'):
+                names = [name for name, obj in members if isclass(obj) or isfunction(obj)]
+            else:
+                names = []
 
-                if auto == "autolist":
-                    # Get list of all classes and functions inside module
-                    names = [
-                        name for name in names if (isclass(getattr(module, name)) or isfunction(getattr(module, name)))
-                    ]
-                else:
-                    if auto == "autolist-classes":
-                        # Get only classes
-                        check = isclass
-                    elif auto == "autolist-functions":
-                        # Get only functions
-                        check = isfunction
-                    else:
-                        raise NotImplementedError
+        # Add the names to the content if we found any
+        if names:
+            self.content = StringList(sorted(names), source='')
 
-                    names = [name for name in names if check(getattr(module, name))]
-
-                # Update content
-                self.content = StringList(names)
+        # Let the parent class handle the rest
         return super().run()
 
 
