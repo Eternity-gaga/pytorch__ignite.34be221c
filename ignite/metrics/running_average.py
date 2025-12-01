@@ -148,7 +148,8 @@ class RunningAverage(Metric):
         # apply running average
         engine.add_event_handler(Events.ITERATION_COMPLETED, self.completed, name)
 
-    def _get_metric_value(self) -> Union[torch.Tensor, float]:
+    def _get_metric_value(self) ->Union[torch.Tensor, float]:
+        """Get the current value from the source metric."""
         return self.src.compute()
 
     @sync_all_reduce("src")
