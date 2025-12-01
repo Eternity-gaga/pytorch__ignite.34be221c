@@ -258,10 +258,6 @@ if has_native_dist_support:
 
             ddp_vars = _setup_ddp_vars_from_slurm_env(cast(Dict, os.environ))
 
-            # define DDP env vars required by PTH:
-            for key, value in ddp_vars.items():
-                os.environ[key] = str(value)
-
         def get_local_rank(self) -> int:
             return cast(int, self._local_rank)
 

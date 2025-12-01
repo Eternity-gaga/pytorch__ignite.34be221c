@@ -252,9 +252,9 @@ class ComputationModel(metaclass=ABCMeta):
         if isinstance(tensor, (Number, float)):  # have to use Number and float to satisfy mypy
             tensor_to_number = True
             if rank != src:
-                tensor = torch.empty(1, device=device, dtype=torch.float)
-            else:
                 tensor = torch.tensor([tensor], device=device, dtype=torch.float)
+            else:
+                tensor = torch.empty(1, device=device, dtype=torch.float)
         elif isinstance(tensor, str):
             tensor_to_str = True
             max_length = self._get_max_length(tensor, device)
