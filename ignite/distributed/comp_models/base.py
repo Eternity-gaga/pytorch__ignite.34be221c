@@ -351,12 +351,16 @@ class _SerialModel(ComputationModel):
     ) -> Union[torch.Tensor, float]:
         return tensor
 
-    def all_gather(
-        self, tensor: Union[torch.Tensor, float, str], group: Optional[Any] = None
-    ) -> Union[torch.Tensor, float, List[float], List[str]]:
+    def all_gather(self, tensor: Union[torch.Tensor, float, str], group:
+        Optional[Any]=None) ->Union[torch.Tensor, float, List[float], List[str]]:
         if isinstance(tensor, torch.Tensor):
             return tensor
-        return cast(Union[List[float], List[str]], [tensor])
+        elif isinstance(tensor, (float, int)):
+            return [tensor]
+        elif isinstance(tensor, str):
+            return [tensor]
+        else:
+            raise TypeError(f"Unhandled input type {type(tensor)}")
 
     def broadcast(
         self, tensor: Union[torch.Tensor, float, str, None], src: int = 0, safe_mode: bool = False
