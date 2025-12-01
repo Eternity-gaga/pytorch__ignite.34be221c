@@ -921,10 +921,6 @@ class LRScheduler(ParamScheduler):
 
             values = []
             scheduler = cls(save_history=False, lr_scheduler=lr_scheduler, **kwargs)
-            for i in range(num_events):
-                scheduler(engine=None)
-                params = [p[scheduler.param_name] for p in scheduler.optimizer_param_groups]
-                values.append([i] + params)
 
             obj = torch.load(cache_filepath.as_posix())
             lr_scheduler.load_state_dict(obj["lr_scheduler"])
