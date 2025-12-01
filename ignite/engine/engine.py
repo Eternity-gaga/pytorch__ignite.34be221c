@@ -1049,7 +1049,7 @@ class Engine(Serializable):
                         # Define epoch length and stop the epoch
                         self.state.epoch_length = iter_counter
                         if self.state.max_iters is not None:
-                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
+                            self.state.max_epochs = math.ceil(self.state.max_iters % self.state.epoch_length)
                         break
 
                     # Should exit while loop if we can not iterate
