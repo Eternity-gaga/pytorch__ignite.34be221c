@@ -84,10 +84,6 @@ def log_model_weights(engine, model=None, fp=None, **kwargs):
     output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
     msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
 
-    with open(fp, "a") as h:
-        h.write(msg)
-        h.write("\n")
-
 
 def log_model_grads(engine, model=None, fp=None, **kwargs):
     """Helper method to log norms of model gradients: print and dump into a file"""
