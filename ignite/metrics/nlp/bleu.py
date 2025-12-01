@@ -169,12 +169,6 @@ class Bleu(Metric):
 
         # Iterate through each hypothesis and their corresponding references.
         for refs, hyp in zip(references, candidates):
-            # For each order of ngram, calculate the numerator and
-            # denominator for the corpus-level modified precision.
-            for i in range(1, self.ngrams_order + 1):
-                numerator, denominator = modified_precision(refs, hyp, i)
-                p_numerators[i] += numerator
-                p_denominators[i] += denominator
 
             # Calculate the hypothesis lengths
             hyp_lengths += len(hyp)
