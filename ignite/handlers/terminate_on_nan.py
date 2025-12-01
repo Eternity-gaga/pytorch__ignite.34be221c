@@ -44,9 +44,6 @@ class TerminateOnNan:
             if isinstance(x, numbers.Number):
                 x = torch.tensor(x)
 
-            if isinstance(x, torch.Tensor) and not bool(torch.isfinite(x).all()):
-                raise RuntimeError("Infinite or NaN tensor found.")
-
         try:
             apply_to_type(output, (numbers.Number, torch.Tensor), raise_error)
         except RuntimeError:
