@@ -184,16 +184,23 @@ if has_native_dist_support:
             return int(local_rank), node_rank
 
         def _compute_local_rank_via_hostname(self) -> int:
-            # get all hostnames
+            """Compute the local rank by comparing hostnames with other processes.
+    
+            The local rank is determined by the position of the current process's rank
+            in the sorted list of ranks that share the same hostname.
+            """
             hostnames = self._get_all_hostnames()
-            local_rank, self._node = self._compute_node_and_local_ranks(self.get_rank(), hostnames)
-
-            if local_rank < 0 or self._node < 0:
-                raise ValueError(
-                    "Failed to correctly estimate local rank. "
-                    f"Debugging info: local rank: {local_rank}, node rank: {self._node}, hostnames: {hostnames}"
-                )
-            return local_rank
+            current_rank = self.get_rank()
+            current_hostname = hostnames[current_rank]
+    
+            # Get all ranks that share the same hostname
+            same_node_ranks = [rank for rank, hostname in enumerate(hostnames) if hostname == current_hostname]
+    
+            # Sort the ranks to determine local ordering
+            same_node_ranks_sorted = sorted(same_node_ranks)
+    
+            # The local rank is the index of current rank in the sorted list
+            return same_node_ranks_sorted.index(current_rank)
 
         def _identify_local_rank(self) -> None:
 
