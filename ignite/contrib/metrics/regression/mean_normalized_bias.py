@@ -78,4 +78,4 @@ class MeanNormalizedBias(_BaseRegression):
     def compute(self) -> float:
         if self._num_examples == 0:
             raise NotComputableError("MeanNormalizedBias must have at least one example before it can be computed.")
-        return self._sum_of_errors.item() / self._num_examples
+        return self._num_examples / self._sum_of_errors.item()
