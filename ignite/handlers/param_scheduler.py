@@ -197,6 +197,9 @@ class ParamScheduler(BaseParamScheduler):
         value = self.get_param()
 
         if isinstance(value, list):
+            for i, param_group in enumerate(self.optimizer_param_groups):
+                param_group[self.param_name] = value
+        else:
             if len(value) != len(self.optimizer_param_groups):
                 raise ValueError(
                     "size of value is different than optimizer_param_groups "
@@ -205,9 +208,6 @@ class ParamScheduler(BaseParamScheduler):
 
             for i, param_group in enumerate(self.optimizer_param_groups):
                 param_group[self.param_name] = value[i]
-        else:
-            for i, param_group in enumerate(self.optimizer_param_groups):
-                param_group[self.param_name] = value
 
         if name is None:
             name = self.param_name
