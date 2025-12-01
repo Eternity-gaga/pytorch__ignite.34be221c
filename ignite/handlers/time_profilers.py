@@ -488,6 +488,16 @@ class HandlersTimeProfiler:
 
     EVENT_FILTER_THESHOLD_TIME = 0.0001
 
+    @staticmethod
+    def _is_internal_handler(handler: Callable) -> bool:
+        # checks whether the handler is internal
+        return any(n in repr(handler) for n in ["HandlersTimeProfiler.", "Timer."])
+
+    def _timeit_processing(self) -> None:
+        # handler used for profiling processing times
+        t = self._processing_timer.value()
+        self.processing_times.append(t)
+
     def __init__(self) -> None:
         self._dataflow_timer = Timer()
         self._processing_timer = Timer()
@@ -501,193 +511,6 @@ class HandlersTimeProfiler:
     def _get_callable_name(handler: Callable) -> str:
         # get name of the callable handler
         return getattr(handler, "__qualname__", handler.__class__.__name__)
-
-    def _create_wrapped_handler(self, handler: Callable, event: EventEnum) -> Callable:
-        @functools.wraps(handler)
-        def _timeit_handler(*args: Any, **kwargs: Any) -> None:
-            self._event_handlers_timer.reset()
-            handler(*args, **kwargs)
-            t = self._event_handlers_timer.value()
-            hname = self._get_callable_name(handler)
-            # filter profiled time if the handler was attached to event with event filter
-            if not hasattr(handler, "_parent") or t >= self.EVENT_FILTER_THESHOLD_TIME:
-                self.event_handlers_times[event][hname].append(t)
-
-        # required to revert back to original handler after profiling
-        setattr(_timeit_handler, "_profiler_original", handler)
-        return _timeit_handler
-
-    def _timeit_processing(self) -> None:
-        # handler used for profiling processing times
-        t = self._processing_timer.value()
-        self.processing_times.append(t)
-
-    def _timeit_dataflow(self) -> None:
-        # handler used for profiling dataflow times
-        t = self._dataflow_timer.value()
-        self.dataflow_times.append(t)
-
-    def _reset(self, event_handlers_names: Mapping[EventEnum, List[str]]) -> None:
-        # reset the variables used for profiling
-        self.dataflow_times = []
-        self.processing_times = []
-
-        self.event_handlers_times = {e: {h: [] for h in event_handlers_names[e]} for e in event_handlers_names}
-
-    @staticmethod
-    def _is_internal_handler(handler: Callable) -> bool:
-        # checks whether the handler is internal
-        return any(n in repr(handler) for n in ["HandlersTimeProfiler.", "Timer."])
-
-    def _detach_profiler_handlers(self, engine: Engine) -> None:
-        # reverts handlers to original handlers
-        for e in engine._event_handlers:
-            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
-                if hasattr(func, "_profiler_original"):
-                    engine._event_handlers[e][i] = (func._profiler_original, args, kwargs)
-
-    def _as_first_started(self, engine: Engine) -> None:
-        # wraps original handlers for profiling
-
-        self.event_handlers_names = {
-            e: [
-                self._get_callable_name(h)
-                for (h, _, _) in engine._event_handlers[e]
-                if not self._is_internal_handler(h)
-            ]
-            for e in engine._allowed_events
-        }
-
-        self._reset(self.event_handlers_names)
-
-        for e in engine._allowed_events:
-            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
-                if not self._is_internal_handler(func):
-                    engine._event_handlers[e][i] = (self._create_wrapped_handler(func, e), args, kwargs)
-
-        # processing timer
-        engine.add_event_handler(Events.ITERATION_STARTED, self._processing_timer.reset)
-        engine._event_handlers[Events.ITERATION_COMPLETED].insert(0, (self._timeit_processing, (), {}))
-
-        # dataflow timer
-        engine.add_event_handler(Events.GET_BATCH_STARTED, self._dataflow_timer.reset)
-        engine._event_handlers[Events.GET_BATCH_COMPLETED].insert(0, (self._timeit_dataflow, (), {}))
-
-        # revert back the wrapped handlers with original handlers at the end
-        engine.add_event_handler(Events.COMPLETED, self._detach_profiler_handlers)
-
-    def attach(self, engine: Engine) -> None:
-        """Attach HandlersTimeProfiler to the given engine.
-
-        Args:
-            engine: the instance of Engine to attach
-        """
-        if not isinstance(engine, Engine):
-            raise TypeError(f"Argument engine should be ignite.engine.Engine, but given {type(engine)}")
-
-        if not engine.has_event_handler(self._as_first_started):
-            engine._event_handlers[Events.STARTED].insert(0, (self._as_first_started, (engine,), {}))
-
-    def get_results(self) -> List[List[Union[str, float, Tuple[Union[str, float], Union[str, float]]]]]:
-        """
-        Method to fetch the aggregated profiler results after the engine is run
-
-        .. code-block:: python
-
-            results = profiler.get_results()
-
-        """
-        total_eh_time = sum(
-            [
-                sum(self.event_handlers_times[e][h])
-                for e in self.event_handlers_times
-                for h in self.event_handlers_times[e]
-            ]
-        )
-        total_eh_time = round(float(total_eh_time), 5)
-
-        def compute_basic_stats(
-            times: Union[Sequence, torch.Tensor]
-        ) -> List[Union[str, float, Tuple[Union[str, float], Union[str, float]]]]:
-            data = torch.as_tensor(times, dtype=torch.float32)
-            # compute on non-zero data:
-            data = data[data > 0]
-            total: Union[str, float] = round(torch.sum(data).item(), 5) if len(data) > 0 else "not triggered"
-            min_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
-            max_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
-            mean: Union[str, float] = "None"
-            std: Union[str, float] = "None"
-            if len(data) > 0:
-                min_index = (round(torch.min(data).item(), 5), torch.argmin(data).item())
-                max_index = (round(torch.max(data).item(), 5), torch.argmax(data).item())
-                mean = round(torch.mean(data).item(), 5)
-                if len(data) > 1:
-                    std = round(torch.std(data).item(), 5)
-            return [total, min_index, max_index, mean, std]
-
-        event_handler_stats = [
-            [
-                h,
-                getattr(e, "name", str(e)),
-                *compute_basic_stats(torch.tensor(self.event_handlers_times[e][h], dtype=torch.float32)),
-            ]
-            for e in self.event_handlers_times
-            for h in self.event_handlers_times[e]
-        ]
-        event_handler_stats.append(["Total", "", total_eh_time, "", "", "", ""])
-        event_handler_stats.append(["Processing", "None", *compute_basic_stats(self.processing_times)])
-        event_handler_stats.append(["Dataflow", "None", *compute_basic_stats(self.dataflow_times)])
-
-        return event_handler_stats
-
-    def write_results(self, output_path: str) -> None:
-        """
-        Method to store the unaggregated profiling results to a csv file
-
-        Args:
-            output_path: file output path containing a filename
-
-        .. code-block:: python
-
-            profiler.write_results('path_to_dir/awesome_filename.csv')
-
-        Examples:
-            .. code-block:: text
-
-                -----------------------------------------------------------------
-                # processing_stats dataflow_stats training.<locals>.log_elapsed_time (EPOCH_COMPLETED) ...
-                1     0.00003         0.252387                          0.125676
-                2     0.00029         0.252342                          0.125123
-
-        """
-        try:
-            import pandas as pd
-        except ImportError:
-            raise ModuleNotFoundError("Need pandas to write results as files")
-
-        processing_stats = torch.tensor(self.processing_times, dtype=torch.float32)
-        dataflow_stats = torch.tensor(self.dataflow_times, dtype=torch.float32)
-
-        cols = [processing_stats, dataflow_stats]
-        headers = ["processing_stats", "dataflow_stats"]
-        for e in self.event_handlers_times:
-            for h in self.event_handlers_times[e]:
-                headers.append(f"{h} ({getattr(e, 'name', str(e))})")
-                cols.append(torch.tensor(self.event_handlers_times[e][h], dtype=torch.float32))
-        # Determine maximum length
-        max_len = max([x.numel() for x in cols])
-
-        count_col = torch.arange(max_len, dtype=torch.float32) + 1
-        cols.insert(0, count_col)
-        headers.insert(0, "#")
-
-        # pad all tensors to have same length
-        cols = [torch.nn.functional.pad(x, pad=(0, max_len - x.numel()), mode="constant", value=0) for x in cols]
-
-        results_dump = torch.stack(cols, dim=1).numpy()
-
-        results_df = pd.DataFrame(data=results_dump, columns=headers)
-        results_df.to_csv(output_path, index=False)
 
     @staticmethod
     def print_results(results: List[List[Union[str, float]]]) -> None:
@@ -787,3 +610,180 @@ class HandlersTimeProfiler:
             del row[1]
             append(summary_format.format(*row))
         print("".join(result))
+
+    def _reset(self, event_handlers_names: Mapping[EventEnum, List[str]]) -> None:
+        # reset the variables used for profiling
+        self.dataflow_times = []
+        self.processing_times = []
+
+        self.event_handlers_times = {e: {h: [] for h in event_handlers_names[e]} for e in event_handlers_names}
+
+    def write_results(self, output_path: str) -> None:
+        """
+        Method to store the unaggregated profiling results to a csv file
+
+        Args:
+            output_path: file output path containing a filename
+
+        .. code-block:: python
+
+            profiler.write_results('path_to_dir/awesome_filename.csv')
+
+        Examples:
+            .. code-block:: text
+
+                -----------------------------------------------------------------
+                # processing_stats dataflow_stats training.<locals>.log_elapsed_time (EPOCH_COMPLETED) ...
+                1     0.00003         0.252387                          0.125676
+                2     0.00029         0.252342                          0.125123
+
+        """
+        try:
+            import pandas as pd
+        except ImportError:
+            raise ModuleNotFoundError("Need pandas to write results as files")
+
+        processing_stats = torch.tensor(self.processing_times, dtype=torch.float32)
+        dataflow_stats = torch.tensor(self.dataflow_times, dtype=torch.float32)
+
+        cols = [processing_stats, dataflow_stats]
+        headers = ["processing_stats", "dataflow_stats"]
+        for e in self.event_handlers_times:
+            for h in self.event_handlers_times[e]:
+                headers.append(f"{h} ({getattr(e, 'name', str(e))})")
+                cols.append(torch.tensor(self.event_handlers_times[e][h], dtype=torch.float32))
+        # Determine maximum length
+        max_len = max([x.numel() for x in cols])
+
+        count_col = torch.arange(max_len, dtype=torch.float32) + 1
+        cols.insert(0, count_col)
+        headers.insert(0, "#")
+
+        # pad all tensors to have same length
+        cols = [torch.nn.functional.pad(x, pad=(0, max_len - x.numel()), mode="constant", value=0) for x in cols]
+
+        results_dump = torch.stack(cols, dim=1).numpy()
+
+        results_df = pd.DataFrame(data=results_dump, columns=headers)
+        results_df.to_csv(output_path, index=False)
+
+    def _as_first_started(self, engine: Engine) -> None:
+        # wraps original handlers for profiling
+
+        self.event_handlers_names = {
+            e: [
+                self._get_callable_name(h)
+                for (h, _, _) in engine._event_handlers[e]
+                if not self._is_internal_handler(h)
+            ]
+            for e in engine._allowed_events
+        }
+
+        self._reset(self.event_handlers_names)
+
+        for e in engine._allowed_events:
+            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
+                if not self._is_internal_handler(func):
+                    engine._event_handlers[e][i] = (self._create_wrapped_handler(func, e), args, kwargs)
+
+        # processing timer
+        engine.add_event_handler(Events.ITERATION_STARTED, self._processing_timer.reset)
+        engine._event_handlers[Events.ITERATION_COMPLETED].insert(0, (self._timeit_processing, (), {}))
+
+        # dataflow timer
+        engine.add_event_handler(Events.GET_BATCH_STARTED, self._dataflow_timer.reset)
+        engine._event_handlers[Events.GET_BATCH_COMPLETED].insert(0, (self._timeit_dataflow, (), {}))
+
+        # revert back the wrapped handlers with original handlers at the end
+        engine.add_event_handler(Events.COMPLETED, self._detach_profiler_handlers)
+
+    def _timeit_dataflow(self) -> None:
+        # handler used for profiling dataflow times
+        t = self._dataflow_timer.value()
+        self.dataflow_times.append(t)
+
+    def _detach_profiler_handlers(self, engine: Engine) -> None:
+        # reverts handlers to original handlers
+        for e in engine._event_handlers:
+            for i, (func, args, kwargs) in enumerate(engine._event_handlers[e]):
+                if hasattr(func, "_profiler_original"):
+                    engine._event_handlers[e][i] = (func._profiler_original, args, kwargs)
+
+    def _create_wrapped_handler(self, handler: Callable, event: EventEnum) -> Callable:
+        @functools.wraps(handler)
+        def _timeit_handler(*args: Any, **kwargs: Any) -> None:
+            self._event_handlers_timer.reset()
+            handler(*args, **kwargs)
+            t = self._event_handlers_timer.value()
+            hname = self._get_callable_name(handler)
+            # filter profiled time if the handler was attached to event with event filter
+            if not hasattr(handler, "_parent") or t >= self.EVENT_FILTER_THESHOLD_TIME:
+                self.event_handlers_times[event][hname].append(t)
+
+        # required to revert back to original handler after profiling
+        setattr(_timeit_handler, "_profiler_original", handler)
+        return _timeit_handler
+
+    def attach(self, engine: Engine) -> None:
+        """Attach HandlersTimeProfiler to the given engine.
+
+        Args:
+            engine: the instance of Engine to attach
+        """
+        if not isinstance(engine, Engine):
+            raise TypeError(f"Argument engine should be ignite.engine.Engine, but given {type(engine)}")
+
+        if not engine.has_event_handler(self._as_first_started):
+            engine._event_handlers[Events.STARTED].insert(0, (self._as_first_started, (engine,), {}))
+
+    def get_results(self) -> List[List[Union[str, float, Tuple[Union[str, float], Union[str, float]]]]]:
+        """
+        Method to fetch the aggregated profiler results after the engine is run
+
+        .. code-block:: python
+
+            results = profiler.get_results()
+
+        """
+        total_eh_time = sum(
+            [
+                sum(self.event_handlers_times[e][h])
+                for e in self.event_handlers_times
+                for h in self.event_handlers_times[e]
+            ]
+        )
+        total_eh_time = round(float(total_eh_time), 5)
+
+        def compute_basic_stats(
+            times: Union[Sequence, torch.Tensor]
+        ) -> List[Union[str, float, Tuple[Union[str, float], Union[str, float]]]]:
+            data = torch.as_tensor(times, dtype=torch.float32)
+            # compute on non-zero data:
+            data = data[data > 0]
+            total: Union[str, float] = round(torch.sum(data).item(), 5) if len(data) > 0 else "not triggered"
+            min_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
+            max_index: Tuple[Union[str, float], Union[str, float]] = ("None", "None")
+            mean: Union[str, float] = "None"
+            std: Union[str, float] = "None"
+            if len(data) > 0:
+                min_index = (round(torch.min(data).item(), 5), torch.argmin(data).item())
+                max_index = (round(torch.max(data).item(), 5), torch.argmax(data).item())
+                mean = round(torch.mean(data).item(), 5)
+                if len(data) > 1:
+                    std = round(torch.std(data).item(), 5)
+            return [total, min_index, max_index, mean, std]
+
+        event_handler_stats = [
+            [
+                h,
+                getattr(e, "name", str(e)),
+                *compute_basic_stats(torch.tensor(self.event_handlers_times[e][h], dtype=torch.float32)),
+            ]
+            for e in self.event_handlers_times
+            for h in self.event_handlers_times[e]
+        ]
+        event_handler_stats.append(["Total", "", total_eh_time, "", "", "", ""])
+        event_handler_stats.append(["Processing", "None", *compute_basic_stats(self.processing_times)])
+        event_handler_stats.append(["Dataflow", "None", *compute_basic_stats(self.dataflow_times)])
+
+        return event_handler_stats
