@@ -369,8 +369,18 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
 
 
 def create_evaluator(model, metrics, config, tag="val"):
-    with_amp = config["with_amp"]
+
+    return evaluator
+
+    if idist.get_rank() == 0 and (not config["with_clearml"]):
+        common.ProgressBar(desc=f"Evaluation ({tag})", persist=False).attach(evaluator)
     device = idist.device()
+
+    for name, metric in metrics.items():
+        metric.attach(evaluator, name)
+
+    evaluator = Engine(evaluate_step)
+    with_amp = config["with_amp"]
 
     @torch.no_grad()
     def evaluate_step(engine, batch):
@@ -386,16 +396,6 @@ def create_evaluator(model, metrics, config, tag="val"):
         with autocast(enabled=with_amp):
             output = model(input_batch)
         return output, labels
-
-    evaluator = Engine(evaluate_step)
-
-    for name, metric in metrics.items():
-        metric.attach(evaluator, name)
-
-    if idist.get_rank() == 0 and (not config["with_clearml"]):
-        common.ProgressBar(desc=f"Evaluation ({tag})", persist=False).attach(evaluator)
-
-    return evaluator
 
 
 if __name__ == "__main__":
