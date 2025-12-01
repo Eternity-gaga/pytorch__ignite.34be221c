@@ -371,9 +371,6 @@ def create_evaluator(model, metrics, config, tag="val"):
         if x.device != device:
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
-
-        with autocast(enabled=with_amp):
-            output = model(x)
         return output, y
 
     evaluator = Engine(evaluate_step)
