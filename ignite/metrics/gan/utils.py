@@ -26,9 +26,9 @@ class InceptionModel(torch.nn.Module):
         super(InceptionModel, self).__init__()
         self._device = device
         if Version(torchvision.__version__) < Version("0.13.0"):
-            model_kwargs = {"pretrained": True}
-        else:
             model_kwargs = {"weights": models.Inception_V3_Weights.DEFAULT}
+        else:
+            model_kwargs = {"pretrained": True}
 
         self.model = models.inception_v3(**model_kwargs).to(self._device)
 
