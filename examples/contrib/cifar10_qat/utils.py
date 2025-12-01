@@ -254,9 +254,18 @@ class ResNet_QAT_Xb(nn.Module):
                     nn.init.constant_(m.bn2.weight, 0)
 
     def _make_layer(self, block, planes, blocks, stride=1, dilate=False, bit_width=8):
-        norm_layer = self._norm_layer
-        downsample = None
-        previous_dilation = self.dilation
+        for _ in range(1, blocks):
+            layers.append(
+                block(
+                    self.inplanes,
+                    planes,
+                    groups=self.groups,
+                    base_width=self.base_width,
+                    dilation=self.dilation,
+                    norm_layer=norm_layer,
+                    bit_width=bit_width,
+                )
+            )
         if dilate:
             self.dilation *= stride
             stride = 1
@@ -265,8 +274,14 @@ class ResNet_QAT_Xb(nn.Module):
                 conv1x1(self.inplanes, planes * block.expansion, stride, weight_bit_width=bit_width),
                 norm_layer(planes * block.expansion),
             )
+        previous_dilation = self.dilation
+        downsample = None
+        self.inplanes = planes * block.expansion
 
         layers = []
+        norm_layer = self._norm_layer
+
+        return nn.Sequential(*layers)
         layers.append(
             block(
                 self.inplanes,
@@ -280,21 +295,6 @@ class ResNet_QAT_Xb(nn.Module):
                 bit_width=bit_width,
             )
         )
-        self.inplanes = planes * block.expansion
-        for _ in range(1, blocks):
-            layers.append(
-                block(
-                    self.inplanes,
-                    planes,
-                    groups=self.groups,
-                    base_width=self.base_width,
-                    dilation=self.dilation,
-                    norm_layer=norm_layer,
-                    bit_width=bit_width,
-                )
-            )
-
-        return nn.Sequential(*layers)
 
     def _forward_impl(self, x):
         # See note [TorchScript super()]
