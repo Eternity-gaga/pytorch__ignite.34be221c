@@ -223,26 +223,26 @@ class Accuracy(_BaseClassification):
         super(Accuracy, self).reset()
 
     @reinit__is_reduced
-    def update(self, output: Sequence[torch.Tensor]) -> None:
+    def update(self, output: Sequence[torch.Tensor]) ->None:
+        """TODO: Implement this function"""
         self._check_shape(output)
         self._check_type(output)
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if self._type == "binary":
-            correct = torch.eq(y_pred.view(-1).to(y), y.view(-1))
-        elif self._type == "multiclass":
-            indices = torch.argmax(y_pred, dim=1)
-            correct = torch.eq(indices, y).view(-1)
-        elif self._type == "multilabel":
-            # if y, y_pred shape is (N, C, ...) -> (N x ..., C)
-            num_classes = y_pred.size(1)
-            last_dim = y_pred.ndimension()
-            y_pred = torch.transpose(y_pred, 1, last_dim - 1).reshape(-1, num_classes)
-            y = torch.transpose(y, 1, last_dim - 1).reshape(-1, num_classes)
-            correct = torch.all(y == y_pred.type_as(y), dim=-1)
-
-        self._num_correct += torch.sum(correct).to(self._device)
-        self._num_examples += correct.shape[0]
+        y_pred, y = output
+    
+        if self._is_multilabel:
+            # For multilabel case, predictions and labels should be 0/1
+            correct = torch.all(y_pred == y, dim=1).sum().item()
+            total = y.shape[0]
+        else:
+            if y_pred.ndimension() > 1 and y_pred.shape[1] > 1:
+                # Multiclass case
+                y_pred = torch.argmax(y_pred, dim=1)
+            # Binary case or already processed multiclass
+            correct = torch.eq(y_pred.view(-1), y.view(-1)).sum().item()
+            total = y.numel()
+    
+        self._num_correct += correct
+        self._num_examples += total
 
     @sync_all_reduce("_num_examples", "_num_correct")
     def compute(self) -> float:
