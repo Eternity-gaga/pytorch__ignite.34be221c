@@ -239,18 +239,9 @@ class OutputHandler(BaseOutputHandler):
 
     def __call__(self, engine: Engine, logger: PolyaxonLogger, event_name: Union[str, Events]) -> None:
 
-        if not isinstance(logger, PolyaxonLogger):
-            raise RuntimeError("Handler 'OutputHandler' works only with PolyaxonLogger")
-
         metrics = self._setup_output_metrics_state_attrs(engine, key_tuple=False)
 
         global_step = self.global_step_transform(engine, event_name)
-
-        if not isinstance(global_step, int):
-            raise TypeError(
-                f"global_step must be int, got {type(global_step)}."
-                " Please check the output of global_step_transform."
-            )
 
         metrics.update({"step": global_step})
 
