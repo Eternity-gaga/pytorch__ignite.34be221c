@@ -937,13 +937,22 @@ class Engine(Serializable):
             self._init_iter = iteration
 
     def _internal_run(self) -> State:
+        """Run the engine's process function over the dataset while handling interrupts.
+
+        Returns:
+            State: The engine's state after completing the run.
+        """
         if self._internal_run_generator is None:
             self._internal_run_generator = self._internal_run_as_gen()
+    
         try:
-            return next(self._internal_run_generator)
-        except StopIteration as out:
+            # Run generator to completion
+            for _ in self._internal_run_generator:
+                pass
+        finally:
             self._internal_run_generator = None
-            return out.value
+    
+        return self.state
 
     def _internal_run_as_gen(self) -> Generator:
         self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
