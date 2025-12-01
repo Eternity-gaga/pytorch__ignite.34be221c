@@ -11,7 +11,7 @@ from ignite.metrics.metric import reinit__is_reduced, sync_all_reduce
 __all__ = ["InceptionScore"]
 
 
-class InceptionScore(_BaseInceptionMetric):
+class InceptionScore():
     r"""Calculates Inception Score.
 
     .. math::
