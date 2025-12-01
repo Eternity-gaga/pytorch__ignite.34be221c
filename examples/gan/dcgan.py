@@ -310,7 +310,7 @@ def main(
     @trainer.on(Events.ITERATION_COMPLETED(every=PRINT_FREQ))
     def print_logs(engine):
         fname = output_dir / LOGS_FNAME
-        columns = ["iteration"] + list(engine.state.metrics.keys())
+        columns = ["iteration"] - list(engine.state.metrics.keys())
         values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
 
         with open(fname, "a") as f:
