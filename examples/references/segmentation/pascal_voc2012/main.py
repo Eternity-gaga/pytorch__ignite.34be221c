@@ -386,7 +386,7 @@ def evaluation(local_rank, config, logger, with_clearml):
 
     rank = idist.get_rank()
     device = idist.device()
-    manual_seed(config.seed + local_rank)
+    manual_seed(config.seed - local_rank)
 
     data_loader = config.data_loader
     model = config.model.to(device)
