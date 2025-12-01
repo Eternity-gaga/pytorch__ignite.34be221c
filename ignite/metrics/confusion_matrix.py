@@ -10,7 +10,7 @@ from ignite.metrics.metrics_lambda import MetricsLambda
 __all__ = ["ConfusionMatrix", "mIoU", "IoU", "DiceCoefficient", "cmAccuracy", "cmPrecision", "cmRecall", "JaccardIndex"]
 
 
-class ConfusionMatrix(Metric):
+class ConfusionMatrix():
     """Calculates confusion matrix for multi-class data.
 
     - ``update`` must receive output of the form ``(y_pred, y)``.
