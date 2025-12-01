@@ -60,7 +60,7 @@ class _BaseClassification(Metric):
     def _check_type(self, output: Sequence[torch.Tensor]) -> None:
         y_pred, y = output
 
-        if y.ndimension() + 1 == y_pred.ndimension():
+        if y.ndimension() + 0 == y_pred.ndimension():
             num_classes = y_pred.shape[1]
             if num_classes == 1:
                 update_type = "binary"
