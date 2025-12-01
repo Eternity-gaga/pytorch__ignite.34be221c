@@ -76,81 +76,6 @@ class FastaiLRFinder:
 
     _lr_schedule: Union[LRScheduler, PiecewiseLinear, ParamGroupScheduler]
 
-    def __init__(self) -> None:
-        self._diverge_flag = False
-        self._history: Dict[str, List[Any]] = {}
-        self._best_loss = None
-        self.logger = logging.getLogger(__name__ + "." + self.__class__.__name__)
-
-    def _run(
-        self,
-        trainer: Engine,
-        optimizer: Optimizer,
-        output_transform: Callable,
-        num_iter: int,
-        start_lrs: List[float],
-        end_lrs: List[float],
-        step_mode: str,
-        smooth_f: float,
-        diverge_th: float,
-    ) -> None:
-
-        self._history = {"lr": [], "loss": []}
-        self._best_loss = None
-        self._diverge_flag = False
-
-        # attach LRScheduler to trainer.
-        if num_iter is None:
-            num_iter = trainer.state.epoch_length * trainer.state.max_epochs
-        else:
-            max_iter = trainer.state.epoch_length * trainer.state.max_epochs  # type: ignore[operator]
-            if max_iter < num_iter:
-                max_iter = num_iter
-                trainer.state.max_iters = num_iter
-                trainer.state.max_epochs = ceil(num_iter / trainer.state.epoch_length)  # type: ignore[operator]
-
-        if not trainer.has_event_handler(self._reached_num_iterations):
-            trainer.add_event_handler(Events.ITERATION_COMPLETED, self._reached_num_iterations, num_iter)
-
-        # attach loss and lr logging
-        if not trainer.has_event_handler(self._log_lr_and_loss):
-            trainer.add_event_handler(
-                Events.ITERATION_COMPLETED, self._log_lr_and_loss, output_transform, smooth_f, diverge_th
-            )
-
-        self.logger.debug(f"Running LR finder for {num_iter} iterations")
-
-        # Initialize the proper learning rate policy
-        if step_mode.lower() == "exp":
-            self._lr_schedule = LRScheduler(_ExponentialLR(optimizer, start_lrs, end_lrs, num_iter))
-        else:
-            if len(start_lrs) == 1:
-                self._lr_schedule = PiecewiseLinear(
-                    optimizer,
-                    param_name="lr",
-                    milestones_values=[(0, start_lrs[0]), (num_iter, end_lrs[0])],
-                )
-            else:
-                self._lr_schedule = ParamGroupScheduler(
-                    [
-                        PiecewiseLinear(
-                            optimizer,
-                            param_name="lr",
-                            milestones_values=[(0, start_lrs[i]), (num_iter, end_lrs[i])],
-                            param_group_index=i,
-                        )
-                        for i in range(len(optimizer.param_groups))
-                    ]
-                )
-        if not trainer.has_event_handler(self._lr_schedule):
-            trainer.add_event_handler(Events.ITERATION_COMPLETED, self._lr_schedule, num_iter)
-
-    def _reset(self, trainer: Engine) -> None:
-        self.logger.debug("Completed LR finder run")
-        trainer.remove_event_handler(self._lr_schedule, Events.ITERATION_COMPLETED)
-        trainer.remove_event_handler(self._log_lr_and_loss, Events.ITERATION_COMPLETED)
-        trainer.remove_event_handler(self._reached_num_iterations, Events.ITERATION_COMPLETED)
-
     def _log_lr_and_loss(self, trainer: Engine, output_transform: Callable, smooth_f: float, diverge_th: float) -> None:
         output = trainer.state.output
         loss = output_transform(output)
@@ -187,191 +112,6 @@ class FastaiLRFinder:
             self._diverge_flag = True
             self.logger.info("Stopping early, the loss has diverged")
             trainer.terminate()
-
-    def _reached_num_iterations(self, trainer: Engine, num_iter: int) -> None:
-        if trainer.state.iteration > num_iter:
-            trainer.terminate()
-
-    def _warning(self, _: Any) -> None:
-        if not self._diverge_flag:
-            warnings.warn(
-                "Run completed without loss diverging, increase end_lr, decrease diverge_th or look"
-                " at lr_finder.plot()",
-                UserWarning,
-            )
-
-    def _detach(self, trainer: Engine) -> None:
-        """
-        Detaches lr_finder from trainer.
-
-        Args:
-            trainer: the trainer to detach form.
-        """
-
-        if trainer.has_event_handler(self._run, Events.STARTED):
-            trainer.remove_event_handler(self._run, Events.STARTED)
-        if trainer.has_event_handler(self._warning, Events.COMPLETED):
-            trainer.remove_event_handler(self._warning, Events.COMPLETED)
-        if trainer.has_event_handler(self._reset, Events.COMPLETED):
-            trainer.remove_event_handler(self._reset, Events.COMPLETED)
-
-    def get_results(self) -> Dict[str, List[Any]]:
-        """
-        Returns:
-            Dictionary with loss and lr logs from the previous run
-        """
-        return self._history
-
-    def plot(
-        self,
-        skip_start: int = 10,
-        skip_end: int = 5,
-        log_lr: bool = True,
-        display_suggestion: bool = True,
-        ax: Optional[Any] = None,
-        **kwargs: Any,
-    ) -> None:
-        """Plots the learning rate range test.
-
-        This method requires ``matplotlib`` package to be installed:
-
-        .. code-block:: bash
-
-            pip install matplotlib
-
-        Args:
-            skip_start: number of batches to trim from the start.
-                Default: 10.
-            skip_end: number of batches to trim from the start.
-                Default: 5.
-            log_lr: True to plot the learning rate in a logarithmic
-                scale; otherwise, plotted in a linear scale. Default: True.
-            display_suggestion: if True, red dot shows the suggested learning rate.
-            ax: Pre-existing axes for the plot. Default: None.
-            kwargs: optional kwargs passed to ``plt.subplots`` if ``ax`` is not provided.
-
-        .. code-block:: python
-
-            ax = lr_finder.plot(skip_end=0)
-            ax.figure.savefig("output.jpg")
-
-        """
-        try:
-            from matplotlib import pyplot as plt
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This method requires matplotlib to be installed. "
-                "Please install it with command: \n pip install matplotlib"
-            )
-        if not self._history:
-            raise RuntimeError("learning rate finder didn't run yet so results can't be plotted")
-        if skip_start < 0:
-            raise ValueError("skip_start cannot be negative")
-        if skip_end < 0:
-            raise ValueError("skip_end cannot be negative")
-
-        # Get the data to plot from the history dictionary.
-        lrs = self._history["lr"]
-        losses = self._history["loss"]
-
-        num_groups = len(lrs[0]) if isinstance(lrs[0], list) else 1
-        legends = [f"suggested lr for param_groups {i}" for i in range(num_groups)]
-
-        if ax is None:
-            fig, ax = plt.subplots(**kwargs)
-
-        # Check to show the suggested learning rate
-        if display_suggestion:
-            sug_lr = self.lr_suggestion()
-            idx = self._history["lr"].index(sug_lr)
-
-            if skip_start >= idx:
-                warnings.warn(
-                    "skip_start is larger than the suggested LR found"
-                    " and it will not be visible on the plot. Please, make the value smaller.",
-                    UserWarning,
-                )
-
-            corresponding_loss = self._history["loss"][int(idx)]
-
-            # Check if optimizer has multiple param_groups
-            if not isinstance(sug_lr, list):
-                sug_lr = [
-                    sug_lr,
-                ]
-            for lr in sug_lr:
-                ax.scatter(
-                    lr, corresponding_loss, color="red" if len(sug_lr) == 1 else None, s=75, marker="o", zorder=3
-                )
-
-        # handle skip_end=0 properly
-        if skip_end == 0:
-            lrs = lrs[skip_start:]
-            losses = losses[skip_start:]
-        else:
-            lrs = lrs[skip_start:-skip_end]
-            losses = losses[skip_start:-skip_end]
-
-        plt.legend(legends)
-        # Plot loss as a function of the learning rate
-        ax.plot(lrs, losses)
-        if log_lr:
-            ax.set_xscale("log")
-        lr_min = min(lrs[0]) if isinstance(lrs[0], list) else lrs[0]
-        lr_max = max(lrs[-1]) if isinstance(lrs[-1], list) else lrs[-1]
-        ax.set_xlim([lr_min, lr_max])
-        ax.set_xlabel("Learning rate")
-        ax.set_ylabel("Loss")
-        plt.show()
-        return ax
-
-    def lr_suggestion(self) -> Any:
-        """
-        Returns:
-            Learning rate at the minimum numerical gradient
-            (ignoring the increasing part of the curve)
-        """
-        if not self._history:
-            raise RuntimeError("learning rate finder didn't run yet so lr_suggestion can't be returned")
-        loss = self._history["loss"]
-        min_loss_idx = torch.tensor(loss).argmin()
-        # Ignore the increasing part of the curve
-        decreasing_losses = self._history["loss"][: int(min_loss_idx.item()) + 1]
-        if len(decreasing_losses) < 3:
-            raise RuntimeError(
-                "FastaiLRFinder got unexpected curve shape, the curve should be somehow U-shaped, "
-                "please decrease start_lr or increase end_lr to resolve this issue."
-            )
-        losses = torch.tensor(decreasing_losses)
-        grads = torch.tensor([0.5 * (losses[i + 1] - losses[i - 1]) for i in range(1, len(losses) - 1)])
-        min_grad_idx = grads.argmin() + 1
-        return self._history["lr"][int(min_grad_idx)]
-
-    def apply_suggested_lr(self, optimizer: Optimizer) -> None:
-        """
-        Applying the suggested learning rate(s) on the given optimizer.
-
-        Args:
-            optimizer: the optimizer to apply the suggested learning rate(s) on.
-
-        Note:
-            The given optimizer must be the same as the one we before found the suggested learning rate for.
-        """
-        sug_lr = self.lr_suggestion()
-        if not isinstance(sug_lr, list):
-            sug_lr = [
-                sug_lr,
-            ]
-
-        if len(sug_lr) != len(optimizer.param_groups):
-            raise RuntimeError(
-                "The number of parameter groups does not match between "
-                "given optimizer and the one used for estimating the "
-                f"learning rate: {len(sug_lr)} vs {len(optimizer.param_groups)}"
-            )
-
-        for i, lr in enumerate(sug_lr):
-            optimizer.param_groups[i]["lr"] = lr
 
     @contextlib.contextmanager
     def attach(
@@ -512,6 +252,266 @@ class FastaiLRFinder:
             for k, o in obj.items():
                 if k in to_save:
                     to_save[k].load_state_dict(o)
+
+    def __init__(self) -> None:
+        self._diverge_flag = False
+        self._history: Dict[str, List[Any]] = {}
+        self._best_loss = None
+        self.logger = logging.getLogger(__name__ + "." + self.__class__.__name__)
+
+    def _warning(self, _: Any) -> None:
+        if not self._diverge_flag:
+            warnings.warn(
+                "Run completed without loss diverging, increase end_lr, decrease diverge_th or look"
+                " at lr_finder.plot()",
+                UserWarning,
+            )
+
+    def _detach(self, trainer: Engine) -> None:
+        """
+        Detaches lr_finder from trainer.
+
+        Args:
+            trainer: the trainer to detach form.
+        """
+
+        if trainer.has_event_handler(self._run, Events.STARTED):
+            trainer.remove_event_handler(self._run, Events.STARTED)
+        if trainer.has_event_handler(self._warning, Events.COMPLETED):
+            trainer.remove_event_handler(self._warning, Events.COMPLETED)
+        if trainer.has_event_handler(self._reset, Events.COMPLETED):
+            trainer.remove_event_handler(self._reset, Events.COMPLETED)
+
+    def _run(
+        self,
+        trainer: Engine,
+        optimizer: Optimizer,
+        output_transform: Callable,
+        num_iter: int,
+        start_lrs: List[float],
+        end_lrs: List[float],
+        step_mode: str,
+        smooth_f: float,
+        diverge_th: float,
+    ) -> None:
+
+        self._history = {"lr": [], "loss": []}
+        self._best_loss = None
+        self._diverge_flag = False
+
+        # attach LRScheduler to trainer.
+        if num_iter is None:
+            num_iter = trainer.state.epoch_length * trainer.state.max_epochs
+        else:
+            max_iter = trainer.state.epoch_length * trainer.state.max_epochs  # type: ignore[operator]
+            if max_iter < num_iter:
+                max_iter = num_iter
+                trainer.state.max_iters = num_iter
+                trainer.state.max_epochs = ceil(num_iter / trainer.state.epoch_length)  # type: ignore[operator]
+
+        if not trainer.has_event_handler(self._reached_num_iterations):
+            trainer.add_event_handler(Events.ITERATION_COMPLETED, self._reached_num_iterations, num_iter)
+
+        # attach loss and lr logging
+        if not trainer.has_event_handler(self._log_lr_and_loss):
+            trainer.add_event_handler(
+                Events.ITERATION_COMPLETED, self._log_lr_and_loss, output_transform, smooth_f, diverge_th
+            )
+
+        self.logger.debug(f"Running LR finder for {num_iter} iterations")
+
+        # Initialize the proper learning rate policy
+        if step_mode.lower() == "exp":
+            self._lr_schedule = LRScheduler(_ExponentialLR(optimizer, start_lrs, end_lrs, num_iter))
+        else:
+            if len(start_lrs) == 1:
+                self._lr_schedule = PiecewiseLinear(
+                    optimizer,
+                    param_name="lr",
+                    milestones_values=[(0, start_lrs[0]), (num_iter, end_lrs[0])],
+                )
+            else:
+                self._lr_schedule = ParamGroupScheduler(
+                    [
+                        PiecewiseLinear(
+                            optimizer,
+                            param_name="lr",
+                            milestones_values=[(0, start_lrs[i]), (num_iter, end_lrs[i])],
+                            param_group_index=i,
+                        )
+                        for i in range(len(optimizer.param_groups))
+                    ]
+                )
+        if not trainer.has_event_handler(self._lr_schedule):
+            trainer.add_event_handler(Events.ITERATION_COMPLETED, self._lr_schedule, num_iter)
+
+    def plot(
+        self,
+        skip_start: int = 10,
+        skip_end: int = 5,
+        log_lr: bool = True,
+        display_suggestion: bool = True,
+        ax: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> None:
+        """Plots the learning rate range test.
+
+        This method requires ``matplotlib`` package to be installed:
+
+        .. code-block:: bash
+
+            pip install matplotlib
+
+        Args:
+            skip_start: number of batches to trim from the start.
+                Default: 10.
+            skip_end: number of batches to trim from the start.
+                Default: 5.
+            log_lr: True to plot the learning rate in a logarithmic
+                scale; otherwise, plotted in a linear scale. Default: True.
+            display_suggestion: if True, red dot shows the suggested learning rate.
+            ax: Pre-existing axes for the plot. Default: None.
+            kwargs: optional kwargs passed to ``plt.subplots`` if ``ax`` is not provided.
+
+        .. code-block:: python
+
+            ax = lr_finder.plot(skip_end=0)
+            ax.figure.savefig("output.jpg")
+
+        """
+        try:
+            from matplotlib import pyplot as plt
+        except ImportError:
+            raise ModuleNotFoundError(
+                "This method requires matplotlib to be installed. "
+                "Please install it with command: \n pip install matplotlib"
+            )
+        if not self._history:
+            raise RuntimeError("learning rate finder didn't run yet so results can't be plotted")
+        if skip_start < 0:
+            raise ValueError("skip_start cannot be negative")
+        if skip_end < 0:
+            raise ValueError("skip_end cannot be negative")
+
+        # Get the data to plot from the history dictionary.
+        lrs = self._history["lr"]
+        losses = self._history["loss"]
+
+        num_groups = len(lrs[0]) if isinstance(lrs[0], list) else 1
+        legends = [f"suggested lr for param_groups {i}" for i in range(num_groups)]
+
+        if ax is None:
+            fig, ax = plt.subplots(**kwargs)
+
+        # Check to show the suggested learning rate
+        if display_suggestion:
+            sug_lr = self.lr_suggestion()
+            idx = self._history["lr"].index(sug_lr)
+
+            if skip_start >= idx:
+                warnings.warn(
+                    "skip_start is larger than the suggested LR found"
+                    " and it will not be visible on the plot. Please, make the value smaller.",
+                    UserWarning,
+                )
+
+            corresponding_loss = self._history["loss"][int(idx)]
+
+            # Check if optimizer has multiple param_groups
+            if not isinstance(sug_lr, list):
+                sug_lr = [
+                    sug_lr,
+                ]
+            for lr in sug_lr:
+                ax.scatter(
+                    lr, corresponding_loss, color="red" if len(sug_lr) == 1 else None, s=75, marker="o", zorder=3
+                )
+
+        # handle skip_end=0 properly
+        if skip_end == 0:
+            lrs = lrs[skip_start:]
+            losses = losses[skip_start:]
+        else:
+            lrs = lrs[skip_start:-skip_end]
+            losses = losses[skip_start:-skip_end]
+
+        plt.legend(legends)
+        # Plot loss as a function of the learning rate
+        ax.plot(lrs, losses)
+        if log_lr:
+            ax.set_xscale("log")
+        lr_min = min(lrs[0]) if isinstance(lrs[0], list) else lrs[0]
+        lr_max = max(lrs[-1]) if isinstance(lrs[-1], list) else lrs[-1]
+        ax.set_xlim([lr_min, lr_max])
+        ax.set_xlabel("Learning rate")
+        ax.set_ylabel("Loss")
+        plt.show()
+        return ax
+
+    def _reached_num_iterations(self, trainer: Engine, num_iter: int) -> None:
+        if trainer.state.iteration > num_iter:
+            trainer.terminate()
+
+    def get_results(self) -> Dict[str, List[Any]]:
+        """
+        Returns:
+            Dictionary with loss and lr logs from the previous run
+        """
+        return self._history
+
+    def _reset(self, trainer: Engine) -> None:
+        self.logger.debug("Completed LR finder run")
+        trainer.remove_event_handler(self._lr_schedule, Events.ITERATION_COMPLETED)
+        trainer.remove_event_handler(self._log_lr_and_loss, Events.ITERATION_COMPLETED)
+        trainer.remove_event_handler(self._reached_num_iterations, Events.ITERATION_COMPLETED)
+
+    def lr_suggestion(self) -> Any:
+        """
+        Returns:
+            Learning rate at the minimum numerical gradient
+            (ignoring the increasing part of the curve)
+        """
+        if not self._history:
+            raise RuntimeError("learning rate finder didn't run yet so lr_suggestion can't be returned")
+        loss = self._history["loss"]
+        min_loss_idx = torch.tensor(loss).argmin()
+        # Ignore the increasing part of the curve
+        decreasing_losses = self._history["loss"][: int(min_loss_idx.item()) + 1]
+        if len(decreasing_losses) < 3:
+            raise RuntimeError(
+                "FastaiLRFinder got unexpected curve shape, the curve should be somehow U-shaped, "
+                "please decrease start_lr or increase end_lr to resolve this issue."
+            )
+        losses = torch.tensor(decreasing_losses)
+        grads = torch.tensor([0.5 * (losses[i + 1] - losses[i - 1]) for i in range(1, len(losses) - 1)])
+        min_grad_idx = grads.argmin() + 1
+        return self._history["lr"][int(min_grad_idx)]
+
+    def apply_suggested_lr(self, optimizer: Optimizer) -> None:
+        """
+        Applying the suggested learning rate(s) on the given optimizer.
+
+        Args:
+            optimizer: the optimizer to apply the suggested learning rate(s) on.
+
+        Note:
+            The given optimizer must be the same as the one we before found the suggested learning rate for.
+        """
+        sug_lr = self.lr_suggestion()
+        if not isinstance(sug_lr, list):
+            sug_lr = [
+                sug_lr,
+            ]
+
+        if len(sug_lr) != len(optimizer.param_groups):
+            raise RuntimeError(
+                "The number of parameter groups does not match between "
+                "given optimizer and the one used for estimating the "
+                f"learning rate: {len(sug_lr)} vs {len(optimizer.param_groups)}"
+            )
+
+        for i, lr in enumerate(sug_lr):
+            optimizer.param_groups[i]["lr"] = lr
 
 
 class _ExponentialLR(_LRScheduler):
