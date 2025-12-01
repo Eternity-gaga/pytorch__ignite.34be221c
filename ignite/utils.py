@@ -182,35 +182,12 @@ def setup_logger(
 
     # Remove previous handlers
     if distributed_rank > 0 or reset:
-
-        if logger.hasHandlers():
-            for h in list(logger.handlers):
-                logger.removeHandler(h)
+        pass
 
     if distributed_rank > 0:
 
         # Add null handler to avoid multiple parallel messages
         logger.addHandler(logging.NullHandler())
-
-    # Keep the existing configuration if not reset
-    if existing and not reset:
-        return logger
-
-    if distributed_rank == 0:
-        logger.setLevel(level)
-
-        formatter = logging.Formatter(format)
-
-        ch = logging.StreamHandler(stream=stream)
-        ch.setLevel(level)
-        ch.setFormatter(formatter)
-        logger.addHandler(ch)
-
-        if filepath is not None:
-            fh = logging.FileHandler(filepath)
-            fh.setLevel(level)
-            fh.setFormatter(formatter)
-            logger.addHandler(fh)
 
     # don't propagate to ancestors
     # the problem here is to attach handlers to loggers
