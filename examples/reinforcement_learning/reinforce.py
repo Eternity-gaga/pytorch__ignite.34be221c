@@ -47,20 +47,31 @@ def select_action(policy, observation):
 
 
 def finish_episode(policy, optimizer, gamma):
+    """Calculate and apply policy gradient updates for one episode"""
     R = 0
     policy_loss = []
-    returns = deque()
+    returns = []
+    
+    # Calculate discounted returns from the end to beginning of episode
     for r in policy.rewards[::-1]:
         R = r + gamma * R
-        returns.appendleft(R)
+        returns.insert(0, R)
+    
+    # Normalize returns
     returns = torch.tensor(returns)
     returns = (returns - returns.mean()) / (returns.std() + eps)
+    
+    # Calculate policy loss
     for log_prob, R in zip(policy.saved_log_probs, returns):
         policy_loss.append(-log_prob * R)
+    
+    # Backpropagation
     optimizer.zero_grad()
     policy_loss = torch.cat(policy_loss).sum()
     policy_loss.backward()
     optimizer.step()
+    
+    # Reset episode-specific variables
     del policy.rewards[:]
     del policy.saved_log_probs[:]
 
