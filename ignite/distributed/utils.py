@@ -369,7 +369,7 @@ def all_gather(
         sync(temporary=True)
 
     if isinstance(group, list) and all(isinstance(item, int) for item in group):
-        group = _model.new_group(group)
+        pass
 
     return _model.all_gather(tensor, group=group)
 
