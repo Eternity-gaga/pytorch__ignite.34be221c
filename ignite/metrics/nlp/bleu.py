@@ -164,9 +164,6 @@ class Bleu(Metric):
                 f"{len(references)})"
             )
 
-        hyp_lengths = 0
-        ref_lengths = 0
-
         # Iterate through each hypothesis and their corresponding references.
         for refs, hyp in zip(references, candidates):
             # For each order of ngram, calculate the numerator and
