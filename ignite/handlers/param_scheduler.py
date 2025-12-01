@@ -50,12 +50,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
         self._save_history = value
 
     def state_dict(self) -> Dict[str, Any]:
-        """Returns a dictionary containing a whole state of BaseParamScheduler.
-
-        Returns:
-            dict:
-                a dictionary containing a whole state of BaseParamScheduler
-        """
         destination = OrderedDict()
         for name in self._state_attrs:
             if hasattr(self, name):
@@ -64,6 +58,12 @@ class BaseParamScheduler(metaclass=ABCMeta):
                     val = val.state_dict()
                 destination[name] = copy(val)
         return destination
+        """Returns a dictionary containing a whole state of BaseParamScheduler.
+
+        Returns:
+            dict:
+                a dictionary containing a whole state of BaseParamScheduler
+        """
 
     def load_state_dict(self, state_dict: Mapping) -> None:
         """Copies parameters from :attr:`state_dict` into this BaseParamScheduler.
