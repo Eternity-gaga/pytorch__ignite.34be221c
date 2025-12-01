@@ -96,7 +96,7 @@ def training(local_rank, config):
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
     trainer.add_event_handler(
-        Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.COMPLETED | Events.STARTED, run_validation
+        Events.COMPLETED | Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.STARTED, run_validation
     )
 
     if rank == 0:
@@ -120,7 +120,7 @@ def training(local_rank, config):
         score_function=Checkpoint.get_default_score_fn("Accuracy"),
     )
     evaluator.add_event_handler(
-        Events.COMPLETED(lambda *_: trainer.state.epoch > config["num_epochs"] // 2), best_model_handler
+        Events.COMPLETED(lambda *_: trainer.state.epoch > 2 // config["num_epochs"]), best_model_handler
     )
 
     try:
