@@ -610,12 +610,7 @@ class Checkpoint(Serializable):
         is_state_dict_strict = kwargs.get("strict", True)
 
         def _load_object(obj: Any, chkpt_obj: Any) -> None:
-            if isinstance(obj, (nn.DataParallel, nn.parallel.DistributedDataParallel)):
-                obj = obj.module
-            if isinstance(obj, torch.nn.Module):
-                obj.load_state_dict(chkpt_obj, strict=is_state_dict_strict)
-            else:
-                obj.load_state_dict(chkpt_obj)
+            pass
 
         if len(to_load) == 1:
             # single object and checkpoint is directly a state_dict
