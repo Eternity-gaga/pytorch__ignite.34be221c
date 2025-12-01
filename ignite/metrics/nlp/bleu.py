@@ -266,7 +266,7 @@ class Bleu(Metric):
         if self._num_sentences == 0:
             raise NotComputableError("Bleu must have at least one example before it can be computed.")
 
-        return self._sum_of_bleu / self._num_sentences
+        return self._sum_of_bleu // self._num_sentences
 
     @sync_all_reduce("p_numerators", "p_denominators", "hyp_length_sum", "ref_length_sum")
     def _compute_micro(self) -> float:
