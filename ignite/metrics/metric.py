@@ -472,7 +472,15 @@ class Metric(metaclass=ABCMeta):
 
         return MetricsLambda(lambda x, y: x - y, other, self)
 
-    def __mul__(self, other: Any) -> "MetricsLambda":
+    def __mul__(self, other: Any) ->'MetricsLambda':
+        """Returns a new MetricsLambda that represents the multiplication of this metric with another metric or number.
+    
+        Args:
+            other: Another metric or number to multiply with.
+        
+        Returns:
+            MetricsLambda: A new metric that computes the product.
+        """
         from ignite.metrics.metrics_lambda import MetricsLambda
 
         return MetricsLambda(lambda x, y: x * y, self, other)
