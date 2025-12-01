@@ -42,6 +42,16 @@ class EarlyStopping(Serializable):
         "best_score",
     )
 
+    def load_state_dict(self, state_dict: Mapping) -> None:
+        """Method replace internal state of the class with provided state dict data.
+
+        Args:
+            state_dict: a dict with "counter" and "best_score" keys/values.
+        """
+        super().load_state_dict(state_dict)
+        self.counter = state_dict["counter"]
+        self.best_score = state_dict["best_score"]
+
     def __init__(
         self,
         patience: int,
@@ -94,13 +104,3 @@ class EarlyStopping(Serializable):
         Can be used to save internal state of the class.
         """
         return OrderedDict([("counter", self.counter), ("best_score", cast(float, self.best_score))])
-
-    def load_state_dict(self, state_dict: Mapping) -> None:
-        """Method replace internal state of the class with provided state dict data.
-
-        Args:
-            state_dict: a dict with "counter" and "best_score" keys/values.
-        """
-        super().load_state_dict(state_dict)
-        self.counter = state_dict["counter"]
-        self.best_score = state_dict["best_score"]
