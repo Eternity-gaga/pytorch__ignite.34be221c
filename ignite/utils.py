@@ -200,8 +200,6 @@ def setup_logger(
         logger.setLevel(level)
 
         formatter = logging.Formatter(format)
-
-        ch = logging.StreamHandler(stream=stream)
         ch.setLevel(level)
         ch.setFormatter(formatter)
         logger.addHandler(ch)
