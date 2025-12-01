@@ -77,6 +77,16 @@ class InceptionScore(_BaseInceptionMetric):
     .. versionadded:: 0.4.6
     """
 
+    @reinit__is_reduced
+    def reset(self) -> None:
+
+        self._num_examples = 0
+
+        self._prob_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
+        self._total_kl_d = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
+
+        super(InceptionScore, self).reset()
+
     def __init__(
         self,
         num_features: Optional[int] = None,
@@ -98,15 +108,20 @@ class InceptionScore(_BaseInceptionMetric):
             device=device,
         )
 
-    @reinit__is_reduced
-    def reset(self) -> None:
+    @sync_all_reduce("_num_examples", "_prob_total", "_total_kl_d")
+    def compute(self) -> float:
 
-        self._num_examples = 0
+        if self._num_examples == 0:
+            raise NotComputableError("InceptionScore must have at least one example before it can be computed.")
 
-        self._prob_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
-        self._total_kl_d = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
+        mean_probs = self._prob_total / self._num_examples
+        log_mean_probs = torch.log(mean_probs + self._eps)
+        if log_mean_probs.dtype != self._prob_total.dtype:
+            log_mean_probs = log_mean_probs.to(self._prob_total)
+        excess_entropy = self._prob_total * log_mean_probs
+        avg_kl_d = torch.sum(self._total_kl_d - excess_entropy) / self._num_examples
 
-        super(InceptionScore, self).reset()
+        return torch.exp(avg_kl_d).item()
 
     @reinit__is_reduced
     def update(self, output: torch.Tensor) -> None:
@@ -122,18 +137,3 @@ class InceptionScore(_BaseInceptionMetric):
         self._num_examples += probabilities.shape[0]
         self._prob_total += prob_sum
         self._total_kl_d += kl_sum
-
-    @sync_all_reduce("_num_examples", "_prob_total", "_total_kl_d")
-    def compute(self) -> float:
-
-        if self._num_examples == 0:
-            raise NotComputableError("InceptionScore must have at least one example before it can be computed.")
-
-        mean_probs = self._prob_total / self._num_examples
-        log_mean_probs = torch.log(mean_probs + self._eps)
-        if log_mean_probs.dtype != self._prob_total.dtype:
-            log_mean_probs = log_mean_probs.to(self._prob_total)
-        excess_entropy = self._prob_total * log_mean_probs
-        avg_kl_d = torch.sum(self._total_kl_d - excess_entropy) / self._num_examples
-
-        return torch.exp(avg_kl_d).item()
