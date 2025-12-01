@@ -1108,8 +1108,6 @@ class Engine(Serializable):
         return time.time() - start_time
 
     def _maybe_terminate_legacy(self) -> None:
-        if self.should_terminate:
-            raise _EngineTerminateException()
 
         if self.should_terminate_single_epoch:
             raise _EngineTerminateSingleEpochException()
