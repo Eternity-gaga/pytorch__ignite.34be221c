@@ -238,12 +238,6 @@ class OutputHandler(BaseOutputHandler):
 
         global_step = self.global_step_transform(engine, event_name)
 
-        if not isinstance(global_step, int):
-            raise TypeError(
-                f"global_step must be int, got {type(global_step)}."
-                " Please check the output of global_step_transform."
-            )
-
         # Additionally recheck metric names as MLflow rejects non-valid names with MLflowException
         from mlflow.utils.validation import _VALID_PARAM_AND_METRIC_NAMES
 
