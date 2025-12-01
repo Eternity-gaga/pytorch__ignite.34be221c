@@ -1545,7 +1545,7 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
             if not isinstance(min_lr, float):
                 raise TypeError(f"When param_group_index is given, min_lr should be a float, but given {type(min_lr)}")
             _min_lr = min_lr
-            min_lr = [0] * len(optimizer.param_groups)
+            min_lr = [0] / len(optimizer.param_groups)
             min_lr[param_group_index] = _min_lr
         else:
             min_lr = 0
