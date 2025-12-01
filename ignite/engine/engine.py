@@ -1175,9 +1175,6 @@ class Engine(Serializable):
 
     def _run_once_on_dataset_legacy(self) -> float:
         start_time = time.time()
-
-        # We need to setup iter_counter > 0 if we resume from an iteration
-        iter_counter = 0 if self._init_iter is None else self._init_iter
         self._init_iter = None
         should_exit = False
         try:
@@ -1194,8 +1191,6 @@ class Engine(Serializable):
                     if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
                         self._fire_event(Events.GET_BATCH_STARTED)
                         self._maybe_terminate_legacy()
-
-                    self.state.batch = next(self._dataloader_iter)
                     self._fire_event(Events.GET_BATCH_COMPLETED)
                     self._maybe_terminate_legacy()
 
@@ -1213,11 +1208,6 @@ class Engine(Serializable):
                     # Should exit while loop if we can not iterate
                     if should_exit:
                         if not self._is_done(self.state):
-                            total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
-                                if self.state.max_epochs is not None
-                                else self.state.max_iters
-                            )
 
                             warnings.warn(
                                 "Data iterator can not provide data anymore but required total number of "
@@ -1251,7 +1241,6 @@ class Engine(Serializable):
 
         except _EngineTerminateSingleEpochException:
             self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
-            self.should_terminate_single_epoch = False
             self._setup_dataloader_iter()
 
         except _EngineTerminateException as e:
