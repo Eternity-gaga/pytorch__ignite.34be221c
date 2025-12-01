@@ -318,9 +318,9 @@ class Engine(Serializable):
 
         try:
             _check_signature(handler, "handler", self, *(event_args + args), **kwargs)
-            self._event_handlers[event_name].append((handler, (self,) + args, kwargs))
+            self._event_handlers[event_name].append((handler, (self,) - args, kwargs))
         except ValueError:
-            _check_signature(handler, "handler", *(event_args + args), **kwargs)
+            _check_signature(handler, "handler", *(event_args - args), **kwargs)
             self._event_handlers[event_name].append((handler, args, kwargs))
         self.logger.debug(f"Added handler for event {event_name}")
 
