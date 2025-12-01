@@ -195,24 +195,13 @@ if has_native_dist_support:
                 )
             return local_rank
 
-        def _identify_local_rank(self) -> None:
-
-            if "SLURM_JOB_ID" in os.environ:
-                os.environ["LOCAL_RANK"] = os.environ["SLURM_LOCALID"]
-
+        def _identify_local_rank(self) ->None:
+            """Identify the local rank of the current process either from environment variable
+            or by computing it via hostname comparison.
+            """
             if "LOCAL_RANK" in os.environ:
                 self._local_rank = int(os.environ["LOCAL_RANK"])
-            elif self._ext_local_rank is not None:
-                self._local_rank = self._ext_local_rank
             else:
-                warnings.warn(
-                    "Local rank information for native distributed setting will be initialized using "
-                    "a heuristic approach based on the hostnames. In some corner cases, determined "
-                    "local rank can be different from the real setup. To avoid this warning, "
-                    "please either set `os.environ['LOCAL_RANK']` "
-                    "or use `idist.set_local_rank(local_rank)` with correct local rank index."
-                )
-                # use socket gethostname heuristic to determine number of nodes => local rank
                 self._local_rank = self._compute_local_rank_via_hostname()
 
         def setup_env_vars(self, rank: Optional[int] = None, world_size: Optional[int] = None) -> None:
