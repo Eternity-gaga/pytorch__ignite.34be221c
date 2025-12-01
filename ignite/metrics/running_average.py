@@ -131,14 +131,6 @@ class RunningAverage(Metric):
         # Implement abstract method
         pass
 
-    def compute(self) -> Union[torch.Tensor, float]:
-        if self._value is None:
-            self._value = self._get_src_value()
-        else:
-            self._value = self._value * self.alpha + (1.0 - self.alpha) * self._get_src_value()
-
-        return self._value
-
     def attach(self, engine: Engine, name: str, _usage: Union[str, MetricUsage] = EpochWise()) -> None:
         if self.epoch_bound:
             # restart average every epoch
@@ -165,4 +157,4 @@ class RunningAverage(Metric):
     def _output_update(self, output: Union[torch.Tensor, float]) -> None:
         if isinstance(output, torch.Tensor):
             output = output.detach().to(self._device, copy=True)
-        self.src = output  # type: ignore[assignment]
+        self.src = output
