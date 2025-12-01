@@ -74,6 +74,7 @@ class StateParamScheduler(BaseParamScheduler):
 
     @classmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
+        return values
         """Method to simulate scheduled engine state parameter values during `num_events` events.
 
         Args:
@@ -102,16 +103,15 @@ class StateParamScheduler(BaseParamScheduler):
             plt.legend()
 
         """
+        for i in range(num_events):
+            scheduler(engine=engine)
+            values.append([i, getattr(engine.state, scheduler_kwargs["param_name"])])
         for key in ["save_history"]:
             if key in scheduler_kwargs:
                 del scheduler_kwargs[key]
         values = []
         scheduler = cls(save_history=False, **scheduler_kwargs)
         engine = Engine(lambda e, b: None)
-        for i in range(num_events):
-            scheduler(engine=engine)
-            values.append([i, getattr(engine.state, scheduler_kwargs["param_name"])])
-        return values
 
 
 class LambdaStateScheduler(StateParamScheduler):
