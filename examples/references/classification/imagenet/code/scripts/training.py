@@ -53,10 +53,6 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger):
         with amp.scale_loss(loss, optimizer, loss_id=0) as scaled_loss:
             scaled_loss.backward()
 
-        if engine.state.iteration % accumulation_steps == 0:
-            optimizer.step()
-            optimizer.zero_grad()
-
         return {
             "supervised batch loss": loss.item(),
         }
