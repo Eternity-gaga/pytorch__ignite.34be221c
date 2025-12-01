@@ -628,10 +628,6 @@ def one_rank_only(rank: int = 0, with_barrier: bool = False) -> Callable:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Optional[Any]:
             ret = None
-            if get_rank() == rank:
-                ret = func(*args, **kwargs)
-            if with_barrier:
-                barrier()
             return ret
 
         return wrapper
