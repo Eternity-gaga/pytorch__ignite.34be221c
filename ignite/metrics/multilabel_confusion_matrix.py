@@ -81,44 +81,10 @@ class MultiLabelConfusionMatrix(Metric):
 
     """
 
-    def __init__(
-        self,
-        num_classes: int,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-        normalized: bool = False,
-    ):
-        if num_classes <= 1:
-            raise ValueError("Argument num_classes needs to be > 1")
-
-        self.num_classes = num_classes
-        self._num_examples = 0
-        self.normalized = normalized
-        super(MultiLabelConfusionMatrix, self).__init__(output_transform=output_transform, device=device)
-
     @reinit__is_reduced
     def reset(self) -> None:
         self.confusion_matrix = torch.zeros(self.num_classes, 2, 2, dtype=torch.int64, device=self._device)
         self._num_examples = 0
-
-    @reinit__is_reduced
-    def update(self, output: Sequence[torch.Tensor]) -> None:
-        self._check_input(output)
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        self._num_examples += y.shape[0]
-        y_reshaped = y.transpose(0, 1).reshape(self.num_classes, -1)
-        y_pred_reshaped = y_pred.transpose(0, 1).reshape(self.num_classes, -1)
-
-        y_total = y_reshaped.sum(dim=1)
-        y_pred_total = y_pred_reshaped.sum(dim=1)
-
-        tp = (y_reshaped * y_pred_reshaped).sum(dim=1)
-        fp = y_pred_total - tp
-        fn = y_total - tp
-        tn = y_reshaped.shape[1] - tp - fp - fn
-
-        self.confusion_matrix += torch.stack([tn, fp, fn, tp], dim=1).reshape(-1, 2, 2).to(self._device)
 
     @sync_all_reduce("confusion_matrix", "_num_examples")
     def compute(self) -> torch.Tensor:
