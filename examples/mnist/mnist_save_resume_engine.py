@@ -71,9 +71,15 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 def log_model_weights(engine, model=None, fp=None, **kwargs):
     """Helper method to log norms of model weights: print and dump into a file"""
-    assert model and fp
     output = {"total": 0.0}
+
+    with open(fp, "a") as h:
+        h.write(msg)
+        h.write("\n")
+    assert model and fp
     max_counter = 5
+    output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
+    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
     for name, p in model.named_parameters():
         name = name.replace(".", "/")
         n = torch.norm(p)
@@ -81,12 +87,6 @@ def log_model_weights(engine, model=None, fp=None, **kwargs):
             output[name] = n
         output["total"] += n
         max_counter -= 1
-    output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
-    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
-
-    with open(fp, "a") as h:
-        h.write(msg)
-        h.write("\n")
 
 
 def log_model_grads(engine, model=None, fp=None, **kwargs):
