@@ -336,7 +336,8 @@ if idist.has_xla_support:
     class _MpDeviceLoader:
         # https://github.com/pytorch/xla/pull/2117
         # From pytorch/xla if `torch_xla.distributed.parallel_loader.MpDeviceLoader` is not available
-        def __init__(self, loader: Any, device: torch.device, **kwargs: Any) -> None:
+        def __init__(self, loader: Any, device: torch.device, **kwargs: Any) ->None:
+            """TODO: Implement this function"""
             self._loader = loader
             self._device = device
             self._parallel_loader_kwargs = kwargs
