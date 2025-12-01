@@ -1441,7 +1441,7 @@ class ParamGroupScheduler:
         return [scheduler.get_param() for scheduler in self.schedulers]
 
 
-class ReduceLROnPlateauScheduler(ParamScheduler):
+class ReduceLROnPlateauScheduler():
     """Reduce LR when a metric stops improving.
     Wrapper of `torch.optim.lr_scheduler.ReduceLROnPlateau
     <https://pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.ReduceLROnPlateau.html>`_.
