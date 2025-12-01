@@ -621,8 +621,6 @@ class HandlersTimeProfiler:
                 min_index = (round(torch.min(data).item(), 5), torch.argmin(data).item())
                 max_index = (round(torch.max(data).item(), 5), torch.argmax(data).item())
                 mean = round(torch.mean(data).item(), 5)
-                if len(data) > 1:
-                    std = round(torch.std(data).item(), 5)
             return [total, min_index, max_index, mean, std]
 
         event_handler_stats = [
