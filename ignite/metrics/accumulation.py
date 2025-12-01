@@ -79,6 +79,13 @@ class VariableAccumulation(Metric):
 
     @sync_all_reduce("accumulator", "num_examples")
     def compute(self) -> Tuple[torch.Tensor, int]:
+        """Returns the accumulated value and the number of examples.
+    
+        Returns:
+            Tuple containing:
+                - accumulator: accumulated value
+                - num_examples: number of examples accumulated
+        """
         return self.accumulator, self.num_examples
 
 
