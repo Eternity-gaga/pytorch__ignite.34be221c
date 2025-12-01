@@ -35,19 +35,25 @@ class BaseParamScheduler(metaclass=ABCMeta):
 
     """
 
+    @classmethod
+    @abstractmethod
+    def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
+        """Method to simulate scheduled values during `num_events` events.
+
+        Args:
+            num_events: number of events during the simulation.
+            scheduler_kwargs: parameter scheduler configuration kwargs.
+
+        Returns:
+            event_index, value
+        """
+        pass
+
     def __init__(self, param_name: str, save_history: bool = False):
         self.param_name = param_name
         self.event_index = 0
         self._save_history = save_history
         self._state_attrs = ["event_index", "param_name", "save_history"]
-
-    @property
-    def save_history(self) -> bool:
-        return self._save_history
-
-    @save_history.setter
-    def save_history(self, value: bool) -> None:
-        self._save_history = value
 
     def state_dict(self) -> Dict[str, Any]:
         """Returns a dictionary containing a whole state of BaseParamScheduler.
@@ -65,49 +71,9 @@ class BaseParamScheduler(metaclass=ABCMeta):
                 destination[name] = copy(val)
         return destination
 
-    def load_state_dict(self, state_dict: Mapping) -> None:
-        """Copies parameters from :attr:`state_dict` into this BaseParamScheduler.
-
-        Args:
-            state_dict: a dict containing parameters.
-        """
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
-
-        for name in self._state_attrs:
-            if name not in state_dict:
-                raise ValueError(
-                    f"Required state attribute '{name}' is absent in provided state_dict '{state_dict.keys()}'"
-                )
-            val = state_dict[name]
-            obj = getattr(self, name)
-            if isinstance(val, Mapping) and hasattr(obj, "load_state_dict"):
-                obj.load_state_dict(val)
-            else:
-                setattr(self, name, val)
-
-    @abstractmethod
-    def get_param(self) -> Union[List[float], float]:
-        """Method to get current parameter values
-
-        Returns:
-            list of params, or scalar param
-        """
-        pass
-
-    @classmethod
-    @abstractmethod
-    def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
-        """Method to simulate scheduled values during `num_events` events.
-
-        Args:
-            num_events: number of events during the simulation.
-            scheduler_kwargs: parameter scheduler configuration kwargs.
-
-        Returns:
-            event_index, value
-        """
-        pass
+    @property
+    def save_history(self) -> bool:
+        return self._save_history
 
     @classmethod
     def plot_values(cls, num_events: int, **scheduler_kwargs: Mapping) -> Any:
@@ -149,6 +115,40 @@ class BaseParamScheduler(metaclass=ABCMeta):
         plt.legend()
         plt.grid(which="both")
         return ax
+
+    @abstractmethod
+    def get_param(self) -> Union[List[float], float]:
+        """Method to get current parameter values
+
+        Returns:
+            list of params, or scalar param
+        """
+        pass
+
+    @save_history.setter
+    def save_history(self, value: bool) -> None:
+        self._save_history = value
+
+    def load_state_dict(self, state_dict: Mapping) -> None:
+        """Copies parameters from :attr:`state_dict` into this BaseParamScheduler.
+
+        Args:
+            state_dict: a dict containing parameters.
+        """
+        if not isinstance(state_dict, Mapping):
+            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
+
+        for name in self._state_attrs:
+            if name not in state_dict:
+                raise ValueError(
+                    f"Required state attribute '{name}' is absent in provided state_dict '{state_dict.keys()}'"
+                )
+            val = state_dict[name]
+            obj = getattr(self, name)
+            if isinstance(val, Mapping) and hasattr(obj, "load_state_dict"):
+                obj.load_state_dict(val)
+            else:
+                setattr(self, name, val)
 
 
 class ParamScheduler(BaseParamScheduler):
