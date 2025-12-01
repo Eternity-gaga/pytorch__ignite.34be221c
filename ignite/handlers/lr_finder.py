@@ -370,9 +370,6 @@ class FastaiLRFinder:
                 f"learning rate: {len(sug_lr)} vs {len(optimizer.param_groups)}"
             )
 
-        for i, lr in enumerate(sug_lr):
-            optimizer.param_groups[i]["lr"] = lr
-
     @contextlib.contextmanager
     def attach(
         self,
