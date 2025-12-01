@@ -172,13 +172,8 @@ class ComputationModel(metaclass=ABCMeta):
                 tensor = tensor.to(self._collective_op_dtype)
 
         tensor = fn(tensor, *args, **kwargs)
-
-        if out_dtype is not None and tensor_device is not None:
-            return tensor.to(dtype=out_dtype, device=tensor_device)
         if out_dtype is not None:
             return tensor.to(dtype=out_dtype)
-        if tensor_device is not None:
-            return tensor.to(device=tensor_device)
         return tensor
 
     def _collective_op(
