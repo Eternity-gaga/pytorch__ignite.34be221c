@@ -70,20 +70,11 @@ if has_xla_support:
         def get_local_rank(self) -> int:
             return xm.get_local_ordinal()
 
-        def get_rank(self) -> int:
-            return xm.get_ordinal()
-
         def get_world_size(self) -> int:
             return xm.xrt_world_size()
 
         def get_nproc_per_node(self) -> int:
             return cast(int, self._nproc_per_node)
-
-        def get_nnodes(self) -> int:
-            return cast(int, self._nnodes)
-
-        def get_node_rank(self) -> int:
-            return cast(int, self._node)
 
         def device(self) -> torch.device:
             dev = torch_xla._XLAC._xla_get_default_device()
@@ -106,27 +97,6 @@ if has_xla_support:
             fn(local_rank, *args, **kwargs_dict)
             finalize()
 
-        @staticmethod
-        def spawn(
-            fn: Callable,
-            args: Tuple,
-            kwargs_dict: Optional[Mapping] = None,
-            nproc_per_node: int = 1,
-            nnodes: int = 1,
-            node_rank: int = 0,
-            backend: str = XLA_TPU,
-            **kwargs: Any,
-        ) -> None:
-            if "start_method" not in kwargs:
-                kwargs["start_method"] = "fork"
-
-            xmp.spawn(
-                _XlaDistModel._dist_worker_task_fn,
-                args=(backend, fn, args, kwargs_dict),
-                nprocs=nproc_per_node,
-                **kwargs,
-            )
-
         _collective_op_dtype = torch.float32
         _reduce_op_map = {
             "SUM": "sum",
@@ -144,18 +114,6 @@ if has_xla_support:
             xm.all_reduce(op, [tensor], groups=group)
             return tensor
 
-        def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
-            # from https://github.com/jysohn23/xla/blob/model-parallel-colab/Gather_Scatter_Broadcast_PyTorch_XLA.ipynb
-
-            if group is not None and (not isinstance(group, list) or not all(isinstance(item, int) for item in group)):
-                raise ValueError("Argument group should be list of int")
-
-            group_size = self.get_world_size()
-            output = torch.zeros((group_size,) + tensor.shape, dtype=tensor.dtype, device=tensor.device)
-            output[self.get_rank() % group_size] = tensor
-            xm.all_reduce("sum", [output], groups=group)
-            return output.reshape(-1, *output.shape[2:])
-
         def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
             return [ranks]
 
@@ -168,8 +126,3 @@ if has_xla_support:
 
         def barrier(self) -> None:
             xm.rendezvous("barrier")
-
-        def _check_group_type(self, group: Optional[Any]) -> bool:
-            if isinstance(group, list) and all(isinstance(item, int) for item in group):
-                return True
-            return False
