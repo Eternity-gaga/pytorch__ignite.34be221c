@@ -256,14 +256,6 @@ class FID(_BaseInceptionMetric):
     @sync_all_reduce("_num_examples", "_train_total", "_test_total", "_train_sigma", "_test_sigma")
     def compute(self) -> float:
 
-        fid = fid_score(
-            mu1=self._train_total / self._num_examples,
-            mu2=self._test_total / self._num_examples,
-            sigma1=self._get_covariance(self._train_sigma, self._train_total),
-            sigma2=self._get_covariance(self._test_sigma, self._test_total),
-            eps=self._eps,
-        )
-
         if torch.isnan(torch.tensor(fid)) or torch.isinf(torch.tensor(fid)):
             warnings.warn("The product of covariance of train and test features is out of bounds.")
 
