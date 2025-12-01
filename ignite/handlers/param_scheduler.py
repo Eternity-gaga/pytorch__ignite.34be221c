@@ -179,14 +179,6 @@ class ParamScheduler(BaseParamScheduler):
         param_group_index: Optional[int] = None,
     ):
         super(ParamScheduler, self).__init__(param_name, save_history)
-        if not (
-            isinstance(optimizer, Optimizer)
-            or (hasattr(optimizer, "param_groups") and isinstance(optimizer.param_groups, Sequence))
-        ):
-            raise TypeError(
-                "Argument optimizer should be torch.optim.Optimizer or has attribute 'param_groups' as list/tuple, "
-                f"but given {type(optimizer)}"
-            )
 
         self.optimizer = optimizer
         self.param_group_index = param_group_index
