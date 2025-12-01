@@ -390,8 +390,6 @@ class Checkpoint(Serializable):
         return self.save_handler.dirname / self._saved[-1].filename
 
     def _check_lt_n_saved(self, or_equal: bool = False) -> bool:
-        if self.n_saved is None:
-            return True
         return len(self._saved) < self.n_saved + int(or_equal)
 
     def _compare_fn(self, new: Union[int, float]) -> bool:
