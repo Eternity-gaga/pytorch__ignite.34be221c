@@ -43,6 +43,87 @@ class BasicTimeProfiler:
         Events.INTERRUPT,
     ]
 
+    def _as_first_epoch_completed(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+
+    def _as_last_iter_completed(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        i = engine.state.iteration - 1
+        self.event_handlers_times[Events.ITERATION_COMPLETED][i] = t
+
+    def _as_first_epoch_started(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+
+    def _as_first_get_batch_started(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+        self._dataflow_timer.reset()
+
+    def get_results(self) -> Dict[str, Dict[str, Any]]:
+        """
+        Method to fetch the aggregated profiler results after the engine is run
+
+        .. code-block:: python
+
+            results = profiler.get_results()
+
+        """
+        total_eh_time: Union[int, torch.Tensor] = sum(
+            [(self.event_handlers_times[e]).sum() for e in Events if e not in self.events_to_ignore]
+        )
+        event_handlers_stats = dict(
+            [
+                (str(e.name).replace(".", "_"), self._compute_basic_stats(self.event_handlers_times[e]))
+                for e in Events
+                if e not in self.events_to_ignore
+            ]
+            + [("total_time", total_eh_time)]
+        )
+
+        return OrderedDict(
+            [
+                ("processing_stats", self._compute_basic_stats(self.processing_times)),
+                ("dataflow_stats", self._compute_basic_stats(self.dataflow_times)),
+                ("event_handlers_stats", event_handlers_stats),
+                (
+                    "event_handlers_names",
+                    {str(e.name).replace(".", "_") + "_names": v for e, v in self.event_handlers_names.items()},
+                ),
+            ]
+        )
+
+    def _as_last_get_batch_started(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        i = engine.state.iteration - 1
+        self.event_handlers_times[Events.GET_BATCH_STARTED][i] = t
+
+    @staticmethod
+    def _compute_basic_stats(data: torch.Tensor) -> Dict[str, Union[str, float, Tuple[float, float]]]:
+        # compute on non-zero data:
+        data = data[data > 0]
+        out: List[Tuple[str, Union[str, float, Tuple[float, float]]]] = [
+            ("total", torch.sum(data).item() if len(data) > 0 else "not yet triggered")
+        ]
+        if len(data) > 1:
+            out.extend(
+                [
+                    ("min/index", (torch.min(data).item(), torch.argmin(data).item())),
+                    ("max/index", (torch.max(data).item(), torch.argmax(data).item())),
+                    ("mean", torch.mean(data).item()),
+                    ("std", torch.std(data).item()),
+                ]
+            )
+        return OrderedDict(out)
+
+    def _as_last_iter_started(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        i = engine.state.iteration - 1
+        self.event_handlers_times[Events.ITERATION_STARTED][i] = t
+
+        self._processing_timer.reset()
+
+    def _as_last_started(self, engine: Engine) -> None:
+        self.event_handlers_times[Events.STARTED][0] = self._event_handlers_timer.value()
+
     def __init__(self) -> None:
         self._dataflow_timer = Timer()
         self._processing_timer = Timer()
@@ -80,121 +161,11 @@ class BasicTimeProfiler:
             self._as_last_completed,
         ]
 
-    def _reset(self, num_epochs: int, total_num_iters: int) -> None:
-        self.dataflow_times = torch.zeros(total_num_iters)
-        self.processing_times = torch.zeros(total_num_iters)
-        self.event_handlers_times = {
-            Events.STARTED: torch.zeros(1),
-            Events.COMPLETED: torch.zeros(1),
-            Events.EPOCH_STARTED: torch.zeros(num_epochs),
-            Events.EPOCH_COMPLETED: torch.zeros(num_epochs),
-            Events.ITERATION_STARTED: torch.zeros(total_num_iters),
-            Events.ITERATION_COMPLETED: torch.zeros(total_num_iters),
-            Events.GET_BATCH_COMPLETED: torch.zeros(total_num_iters),
-            Events.GET_BATCH_STARTED: torch.zeros(total_num_iters),
-        }
-
-    def _as_first_started(self, engine: Engine) -> None:
-        if hasattr(engine.state.dataloader, "__len__"):
-            num_iters_per_epoch = len(engine.state.dataloader)  # type: ignore[arg-type]
-        else:
-            if engine.state.epoch_length is None:
-                raise ValueError(
-                    "As epoch_length is not set, we can not use BasicTimeProfiler in this case."
-                    "Please, set trainer.run(..., epoch_length=epoch_length) in order to fix this."
-                )
-            num_iters_per_epoch = engine.state.epoch_length
-
-        self.max_epochs = cast(int, engine.state.max_epochs)
-        self.total_num_iters = self.max_epochs * num_iters_per_epoch
-        self._reset(self.max_epochs, self.total_num_iters)
-
-        self.event_handlers_names = {
-            e: [
-                h.__qualname__ if hasattr(h, "__qualname__") else h.__class__.__name__
-                for (h, _, _) in engine._event_handlers[e]
-                if "BasicTimeProfiler." not in repr(h)  # avoid adding internal handlers into output
-            ]
-            for e in Events
-            if e not in self.events_to_ignore
-        }
-
-        # Setup all other handlers:
-        engine._event_handlers[Events.STARTED].append((self._as_last_started, (engine,), {}))
-
-        for e, m in zip(self._events, self._fmethods):
-            engine._event_handlers[e].insert(0, (m, (engine,), {}))
-
-        for e, m in zip(self._events, self._lmethods):
-            engine._event_handlers[e].append((m, (engine,), {}))
-
-        # Let's go
-        self._event_handlers_timer.reset()
-
-    def _as_last_started(self, engine: Engine) -> None:
-        self.event_handlers_times[Events.STARTED][0] = self._event_handlers_timer.value()
-
-    def _as_first_epoch_started(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-
-    def _as_last_epoch_started(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        e = engine.state.epoch - 1
-        self.event_handlers_times[Events.EPOCH_STARTED][e] = t
-
-    def _as_first_get_batch_started(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-        self._dataflow_timer.reset()
-
-    def _as_last_get_batch_started(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        i = engine.state.iteration - 1
-        self.event_handlers_times[Events.GET_BATCH_STARTED][i] = t
-
-    def _as_first_get_batch_completed(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-
-    def _as_last_get_batch_completed(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        i = engine.state.iteration - 1
-        self.event_handlers_times[Events.GET_BATCH_COMPLETED][i] = t
-
-        d = self._dataflow_timer.value()
-        self.dataflow_times[i] = d
-
-        self._dataflow_timer.reset()
-
-    def _as_first_iter_started(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-
-    def _as_last_iter_started(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        i = engine.state.iteration - 1
-        self.event_handlers_times[Events.ITERATION_STARTED][i] = t
-
-        self._processing_timer.reset()
-
     def _as_first_iter_completed(self, engine: Engine) -> None:
         t = self._processing_timer.value()
         i = engine.state.iteration - 1
         self.processing_times[i] = t
 
-        self._event_handlers_timer.reset()
-
-    def _as_last_iter_completed(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        i = engine.state.iteration - 1
-        self.event_handlers_times[Events.ITERATION_COMPLETED][i] = t
-
-    def _as_first_epoch_completed(self, engine: Engine) -> None:
-        self._event_handlers_timer.reset()
-
-    def _as_last_epoch_completed(self, engine: Engine) -> None:
-        t = self._event_handlers_timer.value()
-        e = engine.state.epoch - 1
-        self.event_handlers_times[Events.EPOCH_COMPLETED][e] = t
-
-    def _as_first_completed(self, engine: Engine) -> None:
         self._event_handlers_timer.reset()
 
     def _as_last_completed(self, engine: Engine) -> None:
@@ -209,6 +180,9 @@ class BasicTimeProfiler:
         for e, m in zip(self._events, self._lmethods):
             engine.remove_event_handler(m, e)
 
+    def _as_first_completed(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+
     def attach(self, engine: Engine) -> None:
         """Attach BasicTimeProfiler to the given engine.
 
@@ -221,135 +195,19 @@ class BasicTimeProfiler:
         if not engine.has_event_handler(self._as_first_started):
             engine._event_handlers[Events.STARTED].insert(0, (self._as_first_started, (engine,), {}))
 
-    @staticmethod
-    def _compute_basic_stats(data: torch.Tensor) -> Dict[str, Union[str, float, Tuple[float, float]]]:
-        # compute on non-zero data:
-        data = data[data > 0]
-        out: List[Tuple[str, Union[str, float, Tuple[float, float]]]] = [
-            ("total", torch.sum(data).item() if len(data) > 0 else "not yet triggered")
-        ]
-        if len(data) > 1:
-            out.extend(
-                [
-                    ("min/index", (torch.min(data).item(), torch.argmin(data).item())),
-                    ("max/index", (torch.max(data).item(), torch.argmax(data).item())),
-                    ("mean", torch.mean(data).item()),
-                    ("std", torch.std(data).item()),
-                ]
-            )
-        return OrderedDict(out)
-
-    def get_results(self) -> Dict[str, Dict[str, Any]]:
-        """
-        Method to fetch the aggregated profiler results after the engine is run
-
-        .. code-block:: python
-
-            results = profiler.get_results()
-
-        """
-        total_eh_time: Union[int, torch.Tensor] = sum(
-            [(self.event_handlers_times[e]).sum() for e in Events if e not in self.events_to_ignore]
-        )
-        event_handlers_stats = dict(
-            [
-                (str(e.name).replace(".", "_"), self._compute_basic_stats(self.event_handlers_times[e]))
-                for e in Events
-                if e not in self.events_to_ignore
-            ]
-            + [("total_time", total_eh_time)]
-        )
-
-        return OrderedDict(
-            [
-                ("processing_stats", self._compute_basic_stats(self.processing_times)),
-                ("dataflow_stats", self._compute_basic_stats(self.dataflow_times)),
-                ("event_handlers_stats", event_handlers_stats),
-                (
-                    "event_handlers_names",
-                    {str(e.name).replace(".", "_") + "_names": v for e, v in self.event_handlers_names.items()},
-                ),
-            ]
-        )
-
-    def write_results(self, output_path: str) -> None:
-        """
-        Method to store the unaggregated profiling results to a csv file
-
-        Args:
-            output_path: file output path containing a filename
-
-        .. code-block:: python
-
-            profiler.write_results('path_to_dir/awesome_filename.csv')
-
-        Examples:
-            .. code-block:: text
-
-                -----------------------------------------------------------------
-                epoch iteration processing_stats dataflow_stats Event_STARTED ...
-                1.0     1.0        0.00003         0.252387        0.125676
-                1.0     2.0        0.00029         0.252342        0.125123
-
-        """
-        try:
-            import pandas as pd
-        except ImportError:
-            raise ModuleNotFoundError("Need pandas to write results as files")
-
-        iters_per_epoch = self.total_num_iters // self.max_epochs
-
-        epochs = torch.arange(self.max_epochs, dtype=torch.float32).repeat_interleave(iters_per_epoch) + 1
-        iterations = torch.arange(self.total_num_iters, dtype=torch.float32) + 1
-        processing_stats = self.processing_times
-        dataflow_stats = self.dataflow_times
-
-        event_started = self.event_handlers_times[Events.STARTED].repeat_interleave(self.total_num_iters)
-        event_completed = self.event_handlers_times[Events.COMPLETED].repeat_interleave(self.total_num_iters)
-        event_epoch_started = self.event_handlers_times[Events.EPOCH_STARTED].repeat_interleave(iters_per_epoch)
-        event_epoch_completed = self.event_handlers_times[Events.EPOCH_COMPLETED].repeat_interleave(iters_per_epoch)
-
-        event_iter_started = self.event_handlers_times[Events.ITERATION_STARTED]
-        event_iter_completed = self.event_handlers_times[Events.ITERATION_COMPLETED]
-        event_batch_started = self.event_handlers_times[Events.GET_BATCH_STARTED]
-        event_batch_completed = self.event_handlers_times[Events.GET_BATCH_COMPLETED]
-
-        results_dump = torch.stack(
-            [
-                epochs,
-                iterations,
-                processing_stats,
-                dataflow_stats,
-                event_started,
-                event_completed,
-                event_epoch_started,
-                event_epoch_completed,
-                event_iter_started,
-                event_iter_completed,
-                event_batch_started,
-                event_batch_completed,
-            ],
-            dim=1,
-        ).numpy()
-
-        results_df = pd.DataFrame(
-            data=results_dump,
-            columns=[
-                "epoch",
-                "iteration",
-                "processing_stats",
-                "dataflow_stats",
-                "Event_STARTED",
-                "Event_COMPLETED",
-                "Event_EPOCH_STARTED",
-                "Event_EPOCH_COMPLETED",
-                "Event_ITERATION_STARTED",
-                "Event_ITERATION_COMPLETED",
-                "Event_GET_BATCH_STARTED",
-                "Event_GET_BATCH_COMPLETED",
-            ],
-        )
-        results_df.to_csv(output_path, index=False)
+    def _reset(self, num_epochs: int, total_num_iters: int) -> None:
+        self.dataflow_times = torch.zeros(total_num_iters)
+        self.processing_times = torch.zeros(total_num_iters)
+        self.event_handlers_times = {
+            Events.STARTED: torch.zeros(1),
+            Events.COMPLETED: torch.zeros(1),
+            Events.EPOCH_STARTED: torch.zeros(num_epochs),
+            Events.EPOCH_COMPLETED: torch.zeros(num_epochs),
+            Events.ITERATION_STARTED: torch.zeros(total_num_iters),
+            Events.ITERATION_COMPLETED: torch.zeros(total_num_iters),
+            Events.GET_BATCH_COMPLETED: torch.zeros(total_num_iters),
+            Events.GET_BATCH_STARTED: torch.zeros(total_num_iters),
+        }
 
     @staticmethod
     def print_results(results: Dict) -> str:
@@ -456,6 +314,148 @@ Event handlers:
         )
         print(output_message)
         return output_message
+
+    def _as_first_iter_started(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+
+    def _as_last_epoch_started(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        e = engine.state.epoch - 1
+        self.event_handlers_times[Events.EPOCH_STARTED][e] = t
+
+    def _as_first_get_batch_completed(self, engine: Engine) -> None:
+        self._event_handlers_timer.reset()
+
+    def _as_first_started(self, engine: Engine) -> None:
+        if hasattr(engine.state.dataloader, "__len__"):
+            num_iters_per_epoch = len(engine.state.dataloader)  # type: ignore[arg-type]
+        else:
+            if engine.state.epoch_length is None:
+                raise ValueError(
+                    "As epoch_length is not set, we can not use BasicTimeProfiler in this case."
+                    "Please, set trainer.run(..., epoch_length=epoch_length) in order to fix this."
+                )
+            num_iters_per_epoch = engine.state.epoch_length
+
+        self.max_epochs = cast(int, engine.state.max_epochs)
+        self.total_num_iters = self.max_epochs * num_iters_per_epoch
+        self._reset(self.max_epochs, self.total_num_iters)
+
+        self.event_handlers_names = {
+            e: [
+                h.__qualname__ if hasattr(h, "__qualname__") else h.__class__.__name__
+                for (h, _, _) in engine._event_handlers[e]
+                if "BasicTimeProfiler." not in repr(h)  # avoid adding internal handlers into output
+            ]
+            for e in Events
+            if e not in self.events_to_ignore
+        }
+
+        # Setup all other handlers:
+        engine._event_handlers[Events.STARTED].append((self._as_last_started, (engine,), {}))
+
+        for e, m in zip(self._events, self._fmethods):
+            engine._event_handlers[e].insert(0, (m, (engine,), {}))
+
+        for e, m in zip(self._events, self._lmethods):
+            engine._event_handlers[e].append((m, (engine,), {}))
+
+        # Let's go
+        self._event_handlers_timer.reset()
+
+    def _as_last_epoch_completed(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        e = engine.state.epoch - 1
+        self.event_handlers_times[Events.EPOCH_COMPLETED][e] = t
+
+    def _as_last_get_batch_completed(self, engine: Engine) -> None:
+        t = self._event_handlers_timer.value()
+        i = engine.state.iteration - 1
+        self.event_handlers_times[Events.GET_BATCH_COMPLETED][i] = t
+
+        d = self._dataflow_timer.value()
+        self.dataflow_times[i] = d
+
+        self._dataflow_timer.reset()
+
+    def write_results(self, output_path: str) -> None:
+        """
+        Method to store the unaggregated profiling results to a csv file
+
+        Args:
+            output_path: file output path containing a filename
+
+        .. code-block:: python
+
+            profiler.write_results('path_to_dir/awesome_filename.csv')
+
+        Examples:
+            .. code-block:: text
+
+                -----------------------------------------------------------------
+                epoch iteration processing_stats dataflow_stats Event_STARTED ...
+                1.0     1.0        0.00003         0.252387        0.125676
+                1.0     2.0        0.00029         0.252342        0.125123
+
+        """
+        try:
+            import pandas as pd
+        except ImportError:
+            raise ModuleNotFoundError("Need pandas to write results as files")
+
+        iters_per_epoch = self.total_num_iters // self.max_epochs
+
+        epochs = torch.arange(self.max_epochs, dtype=torch.float32).repeat_interleave(iters_per_epoch) + 1
+        iterations = torch.arange(self.total_num_iters, dtype=torch.float32) + 1
+        processing_stats = self.processing_times
+        dataflow_stats = self.dataflow_times
+
+        event_started = self.event_handlers_times[Events.STARTED].repeat_interleave(self.total_num_iters)
+        event_completed = self.event_handlers_times[Events.COMPLETED].repeat_interleave(self.total_num_iters)
+        event_epoch_started = self.event_handlers_times[Events.EPOCH_STARTED].repeat_interleave(iters_per_epoch)
+        event_epoch_completed = self.event_handlers_times[Events.EPOCH_COMPLETED].repeat_interleave(iters_per_epoch)
+
+        event_iter_started = self.event_handlers_times[Events.ITERATION_STARTED]
+        event_iter_completed = self.event_handlers_times[Events.ITERATION_COMPLETED]
+        event_batch_started = self.event_handlers_times[Events.GET_BATCH_STARTED]
+        event_batch_completed = self.event_handlers_times[Events.GET_BATCH_COMPLETED]
+
+        results_dump = torch.stack(
+            [
+                epochs,
+                iterations,
+                processing_stats,
+                dataflow_stats,
+                event_started,
+                event_completed,
+                event_epoch_started,
+                event_epoch_completed,
+                event_iter_started,
+                event_iter_completed,
+                event_batch_started,
+                event_batch_completed,
+            ],
+            dim=1,
+        ).numpy()
+
+        results_df = pd.DataFrame(
+            data=results_dump,
+            columns=[
+                "epoch",
+                "iteration",
+                "processing_stats",
+                "dataflow_stats",
+                "Event_STARTED",
+                "Event_COMPLETED",
+                "Event_EPOCH_STARTED",
+                "Event_EPOCH_COMPLETED",
+                "Event_ITERATION_STARTED",
+                "Event_ITERATION_COMPLETED",
+                "Event_GET_BATCH_STARTED",
+                "Event_GET_BATCH_COMPLETED",
+            ],
+        )
+        results_df.to_csv(output_path, index=False)
 
 
 class HandlersTimeProfiler:
