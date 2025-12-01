@@ -74,18 +74,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
         if not isinstance(state_dict, Mapping):
             raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
-        for name in self._state_attrs:
-            if name not in state_dict:
-                raise ValueError(
-                    f"Required state attribute '{name}' is absent in provided state_dict '{state_dict.keys()}'"
-                )
-            val = state_dict[name]
-            obj = getattr(self, name)
-            if isinstance(val, Mapping) and hasattr(obj, "load_state_dict"):
-                obj.load_state_dict(val)
-            else:
-                setattr(self, name, val)
-
     @abstractmethod
     def get_param(self) -> Union[List[float], float]:
         """Method to get current parameter values
