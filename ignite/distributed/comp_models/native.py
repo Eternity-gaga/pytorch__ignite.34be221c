@@ -40,270 +40,31 @@ if has_native_dist_support:
         name = "native-dist"
         available_backends = tuple(name for name in [NCCL, GLOO, MPI] if getattr(dist, f"is_{name}_available")())
 
-        @staticmethod
-        def create_from_context() -> Optional["_NativeDistModel"]:
-            if not (dist.is_available() and dist.is_initialized()):
-                return None
-            return _NativeDistModel()
-
-        @staticmethod
-        def create_from_backend(
-            backend: str,
-            init_method: Optional[str] = None,
-            world_size: Optional[int] = None,
-            rank: Optional[int] = None,
-            **kwargs: Any,
-        ) -> "_NativeDistModel":
-            if backend not in _NativeDistModel.available_backends:
-                raise ValueError(f"Backend should be one of '{_NativeDistModel.available_backends}'")
-
-            if dist.is_available() and dist.is_initialized():
-                raise RuntimeError("Can not create new distributed process group if default one is already initialized")
-
-            if init_method is None:
-                if world_size is not None or rank is not None:
-                    raise ValueError("Arguments rank and world_size should be None if no init_method is provided")
-            else:
-                has_rank = rank is not None
-                has_ws = world_size is not None
-                if (has_rank or has_ws) and (not has_rank or not has_ws):
-                    raise ValueError(f"Both rank and world_size should be provided, but given {rank} and {world_size}")
-
-            return _NativeDistModel(
-                backend=backend, init_method=init_method, world_size=world_size, rank=rank, **kwargs
-            )
-
-        def __init__(
-            self,
-            backend: Optional[str] = None,
-            timeout: Optional[int] = None,
-            init_method: Optional[str] = None,
-            world_size: Optional[int] = None,
-            rank: Optional[int] = None,
-            **kwargs: Any,
-        ) -> None:
-            """This is a private method. Please, use `create_from_backend` or `create_from_context`"""
-            super(_NativeDistModel, self).__init__()
-            self._env_backup: Optional[Dict[str, str]] = None
-            self._local_rank: Optional[int] = None
-            self._master_port: Optional[int] = None
-            self._master_addr: Optional[str] = None
-            self._init_method: Optional[str] = None
-            if backend is not None:
-                self._create_from_backend(
-                    backend, timeout=timeout, init_method=init_method, world_size=world_size, rank=rank, **kwargs
-                )
-            else:
-                self._init_from_context()
-
-        def _create_from_backend(
-            self,
-            backend: str,
-            timeout: Optional[int] = None,
-            init_method: Optional[str] = None,
-            world_size: Optional[int] = None,
-            rank: Optional[int] = None,
-            **kwargs: Any,
-        ) -> None:
-            if backend == dist.Backend.NCCL and not torch.cuda.is_available():
-                raise RuntimeError("Nccl backend is required but no cuda capable devices")
-            self._backend = backend
-            self.setup_env_vars(rank, world_size)
-
-            init_pg_kwargs: Dict[str, Any] = {}
-            if timeout is not None:
-                init_pg_kwargs["timeout"] = timeout
-
-            if init_method is None:
-                init_method = "env://"
-
-            if "env" not in init_method:
-                init_pg_kwargs["world_size"] = int(os.environ["WORLD_SIZE"])
-                init_pg_kwargs["rank"] = int(os.environ["RANK"])
-            self._init_method = init_method
-
-            dist.init_process_group(backend, init_method=init_method, **init_pg_kwargs)
-
-            if torch.cuda.is_available():
-                torch.cuda.set_device(self._local_rank)
-
-            # Call barrier after init_process_group as in
-            # https://github.com/facebookresearch/maskrcnn-benchmark/issues/172
-            # Define device ids for NCCL to avoid warnings
-            # [W ProcessGroupNCCL.cpp:1569] Rank 0 using best-guess GPU 0 to perform barrier as devices used by
-            # this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping
-            # is incorrect.Specify device_ids in barrier() to force use of a particular device.
-            if backend == dist.Backend.NCCL and Version(torch.__version__) >= Version("1.8.0"):
-                device_ids = [torch.cuda.current_device()]
-                dist.barrier(device_ids=device_ids)
-            else:
-                # For older versions there is no device_ids arg
-                dist.barrier()
-
-            self._setup_attrs()
-
-        def _init_from_context(self) -> None:
-            self._backend = dist.get_backend()
-            self._identify_local_rank()
-            self._setup_attrs()
-
-        def _compute_nproc_per_node(self) -> int:
-            local_rank = self.get_local_rank()
-            # Create new cpu group to get nproc_per_node such we avoid using
-            # badly configured NCCL
-            gloo_group = dist.new_group(backend="gloo")
-            tensor = torch.tensor([local_rank + 1]).to("cpu")
-            dist.all_reduce(tensor, op=dist.ReduceOp.MAX, group=gloo_group)
-            dist.destroy_process_group(gloo_group)
-            return int(tensor.item())
-
-        def _get_all_hostnames(self) -> List[Tuple[str, ...]]:
-            import socket
-
-            device = "cpu"
-            if torch.cuda.is_available():
-                index = torch.cuda.current_device()
-                device = f"cuda:{index}"
-            hostname = socket.gethostname()
-            name = torch.tensor(bytearray(hostname, "utf-8")).to(device)
-            padded_t_name = torch.zeros(256, device=device, dtype=torch.long)
-            padded_t_name[: len(name)] = name
-            out_t_names = [torch.zeros_like(padded_t_name) for _ in range(self.get_world_size())]
-            dist.all_gather(out_t_names, padded_t_name)
-            return [tuple(t.cpu().tolist()) for t in out_t_names]
-
-        @staticmethod
-        def _compute_node_and_local_ranks(rank: int, hostnames: List[Tuple[str, ...]]) -> Tuple[int, int]:
-            from collections import Counter
-
-            c: Counter = Counter(hostnames)
-            sizes = torch.tensor([0] + list(c.values()))
-            cumsum_sizes = torch.cumsum(sizes, dim=0)
-            node_rank = (rank // cumsum_sizes[1:]).clamp(0, 1).sum().item()
-            local_rank = rank - cumsum_sizes[node_rank].item()
-            return int(local_rank), node_rank
-
-        def _compute_local_rank_via_hostname(self) -> int:
-            # get all hostnames
-            hostnames = self._get_all_hostnames()
-            local_rank, self._node = self._compute_node_and_local_ranks(self.get_rank(), hostnames)
-
-            if local_rank < 0 or self._node < 0:
-                raise ValueError(
-                    "Failed to correctly estimate local rank. "
-                    f"Debugging info: local rank: {local_rank}, node rank: {self._node}, hostnames: {hostnames}"
-                )
-            return local_rank
-
-        def _identify_local_rank(self) -> None:
-
-            if "SLURM_JOB_ID" in os.environ:
-                os.environ["LOCAL_RANK"] = os.environ["SLURM_LOCALID"]
-
-            if "LOCAL_RANK" in os.environ:
-                self._local_rank = int(os.environ["LOCAL_RANK"])
-            elif self._ext_local_rank is not None:
-                self._local_rank = self._ext_local_rank
-            else:
-                warnings.warn(
-                    "Local rank information for native distributed setting will be initialized using "
-                    "a heuristic approach based on the hostnames. In some corner cases, determined "
-                    "local rank can be different from the real setup. To avoid this warning, "
-                    "please either set `os.environ['LOCAL_RANK']` "
-                    "or use `idist.set_local_rank(local_rank)` with correct local rank index."
-                )
-                # use socket gethostname heuristic to determine number of nodes => local rank
-                self._local_rank = self._compute_local_rank_via_hostname()
-
-        def setup_env_vars(self, rank: Optional[int] = None, world_size: Optional[int] = None) -> None:
-
-            self._env_backup = os.environ.copy()
-
-            if "SLURM_JOB_ID" in os.environ:
-                if rank is not None or world_size is not None:
-                    raise ValueError("Arguments rank and world_size should not be specified with SLURM")
-                self._setup_env_in_slurm()
-            else:
-                env_vars = ["RANK", "LOCAL_RANK", "WORLD_SIZE"]
-                all_env_vars_defined = [k in os.environ for k in env_vars]
-                # check if all necessary env vars are set
-                # if partially defined raise an error
-                if any(all_env_vars_defined) and not all(all_env_vars_defined):
-                    raise RuntimeError(f"PyTorch distributed configuration should define env variables '{env_vars}'")
-
-                os.environ["RANK"] = os.environ.get("RANK", f"{rank if rank is not None else 0}")
-                os.environ["WORLD_SIZE"] = os.environ.get(
-                    "WORLD_SIZE", f"{world_size if world_size is not None else 1}"
-                )
-                os.environ["LOCAL_RANK"] = os.environ.get("LOCAL_RANK", "0")
-                os.environ["MASTER_PORT"] = os.environ.get("MASTER_PORT", "15000")
-                os.environ["MASTER_ADDR"] = os.environ.get("MASTER_ADDR", "127.0.0.1")
-
-            self._local_rank = int(os.environ["LOCAL_RANK"])
-            self._master_addr = os.environ["MASTER_ADDR"]
-            self._master_port = int(os.environ["MASTER_PORT"])
-
-        def _setup_env_in_slurm(self) -> None:
-            slurm_env_req_vars = [
-                "SLURM_JOB_ID",
-                "SLURM_PROCID",
-                "SLURM_LOCALID",
-                "SLURM_NTASKS",
-                "SLURM_JOB_NODELIST",
-                "SLURM_JOB_NUM_NODES",
-            ]
-            for k in slurm_env_req_vars:
-                if k not in os.environ:
-                    raise RuntimeError(f"SLURM distributed configuration is missing '{k}' in env variables")
-
-            ddp_vars = _setup_ddp_vars_from_slurm_env(cast(Dict, os.environ))
-
-            # define DDP env vars required by PTH:
-            for key, value in ddp_vars.items():
-                os.environ[key] = str(value)
-
-        def get_local_rank(self) -> int:
-            return cast(int, self._local_rank)
-
-        def get_rank(self) -> int:
-            return dist.get_rank()
-
-        def get_world_size(self) -> int:
-            return dist.get_world_size()
-
-        def get_nproc_per_node(self) -> int:
-            return cast(int, self._nproc_per_node)
-
-        def get_nnodes(self) -> int:
-            return cast(int, self._nnodes)
-
-        def get_node_rank(self) -> int:
-            return cast(int, self._node)
-
-        def device(self) -> torch.device:
-            if torch.cuda.is_available():
-                index = torch.cuda.current_device()
-                if index < self.get_local_rank():
-                    warnings.warn(
-                        "Current device index is less than current local rank. "
-                        "Please, make sure to call torch.cuda.set_device(local_rank)."
-                    )
-                return torch.device(f"cuda:{index}")
-            return torch.device("cpu")
-
-        def backend(self) -> str:
-            return dist.get_backend()
+        _reduce_op_map = {
+            "SUM": dist.ReduceOp.SUM,
+            "PRODUCT": dist.ReduceOp.PRODUCT,
+            "MIN": dist.ReduceOp.MIN,
+            "MAX": dist.ReduceOp.MAX,
+            "AND": dist.ReduceOp.BAND,
+            "OR": dist.ReduceOp.BOR,
+        }
 
         def finalize(self) -> None:
             dist.destroy_process_group()
             # restore backed-up env
             self._restore_env()
 
-        def _restore_env(self) -> None:
-            # restore backed-up env
-            if self._env_backup is not None:
-                os.environ.clear()
-                os.environ.update(self._env_backup)
+        def _init_from_context(self) -> None:
+            self._backend = dist.get_backend()
+            self._identify_local_rank()
+            self._setup_attrs()
+
+        def get_nnodes(self) -> int:
+            return cast(int, self._nnodes)
+
+        def _do_broadcast(self, tensor: torch.Tensor, src: int) -> torch.Tensor:
+            dist.broadcast(tensor, src=src)
+            return tensor
 
         @staticmethod
         def _dist_worker_task_fn(
@@ -346,6 +107,32 @@ if has_native_dist_support:
 
             os.environ.clear()
             os.environ.update(copy_env_vars)
+
+        def get_world_size(self) -> int:
+            return dist.get_world_size()
+
+        def __init__(
+            self,
+            backend: Optional[str] = None,
+            timeout: Optional[int] = None,
+            init_method: Optional[str] = None,
+            world_size: Optional[int] = None,
+            rank: Optional[int] = None,
+            **kwargs: Any,
+        ) -> None:
+            """This is a private method. Please, use `create_from_backend` or `create_from_context`"""
+            super(_NativeDistModel, self).__init__()
+            self._env_backup: Optional[Dict[str, str]] = None
+            self._local_rank: Optional[int] = None
+            self._master_port: Optional[int] = None
+            self._master_addr: Optional[str] = None
+            self._init_method: Optional[str] = None
+            if backend is not None:
+                self._create_from_backend(
+                    backend, timeout=timeout, init_method=init_method, world_size=world_size, rank=rank, **kwargs
+                )
+            else:
+                self._init_from_context()
 
         @staticmethod
         def spawn(
@@ -411,26 +198,151 @@ if has_native_dist_support:
                 **spawn_kwargs,
             )
 
-        _reduce_op_map = {
-            "SUM": dist.ReduceOp.SUM,
-            "PRODUCT": dist.ReduceOp.PRODUCT,
-            "MIN": dist.ReduceOp.MIN,
-            "MAX": dist.ReduceOp.MAX,
-            "AND": dist.ReduceOp.BAND,
-            "OR": dist.ReduceOp.BOR,
-        }
+        @staticmethod
+        def create_from_backend(
+            backend: str,
+            init_method: Optional[str] = None,
+            world_size: Optional[int] = None,
+            rank: Optional[int] = None,
+            **kwargs: Any,
+        ) -> "_NativeDistModel":
+            if backend not in _NativeDistModel.available_backends:
+                raise ValueError(f"Backend should be one of '{_NativeDistModel.available_backends}'")
 
-        def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
-            if op not in self._reduce_op_map:
-                raise ValueError(f"Unsupported reduction operation: '{op}'")
-            if group is not None and not isinstance(group, dist.ProcessGroup):
-                raise ValueError("Argument group should be list of int or ProcessGroup")
-            reduce_op = self._reduce_op_map[op]
-            if group is not None:
-                dist.all_reduce(tensor, reduce_op, group=group)
+            if dist.is_available() and dist.is_initialized():
+                raise RuntimeError("Can not create new distributed process group if default one is already initialized")
+
+            if init_method is None:
+                if world_size is not None or rank is not None:
+                    raise ValueError("Arguments rank and world_size should be None if no init_method is provided")
             else:
-                dist.all_reduce(tensor, reduce_op)
-            return tensor
+                has_rank = rank is not None
+                has_ws = world_size is not None
+                if (has_rank or has_ws) and (not has_rank or not has_ws):
+                    raise ValueError(f"Both rank and world_size should be provided, but given {rank} and {world_size}")
+
+            return _NativeDistModel(
+                backend=backend, init_method=init_method, world_size=world_size, rank=rank, **kwargs
+            )
+
+        def _compute_nproc_per_node(self) -> int:
+            local_rank = self.get_local_rank()
+            # Create new cpu group to get nproc_per_node such we avoid using
+            # badly configured NCCL
+            gloo_group = dist.new_group(backend="gloo")
+            tensor = torch.tensor([local_rank + 1]).to("cpu")
+            dist.all_reduce(tensor, op=dist.ReduceOp.MAX, group=gloo_group)
+            dist.destroy_process_group(gloo_group)
+            return int(tensor.item())
+
+        def _get_all_hostnames(self) -> List[Tuple[str, ...]]:
+            import socket
+
+            device = "cpu"
+            if torch.cuda.is_available():
+                index = torch.cuda.current_device()
+                device = f"cuda:{index}"
+            hostname = socket.gethostname()
+            name = torch.tensor(bytearray(hostname, "utf-8")).to(device)
+            padded_t_name = torch.zeros(256, device=device, dtype=torch.long)
+            padded_t_name[: len(name)] = name
+            out_t_names = [torch.zeros_like(padded_t_name) for _ in range(self.get_world_size())]
+            dist.all_gather(out_t_names, padded_t_name)
+            return [tuple(t.cpu().tolist()) for t in out_t_names]
+
+        def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
+            return dist.new_group(ranks=ranks, **kwargs)
+
+        def get_local_rank(self) -> int:
+            return cast(int, self._local_rank)
+
+        def _create_from_backend(
+            self,
+            backend: str,
+            timeout: Optional[int] = None,
+            init_method: Optional[str] = None,
+            world_size: Optional[int] = None,
+            rank: Optional[int] = None,
+            **kwargs: Any,
+        ) -> None:
+            if backend == dist.Backend.NCCL and not torch.cuda.is_available():
+                raise RuntimeError("Nccl backend is required but no cuda capable devices")
+            self._backend = backend
+            self.setup_env_vars(rank, world_size)
+
+            init_pg_kwargs: Dict[str, Any] = {}
+            if timeout is not None:
+                init_pg_kwargs["timeout"] = timeout
+
+            if init_method is None:
+                init_method = "env://"
+
+            if "env" not in init_method:
+                init_pg_kwargs["world_size"] = int(os.environ["WORLD_SIZE"])
+                init_pg_kwargs["rank"] = int(os.environ["RANK"])
+            self._init_method = init_method
+
+            dist.init_process_group(backend, init_method=init_method, **init_pg_kwargs)
+
+            if torch.cuda.is_available():
+                torch.cuda.set_device(self._local_rank)
+
+            # Call barrier after init_process_group as in
+            # https://github.com/facebookresearch/maskrcnn-benchmark/issues/172
+            # Define device ids for NCCL to avoid warnings
+            # [W ProcessGroupNCCL.cpp:1569] Rank 0 using best-guess GPU 0 to perform barrier as devices used by
+            # this process are currently unknown. This can potentially cause a hang if this rank to GPU mapping
+            # is incorrect.Specify device_ids in barrier() to force use of a particular device.
+            if backend == dist.Backend.NCCL and Version(torch.__version__) >= Version("1.8.0"):
+                device_ids = [torch.cuda.current_device()]
+                dist.barrier(device_ids=device_ids)
+            else:
+                # For older versions there is no device_ids arg
+                dist.barrier()
+
+            self._setup_attrs()
+
+        def get_rank(self) -> int:
+            return dist.get_rank()
+
+        def device(self) -> torch.device:
+            if torch.cuda.is_available():
+                index = torch.cuda.current_device()
+                if index < self.get_local_rank():
+                    warnings.warn(
+                        "Current device index is less than current local rank. "
+                        "Please, make sure to call torch.cuda.set_device(local_rank)."
+                    )
+                return torch.device(f"cuda:{index}")
+            return torch.device("cpu")
+
+        def backend(self) -> str:
+            return dist.get_backend()
+
+        def _restore_env(self) -> None:
+            # restore backed-up env
+            if self._env_backup is not None:
+                os.environ.clear()
+                os.environ.update(self._env_backup)
+
+        def _setup_env_in_slurm(self) -> None:
+            slurm_env_req_vars = [
+                "SLURM_JOB_ID",
+                "SLURM_PROCID",
+                "SLURM_LOCALID",
+                "SLURM_NTASKS",
+                "SLURM_JOB_NODELIST",
+                "SLURM_JOB_NUM_NODES",
+            ]
+            for k in slurm_env_req_vars:
+                if k not in os.environ:
+                    raise RuntimeError(f"SLURM distributed configuration is missing '{k}' in env variables")
+
+            ddp_vars = _setup_ddp_vars_from_slurm_env(cast(Dict, os.environ))
+
+            # define DDP env vars required by PTH:
+            for key, value in ddp_vars.items():
+                os.environ[key] = str(value)
 
         def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
             if group is not None and not isinstance(group, dist.ProcessGroup):
@@ -444,12 +356,100 @@ if has_native_dist_support:
                 dist.all_gather(output, tensor)
             return torch.cat(output, dim=0)
 
-        def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
-            return dist.new_group(ranks=ranks, **kwargs)
+        @staticmethod
+        def create_from_context() -> Optional["_NativeDistModel"]:
+            if not (dist.is_available() and dist.is_initialized()):
+                return None
+            return _NativeDistModel()
 
-        def _do_broadcast(self, tensor: torch.Tensor, src: int) -> torch.Tensor:
-            dist.broadcast(tensor, src=src)
+        def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
+            if op not in self._reduce_op_map:
+                raise ValueError(f"Unsupported reduction operation: '{op}'")
+            if group is not None and not isinstance(group, dist.ProcessGroup):
+                raise ValueError("Argument group should be list of int or ProcessGroup")
+            reduce_op = self._reduce_op_map[op]
+            if group is not None:
+                dist.all_reduce(tensor, reduce_op, group=group)
+            else:
+                dist.all_reduce(tensor, reduce_op)
             return tensor
+
+        def get_node_rank(self) -> int:
+            return cast(int, self._node)
+
+        def get_nproc_per_node(self) -> int:
+            return cast(int, self._nproc_per_node)
+
+        def _identify_local_rank(self) -> None:
+
+            if "SLURM_JOB_ID" in os.environ:
+                os.environ["LOCAL_RANK"] = os.environ["SLURM_LOCALID"]
+
+            if "LOCAL_RANK" in os.environ:
+                self._local_rank = int(os.environ["LOCAL_RANK"])
+            elif self._ext_local_rank is not None:
+                self._local_rank = self._ext_local_rank
+            else:
+                warnings.warn(
+                    "Local rank information for native distributed setting will be initialized using "
+                    "a heuristic approach based on the hostnames. In some corner cases, determined "
+                    "local rank can be different from the real setup. To avoid this warning, "
+                    "please either set `os.environ['LOCAL_RANK']` "
+                    "or use `idist.set_local_rank(local_rank)` with correct local rank index."
+                )
+                # use socket gethostname heuristic to determine number of nodes => local rank
+                self._local_rank = self._compute_local_rank_via_hostname()
+
+        @staticmethod
+        def _compute_node_and_local_ranks(rank: int, hostnames: List[Tuple[str, ...]]) -> Tuple[int, int]:
+            from collections import Counter
+
+            c: Counter = Counter(hostnames)
+            sizes = torch.tensor([0] + list(c.values()))
+            cumsum_sizes = torch.cumsum(sizes, dim=0)
+            node_rank = (rank // cumsum_sizes[1:]).clamp(0, 1).sum().item()
+            local_rank = rank - cumsum_sizes[node_rank].item()
+            return int(local_rank), node_rank
+
+        def _compute_local_rank_via_hostname(self) -> int:
+            # get all hostnames
+            hostnames = self._get_all_hostnames()
+            local_rank, self._node = self._compute_node_and_local_ranks(self.get_rank(), hostnames)
+
+            if local_rank < 0 or self._node < 0:
+                raise ValueError(
+                    "Failed to correctly estimate local rank. "
+                    f"Debugging info: local rank: {local_rank}, node rank: {self._node}, hostnames: {hostnames}"
+                )
+            return local_rank
+
+        def setup_env_vars(self, rank: Optional[int] = None, world_size: Optional[int] = None) -> None:
+
+            self._env_backup = os.environ.copy()
+
+            if "SLURM_JOB_ID" in os.environ:
+                if rank is not None or world_size is not None:
+                    raise ValueError("Arguments rank and world_size should not be specified with SLURM")
+                self._setup_env_in_slurm()
+            else:
+                env_vars = ["RANK", "LOCAL_RANK", "WORLD_SIZE"]
+                all_env_vars_defined = [k in os.environ for k in env_vars]
+                # check if all necessary env vars are set
+                # if partially defined raise an error
+                if any(all_env_vars_defined) and not all(all_env_vars_defined):
+                    raise RuntimeError(f"PyTorch distributed configuration should define env variables '{env_vars}'")
+
+                os.environ["RANK"] = os.environ.get("RANK", f"{rank if rank is not None else 0}")
+                os.environ["WORLD_SIZE"] = os.environ.get(
+                    "WORLD_SIZE", f"{world_size if world_size is not None else 1}"
+                )
+                os.environ["LOCAL_RANK"] = os.environ.get("LOCAL_RANK", "0")
+                os.environ["MASTER_PORT"] = os.environ.get("MASTER_PORT", "15000")
+                os.environ["MASTER_ADDR"] = os.environ.get("MASTER_ADDR", "127.0.0.1")
+
+            self._local_rank = int(os.environ["LOCAL_RANK"])
+            self._master_addr = os.environ["MASTER_ADDR"]
+            self._master_port = int(os.environ["MASTER_PORT"])
 
         def barrier(self) -> None:
             dist.barrier()
