@@ -67,8 +67,15 @@ class Frequency(Metric):
         # Returns the average processed objects per second across all workers
         return self._n / self._elapsed * time_divisor
 
-    def completed(self, engine: Engine, name: str) -> None:
-        engine.state.metrics[name] = int(self.compute())
+    def completed(self, engine: Engine, name: str) ->None:
+        """Callback to compute and reset frequency metric.
+    
+        Args:
+            engine: Ignite engine object
+            name: Name of the metric to store in engine's state
+        """
+        engine.state.metrics[name] = self.compute()
+        self.reset()
 
     # TODO: see issue https://github.com/pytorch/ignite/issues/1405
     def attach(  # type: ignore
