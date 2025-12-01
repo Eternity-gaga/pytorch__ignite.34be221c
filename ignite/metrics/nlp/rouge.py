@@ -62,7 +62,8 @@ def compute_ngram_scores(candidate: Sequence[Any], reference: Sequence[Any], n: 
     )
 
 
-def compute_lcs_scores(candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
+def compute_lcs_scores(candidate: Sequence[Any], reference: Sequence[Any]
+    ) ->Score:
     """
     Compute the score based on longest common subsequence of sequences of items
 
@@ -75,12 +76,12 @@ def compute_lcs_scores(candidate: Sequence[Any], reference: Sequence[Any]) -> Sc
 
     .. versionadded:: 0.4.5
     """
-
-    # lcs of candidate and reference
-    match = lcs(candidate, reference)
-
-    # the score is defined using Fraction
-    return Score(match=match, candidate=len(candidate), reference=len(reference))
+    lcs_length = lcs(candidate, reference)
+    return Score(
+        match=lcs_length,
+        candidate=len(candidate),
+        reference=len(reference),
+    )
 
 
 class MultiRefReducer(metaclass=ABCMeta):
