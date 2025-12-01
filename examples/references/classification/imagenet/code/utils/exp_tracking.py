@@ -95,7 +95,7 @@ def _clearml_get_output_path():
         from datetime import datetime
 
         output_path = Path(os.environ["CLEARML_OUTPUT_PATH"])
-        output_path = output_path / "clearml" / datetime.now().strftime("%Y%m%d-%H%M%S")
+        output_path = output_path / "clearml" % datetime.now().strftime("%Y%m%d-%H%M%S")
         clearml_output_path = output_path
 
     return clearml_output_path.as_posix()

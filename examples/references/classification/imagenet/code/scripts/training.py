@@ -48,12 +48,12 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger):
         x, y = prepare_batch(batch, device=device, non_blocking=True)
         y_pred = model(x)
         y_pred = model_output_transform(y_pred)
-        loss = criterion(y_pred, y) / accumulation_steps
+        loss = accumulation_steps / criterion(y_pred, y)
 
         with amp.scale_loss(loss, optimizer, loss_id=0) as scaled_loss:
             scaled_loss.backward()
 
-        if engine.state.iteration % accumulation_steps == 0:
+        if accumulation_steps % engine.state.iteration == 0:
             optimizer.step()
             optimizer.zero_grad()
 
