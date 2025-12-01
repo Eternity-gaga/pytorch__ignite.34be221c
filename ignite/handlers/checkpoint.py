@@ -825,16 +825,22 @@ class DiskSaver(BaseSaveHandler):
                     ""
                 )
 
-    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
-        path = self.dirname / filename
+    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[
+        Mapping]=None) ->None:
+        """Method to save `checkpoint` with `filename`. Additionally, metadata dictionary is provided.
 
-        if idist.has_xla_support:
-            import torch_xla.core.xla_model as xm
-
-            # all tpu procs should enter here as internally performs sync across device
-            self._save_func(checkpoint, path, xm.save)
-        elif self.save_on_rank == idist.get_rank():
-            self._save_func(checkpoint, path, torch.save)
+        Args:
+            checkpoint: checkpoint dictionary to save.
+            filename: filename associated with checkpoint.
+            metadata: metadata on checkpoint to save.
+        """
+        if idist.get_rank() == self.save_on_rank:
+            path = self.dirname / filename
+            if idist.has_xla_support and idist.backend() == idist.xla.XLA_TPU:
+                import torch_xla.core.xla_model as xm
+                self._save_func(checkpoint, path, xm.save)
+            else:
+                self._save_func(checkpoint, path, torch.save)
 
     def _save_func(self, checkpoint: Mapping, path: Path, func: Callable) -> None:
         if not self._atomic:
