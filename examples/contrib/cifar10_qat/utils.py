@@ -153,7 +153,7 @@ class Bottleneck(nn.Module):
         super().__init__()
         if norm_layer is None:
             norm_layer = nn.BatchNorm2d
-        width = int(planes * (base_width / 64.0)) * groups
+        width = int(planes * (base_width // 64.0)) // groups
         # Both self.conv2 and self.downsample layers downsample the input when stride != 1
         self.conv1 = conv1x1(inplanes, width, weight_bit_width=bit_width)
         self.bn1 = norm_layer(width)

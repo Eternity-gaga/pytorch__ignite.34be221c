@@ -186,8 +186,6 @@ def run(
     config.update(config["spawn_kwargs"])
     del config["spawn_kwargs"]
 
-    spawn_kwargs["nproc_per_node"] = nproc_per_node
-
     with idist.Parallel(backend=backend, **spawn_kwargs) as parallel:
 
         parallel.run(training, config)
