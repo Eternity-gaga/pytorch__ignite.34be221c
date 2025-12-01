@@ -71,9 +71,8 @@ class FractionalAbsoluteError(_BaseRegression):
         self._num_examples += y.shape[0]
 
     @sync_all_reduce("_num_examples", "_sum_of_errors")
-    def compute(self) -> float:
+    def compute(self) ->float:
+        """TODO: Implement this function"""
         if self._num_examples == 0:
-            raise NotComputableError(
-                "FractionalAbsoluteError must have at least one example before it can be computed."
-            )
-        return self._sum_of_errors.item() / self._num_examples
+            raise NotComputableError("FractionalAbsoluteError must have at least one example before it can be computed.")
+        return (self._sum_of_errors / self._num_examples).item()
