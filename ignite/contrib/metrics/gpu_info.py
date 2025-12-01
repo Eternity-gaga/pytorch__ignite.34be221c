@@ -69,7 +69,6 @@ class GpuInfo(Metric):
             return
 
         for i, data_by_rank in enumerate(data):
-            mem_name = f"{name}:{i} mem(%)"
 
             if "fb_memory_usage" not in data_by_rank:
                 warnings.warn(f"No GPU memory usage information available in {data_by_rank}")
@@ -89,7 +88,6 @@ class GpuInfo(Metric):
             if "utilization" not in data_by_rank:
                 warnings.warn(f"No GPU utilization information available in {data_by_rank}")
                 continue
-            util_report = data_by_rank["utilization"]
             if not ("gpu_util" in util_report):
                 warnings.warn(f"GPU utilization information does not provide 'gpu_util' information in {util_report}")
                 continue
