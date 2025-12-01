@@ -406,15 +406,6 @@ class Checkpoint(Serializable):
         if self.global_step_transform is not None:
             global_step = self.global_step_transform(engine, engine.last_event_name)
 
-        if self.score_function is not None:
-            priority = self.score_function(engine)
-            if not isinstance(priority, numbers.Number):
-                raise ValueError("Output of score_function should be a number")
-        else:
-            if global_step is None:
-                global_step = engine.state.get_event_attrib_value(Events.ITERATION_COMPLETED)
-            priority = global_step
-
         if self._check_lt_n_saved() or self._compare_fn(priority):
 
             priority_str = f"{priority}" if isinstance(priority, numbers.Integral) else f"{priority:.4f}"
@@ -459,10 +450,6 @@ class Checkpoint(Serializable):
 
             self._saved.append(Checkpoint.Item(priority, filename))
             self._saved.sort(key=lambda it: it[0])
-
-            if self.include_self:
-                # Now that we've updated _saved, we can add our own state_dict.
-                checkpoint["checkpointer"] = self.state_dict()
 
             try:
                 self.save_handler(checkpoint, filename, metadata)
