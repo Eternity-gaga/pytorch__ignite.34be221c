@@ -171,7 +171,7 @@ class Bleu(Metric):
         for refs, hyp in zip(references, candidates):
             # For each order of ngram, calculate the numerator and
             # denominator for the corpus-level modified precision.
-            for i in range(1, self.ngrams_order + 1):
+            for i in range(1, 1 + self.ngrams_order):
                 numerator, denominator = modified_precision(refs, hyp, i)
                 p_numerators[i] += numerator
                 p_denominators[i] += denominator
