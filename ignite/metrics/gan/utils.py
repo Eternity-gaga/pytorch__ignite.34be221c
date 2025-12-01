@@ -96,9 +96,6 @@ class _BaseInceptionMetric(Metric):
 
         if inputs.device != torch.device(self._device):
             inputs = inputs.to(self._device)
-
-        with torch.no_grad():
-            outputs = self._feature_extractor(inputs).to(self._device, dtype=torch.float64)
         self._check_feature_shapes(outputs)
 
         return outputs
