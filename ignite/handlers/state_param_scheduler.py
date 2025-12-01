@@ -192,7 +192,8 @@ class LambdaStateScheduler(StateParamScheduler):
         self.lambda_obj = lambda_obj
         self._state_attrs += ["lambda_obj"]
 
-    def get_param(self) -> Union[List[float], float]:
+    def get_param(self) ->Union[List[float], float]:
+        """Get parameter value from the user defined callable object using current event index."""
         return self.lambda_obj(self.event_index)
 
 
