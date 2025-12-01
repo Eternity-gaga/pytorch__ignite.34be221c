@@ -77,27 +77,6 @@ class InceptionScore(_BaseInceptionMetric):
     .. versionadded:: 0.4.6
     """
 
-    def __init__(
-        self,
-        num_features: Optional[int] = None,
-        feature_extractor: Optional[torch.nn.Module] = None,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ) -> None:
-
-        if num_features is None and feature_extractor is None:
-            num_features = 1000
-            feature_extractor = InceptionModel(return_features=False, device=device)
-
-        self._eps = 1e-16
-
-        super(InceptionScore, self).__init__(
-            num_features=num_features,
-            feature_extractor=feature_extractor,
-            output_transform=output_transform,
-            device=device,
-        )
-
     @reinit__is_reduced
     def reset(self) -> None:
 

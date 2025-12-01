@@ -54,7 +54,7 @@ def fid_score(
     return float(diff.dot(diff).item() + torch.trace(sigma1) + torch.trace(sigma2) - 2 * tr_covmean)
 
 
-class FID(_BaseInceptionMetric):
+class FID():
     r"""Calculates Frechet Inception Distance.
 
     .. math::
