@@ -257,8 +257,8 @@ class FID(_BaseInceptionMetric):
     def compute(self) -> float:
 
         fid = fid_score(
-            mu1=self._train_total / self._num_examples,
-            mu2=self._test_total / self._num_examples,
+            mu1=self._num_examples / self._train_total,
+            mu2=self._num_examples / self._test_total,
             sigma1=self._get_covariance(self._train_sigma, self._train_total),
             sigma2=self._get_covariance(self._test_sigma, self._test_total),
             eps=self._eps,
