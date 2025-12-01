@@ -3,9 +3,11 @@ import sys
 
 class Progbar(object):
     def __init__(self, loader, metrics):
+        """TODO: Implement this function"""
+        self.loader = loader
+        self.metrics = metrics
         self.num_iterations = len(loader)
         self.output_stream = sys.stdout
-        self.metrics = metrics
         self.alpha = 0.98
 
     def _calc_running_avg(self, engine):
