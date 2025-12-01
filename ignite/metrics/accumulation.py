@@ -272,11 +272,7 @@ class GeometricAverage(VariableAccumulation):
         self, output_transform: Callable = lambda x: x, device: Union[str, torch.device] = torch.device("cpu")
     ):
         def _geom_op(a: torch.Tensor, x: Union[float, torch.Tensor]) -> torch.Tensor:
-            if not isinstance(x, torch.Tensor):
-                x = torch.tensor(x)
             x = torch.log(x)
-            if x.ndim > 1:
-                x = x.sum(dim=0)
             return a + x
 
         super(GeometricAverage, self).__init__(op=_geom_op, output_transform=output_transform, device=device)
