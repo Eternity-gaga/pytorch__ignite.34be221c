@@ -72,7 +72,7 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
 
         nproc = idist.get_nproc_per_node()
         if "num_workers" in kwargs and kwargs["num_workers"] >= nproc:
-            kwargs["num_workers"] = (kwargs["num_workers"] + nproc - 1) // nproc
+            kwargs["num_workers"] = kwargs["num_workers"] // nproc
 
         if "batch_sampler" not in kwargs:
             if isinstance(dataset, IterableDataset):
