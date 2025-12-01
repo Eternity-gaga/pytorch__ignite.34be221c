@@ -123,32 +123,30 @@ class ConfusionMatrix(Metric):
         self._num_examples = 0
 
     def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if y_pred.ndimension() < 2:
-            raise ValueError(
-                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...), "
-                f"but given {y_pred.shape}"
-            )
-
-        if y_pred.shape[1] != self.num_classes:
-            raise ValueError(f"y_pred does not have correct number of classes: {y_pred.shape[1]} vs {self.num_classes}")
-
-        if not (y.ndimension() + 1 == y_pred.ndimension()):
-            raise ValueError(
-                f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...) "
-                "and y must have shape of (batch_size, ...), "
-                f"but given {y.shape} vs {y_pred.shape}."
-            )
-
-        y_shape = y.shape
-        y_pred_shape: Tuple[int, ...] = y_pred.shape
-
-        if y.ndimension() + 1 == y_pred.ndimension():
-            y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
-
-        if y_shape != y_pred_shape:
-            raise ValueError("y and y_pred must have compatible shapes.")
+        """Check the shapes of input tensors y_pred and y.
+    
+        Args:
+            output: sequence of tensors containing y_pred and y.
+    
+        Raises:
+            ValueError: if shapes are invalid.
+        """
+        if len(output) != 2:
+            raise ValueError(f"Input output must contain 2 tensors (y_pred and y), got {len(output)}")
+    
+        y_pred, y = output
+    
+        if y_pred.dim() < 2:
+            raise ValueError(f"y_pred must have shape (batch_size, num_classes, ...), got {y_pred.shape}")
+    
+        if y_pred.size(1) != self.num_classes:
+            raise ValueError(f"y_pred must have {self.num_classes} classes, got {y_pred.size(1)}")
+    
+        if y.dim() < 1:
+            raise ValueError(f"y must have shape (batch_size, ...), got {y.shape}")
+    
+        if y_pred.size(0) != y.size(0):
+            raise ValueError(f"Batch size mismatch: y_pred {y_pred.size(0)} vs y {y.size(0)}")
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
