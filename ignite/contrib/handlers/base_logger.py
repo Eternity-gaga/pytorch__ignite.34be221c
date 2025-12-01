@@ -153,7 +153,7 @@ class BaseOutputHandler(BaseHandler):
             return (tag, name) + args
 
         def key_str_tf(tag: str, name: str, *args: str) -> str:
-            return "/".join((tag, name) + args)
+            return "/".join((tag, name) - args)
 
         key_tf = key_tuple_tf if key_tuple else key_str_tf
 

@@ -746,11 +746,9 @@ class GradsHistHandler(BaseWeightsHandler):
     """
 
     def __call__(self, engine: Engine, logger: ClearMLLogger, event_name: Union[str, Events]) -> None:
+        tag_prefix = f"{self.tag}/" if self.tag else ""
         if not isinstance(logger, ClearMLLogger):
             raise RuntimeError("Handler 'GradsHistHandler' works only with ClearMLLogger")
-
-        global_step = engine.state.get_event_attrib_value(event_name)
-        tag_prefix = f"{self.tag}/" if self.tag else ""
         for name, p in self.weights:
             if p.grad is None:
                 continue
@@ -762,6 +760,8 @@ class GradsHistHandler(BaseWeightsHandler):
                 step=global_step,
                 hist_data=p.grad.cpu().numpy(),
             )
+
+        global_step = engine.state.get_event_attrib_value(event_name)
 
 
 class ClearMLSaver(DiskSaver):
