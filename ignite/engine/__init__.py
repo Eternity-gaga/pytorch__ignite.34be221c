@@ -41,16 +41,12 @@ def _prepare_batch(
     )
 
 
-def supervised_training_step(
-    model: torch.nn.Module,
-    optimizer: torch.optim.Optimizer,
-    loss_fn: Union[Callable, torch.nn.Module],
-    device: Optional[Union[str, torch.device]] = None,
-    non_blocking: bool = False,
-    prepare_batch: Callable = _prepare_batch,
-    output_transform: Callable[[Any, Any, Any, torch.Tensor], Any] = lambda x, y, y_pred, loss: loss.item(),
-    gradient_accumulation_steps: int = 1,
-) -> Callable:
+def supervised_training_step(model: torch.nn.Module, optimizer: torch.optim
+    .Optimizer, loss_fn: Union[Callable, torch.nn.Module], device: Optional
+    [Union[str, torch.device]]=None, non_blocking: bool=False,
+    prepare_batch: Callable=_prepare_batch, output_transform: Callable[[Any,
+    Any, Any, torch.Tensor], Any]=lambda x, y, y_pred, loss: loss.item(),
+    gradient_accumulation_steps: int=1) ->Callable:
     """Factory function for supervised training.
 
     Args:
@@ -87,7 +83,6 @@ def supervised_training_step(
     .. versionchanged:: 0.4.7
         Added Gradient Accumulation.
     """
-
     if gradient_accumulation_steps <= 0:
         raise ValueError(
             "Gradient_accumulation_steps must be strictly positive. "
