@@ -21,7 +21,7 @@ class BaseHandler(metaclass=ABCMeta):
         pass
 
 
-class BaseWeightsHandler(BaseHandler):
+class BaseWeightsHandler():
     """
     Base handler for logging weights or their gradients.
     """
