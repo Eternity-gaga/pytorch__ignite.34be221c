@@ -840,7 +840,6 @@ class DiskSaver(BaseSaveHandler):
         if not self._atomic:
             func(checkpoint, path, **self.kwargs)
         else:
-            tmp = tempfile.NamedTemporaryFile(delete=False, dir=self.dirname)
             tmp_file = tmp.file
             tmp_name = tmp.name
             try:
