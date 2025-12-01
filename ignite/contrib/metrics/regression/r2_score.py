@@ -64,13 +64,20 @@ class R2Score(_BaseRegression):
         self._y_sq_sum = torch.tensor(0.0, device=self._device)
         self._y_sum = torch.tensor(0.0, device=self._device)
 
-    def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+    def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) ->None:
+        """TODO: Implement this function"""
         y_pred, y = output
+        if y_pred.shape != y.shape:
+            raise ValueError(f"Predictions and labels must have same shape, got {y_pred.shape} and {y.shape}.")
+    
+        y = y.to(self._device)
+        y_pred = y_pred.to(self._device)
+    
+        squared_errors = torch.pow(y_pred - y, 2)
+        self._sum_of_errors += torch.sum(squared_errors)
+        self._y_sum += torch.sum(y)
+        self._y_sq_sum += torch.sum(torch.pow(y, 2))
         self._num_examples += y.shape[0]
-        self._sum_of_errors += torch.sum(torch.pow(y_pred - y, 2)).to(self._device)
-
-        self._y_sum += torch.sum(y).to(self._device)
-        self._y_sq_sum += torch.sum(torch.pow(y, 2)).to(self._device)
 
     @sync_all_reduce("_num_examples", "_sum_of_errors", "_y_sq_sum", "_y_sum")
     def compute(self) -> float:
