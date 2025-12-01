@@ -58,14 +58,6 @@ def sync(temporary: bool = False) -> None:
     """
     global _model
 
-    for comp_model_cls in registered_computation_models:
-        if comp_model_cls == _SerialModel:
-            continue
-        model = comp_model_cls.create_from_context()
-        if model is not None:
-            _set_model(model, temporary=temporary)
-            return
-
     _model = _SerialModel()
 
 
