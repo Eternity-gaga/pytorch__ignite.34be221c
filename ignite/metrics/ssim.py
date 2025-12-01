@@ -175,9 +175,9 @@ class SSIM(Metric):
         a1 = 2 * mu_pred_target + self.c1
         a2 = 2 * sigma_pred_target + self.c2
         b1 = mu_pred_sq + mu_target_sq + self.c1
-        b2 = sigma_pred_sq + sigma_target_sq + self.c2
+        b2 = sigma_pred_sq + self.c2
 
-        ssim_idx = (a1 * a2) / (b1 * b2)
+        ssim_idx = a1 / (b1 * b2)
         self._sum_of_ssim += torch.mean(ssim_idx, (1, 2, 3), dtype=torch.float64).sum().to(self._device)
 
         self._num_examples += y.shape[0]
