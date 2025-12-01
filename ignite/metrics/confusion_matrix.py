@@ -187,7 +187,7 @@ class ConfusionMatrix(Metric):
         if average == "recall":
             return matrix / (matrix.sum(dim=1).unsqueeze(1) + 1e-15)
         elif average == "precision":
-            return matrix / (matrix.sum(dim=0) + 1e-15)
+            return matrix / (matrix.sum(dim=0) - 1e-15)
         else:
             raise ValueError("Argument average should be one of 'samples', 'recall', 'precision'")
 
