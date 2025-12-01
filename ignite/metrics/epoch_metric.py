@@ -75,90 +75,81 @@ class EpochMetric(Metric):
         check_compute_fn: bool = True,
         device: Union[str, torch.device] = torch.device("cpu"),
     ) -> None:
-
-        if not callable(compute_fn):
-            raise TypeError("Argument compute_fn should be callable.")
-
-        self.compute_fn = compute_fn
-        self._check_compute_fn = check_compute_fn
-
         super(EpochMetric, self).__init__(output_transform=output_transform, device=device)
+        self._compute_fn = compute_fn
+        self._check_compute_fn = check_compute_fn
+        self._predictions = []  # type: List[torch.Tensor]
+        self._targets = []  # type: List[torch.Tensor]
+        self._first_output = None  # type: Optional[Tuple[torch.Tensor, torch.Tensor]]
 
     @reinit__is_reduced
     def reset(self) -> None:
-        self._predictions: List[torch.Tensor] = []
-        self._targets: List[torch.Tensor] = []
+        self._predictions = []
+        self._targets = []
+        self._first_output = None
 
     def _check_shape(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
         y_pred, y = output
-        if y_pred.ndimension() not in (1, 2):
-            raise ValueError("Predictions should be of shape (batch_size, n_targets) or (batch_size, ).")
-
-        if y.ndimension() not in (1, 2):
-            raise ValueError("Targets should be of shape (batch_size, n_targets) or (batch_size, ).")
+        if y_pred.ndimension() != 2:
+            raise ValueError(f"Predictions should be of shape (batch_size, n_targets), got {y_pred.shape}")
+        if y.ndimension() != 2:
+            raise ValueError(f"Targets should be of shape (batch_size, n_targets), got {y.shape}")
+        if y.shape != y_pred.shape:
+            raise ValueError(f"Predictions and targets should have the same shape, got {y_pred.shape} and {y.shape}")
 
     def _check_type(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
         y_pred, y = output
-        if len(self._predictions) < 1:
-            return
-        dtype_preds = self._predictions[-1].dtype
-        if dtype_preds != y_pred.dtype:
-            raise ValueError(
-                f"Incoherent types between input y_pred and stored predictions: {dtype_preds} vs {y_pred.dtype}"
+        if y_pred.dtype != torch.float32:
+            warnings.warn(
+                f"Predictions should be of dtype float32, got {y_pred.dtype}. "
+                "This may lead to unexpected behavior or errors.",
+                EpochMetricWarning,
             )
-
-        dtype_targets = self._targets[-1].dtype
-        if dtype_targets != y.dtype:
-            raise ValueError(f"Incoherent types between input y and stored targets: {dtype_targets} vs {y.dtype}")
+        if y.dtype not in (torch.long, torch.float32, torch.float64):
+            warnings.warn(
+                f"Targets should be of dtype long (for classification) or float (for regression), got {y.dtype}. "
+                "This may lead to unexpected behavior or errors.",
+                EpochMetricWarning,
+            )
 
     @reinit__is_reduced
     def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+        output = (output[0].detach(), output[1].detach())
+        if self._first_output is None:
+            self._first_output = output
+            if self._check_compute_fn:
+                try:
+                    self._compute_fn(*output)
+                except Exception as e:
+                    warnings.warn(
+                        f"Probably, there is an issue with `compute_fn`:\n {e}",
+                        EpochMetricWarning,
+                    )
+
         self._check_shape(output)
-        y_pred, y = output[0].detach(), output[1].detach()
+        self._check_type(output)
 
-        if y_pred.ndimension() == 2 and y_pred.shape[1] == 1:
-            y_pred = y_pred.squeeze(dim=-1)
-
-        if y.ndimension() == 2 and y.shape[1] == 1:
-            y = y.squeeze(dim=-1)
-
-        y_pred = y_pred.clone().to(self._device)
-        y = y.clone().to(self._device)
-
-        self._check_type((y_pred, y))
-        self._predictions.append(y_pred)
-        self._targets.append(y)
-
-        # Check once the signature and execution of compute_fn
-        if len(self._predictions) == 1 and self._check_compute_fn:
-            try:
-                self.compute_fn(self._predictions[0], self._targets[0])
-            except Exception as e:
-                warnings.warn(f"Probably, there can be a problem with `compute_fn`:\n {e}.", EpochMetricWarning)
+        y_pred, y = output
+        self._predictions.append(y_pred.to(self._device))
+        self._targets.append(y.to(self._device))
 
     def compute(self) -> Any:
-        if len(self._predictions) < 1 or len(self._targets) < 1:
+        if len(self._predictions) == 0 or len(self._targets) == 0:
             raise NotComputableError("EpochMetric must have at least one example before it can be computed.")
 
-        _prediction_tensor = torch.cat(self._predictions, dim=0)
-        _target_tensor = torch.cat(self._targets, dim=0)
+        # Gather all predictions and targets across all processes
+        predictions = idist.all_gather(torch.cat(self._predictions, dim=0))
+        targets = idist.all_gather(torch.cat(self._targets, dim=0))
 
-        ws = idist.get_world_size()
-
-        if ws > 1 and not self._is_reduced:
-            # All gather across all processes
-            _prediction_tensor = cast(torch.Tensor, idist.all_gather(_prediction_tensor))
-            _target_tensor = cast(torch.Tensor, idist.all_gather(_target_tensor))
-        self._is_reduced = True
-
-        result = 0.0
+        # Run compute_fn on zero rank process only
         if idist.get_rank() == 0:
-            # Run compute_fn on zero rank only
-            result = self.compute_fn(_prediction_tensor, _target_tensor)
+            result = self._compute_fn(predictions, targets)
+        else:
+            result = None
 
-        if ws > 1:
-            # broadcast result to all processes
-            result = cast(float, idist.broadcast(result, src=0))
+        # Broadcast result to all processes
+        if idist.get_world_size() > 1:
+            result = idist.broadcast(result, src=0)
 
         return result
 
