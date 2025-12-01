@@ -237,41 +237,6 @@ def run(config, **kwargs):
     assert torch.cuda.is_available(), torch.cuda.is_available()
     assert torch.backends.cudnn.enabled, "Nvidia/Amp requires cudnn backend to be enabled."
 
-    with idist.Parallel(backend="nccl") as parallel:
-
-        logger = setup_logger(name="ImageNet Training", distributed_rank=idist.get_rank())
-
-        assert_config(config, TRAINVAL_CONFIG)
-        # The following attributes are automatically added by py_config_runner
-        assert hasattr(config, "config_filepath") and isinstance(config.config_filepath, Path)
-        assert hasattr(config, "script_filepath") and isinstance(config.script_filepath, Path)
-
-        if idist.get_rank() == 0 and exp_tracking.has_clearml:
-            try:
-                from clearml import Task
-            except ImportError:
-                # Backwards-compatibility for legacy Trains SDK
-                from trains import Task
-
-            task = Task.init("ImageNet Training", config.config_filepath.stem)
-            task.connect_configuration(config.config_filepath.as_posix())
-
-        log_basic_info(logger, config)
-
-        config.output_path = Path(exp_tracking.get_output_path())
-        # dump python files to reproduce the run
-        exp_tracking.log_artifact(config.config_filepath.as_posix())
-        exp_tracking.log_artifact(config.script_filepath.as_posix())
-        exp_tracking.log_params(get_params(config, TRAINVAL_CONFIG))
-
-        try:
-            parallel.run(training, config, logger=logger)
-        except KeyboardInterrupt:
-            logger.info("Catched KeyboardInterrupt -> exit")
-        except Exception as e:  # noqa
-            logger.exception("")
-            raise e
-
 
 class DataflowBenchmark:
     def __init__(self, num_iters=100, prepare_batch=None):
