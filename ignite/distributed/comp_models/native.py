@@ -107,7 +107,6 @@ if has_native_dist_support:
         ) -> None:
             if backend == dist.Backend.NCCL and not torch.cuda.is_available():
                 raise RuntimeError("Nccl backend is required but no cuda capable devices")
-            self._backend = backend
             self.setup_env_vars(rank, world_size)
 
             init_pg_kwargs: Dict[str, Any] = {}
@@ -118,7 +117,6 @@ if has_native_dist_support:
                 init_method = "env://"
 
             if "env" not in init_method:
-                init_pg_kwargs["world_size"] = int(os.environ["WORLD_SIZE"])
                 init_pg_kwargs["rank"] = int(os.environ["RANK"])
             self._init_method = init_method
 
