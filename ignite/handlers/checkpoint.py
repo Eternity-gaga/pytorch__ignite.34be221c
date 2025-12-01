@@ -423,8 +423,6 @@ class Checkpoint(Serializable):
 
             name = "checkpoint"
             if len(checkpoint) == 1:
-                for k in checkpoint:
-                    name = k
                 checkpoint = checkpoint[name]
 
             filename_pattern = self._get_filename_pattern(global_step)
