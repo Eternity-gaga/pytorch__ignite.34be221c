@@ -31,40 +31,23 @@ if has_hvd_support:
 
         available_backends = (HOROVOD,)
 
-        @staticmethod
-        def _get_hvd_rank() -> int:
-            try:
-                rank = hvd.rank()
-            except ValueError as e:
-                rank = -1
-            return rank
+        _reduce_op_map = {
+            "SUM": hvd.mpi_ops.Sum,
+            "AVERAGE": hvd.mpi_ops.Average,
+            "ADASUM": hvd.mpi_ops.Adasum,
+        }
 
-        @staticmethod
-        def create_from_context() -> Optional["_HorovodDistModel"]:
-            rank = _HorovodDistModel._get_hvd_rank()
-            # hvd must be initialized
-            if not rank > -1:
-                return None
-            return _HorovodDistModel()
+        _manual_reduce_op_map = {"MIN": torch.min, "MAX": torch.max, "PRODUCT": torch.prod}
 
-        @staticmethod
-        def create_from_backend(backend: str = HOROVOD, **kwargs: Any) -> "_HorovodDistModel":
-            if backend not in _HorovodDistModel.available_backends:
-                raise ValueError(f"Backend should be one of '{_HorovodDistModel.available_backends}'")
+        def get_local_rank(self) -> int:
+            return hvd.local_rank()
 
-            rank = _HorovodDistModel._get_hvd_rank()
-            # hvd must be not initialized
-            if rank > -1:
-                raise RuntimeError("Can not re-initialize Horovod if it is already initialized")
-            return _HorovodDistModel(backend, **kwargs)
+        def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
+            return hvd.ProcessSet(ranks)
 
-        def __init__(self, backend: Optional[str] = None, **kwargs: Any) -> None:
-            """This is a private method. Please, use `create_from_backend` or `create_from_context`"""
-            super(_HorovodDistModel, self).__init__()
-            if backend is not None:
-                self._create_from_backend(backend, **kwargs)
-            else:
-                self._init_from_context()
+        def _init_from_context(self) -> None:
+            self._backend = HOROVOD
+            self._setup_attrs()
 
         def _create_from_backend(self, backend: str, **kwargs: Any) -> None:
             self._backend: str = backend
@@ -74,56 +57,16 @@ if has_hvd_support:
             if torch.cuda.is_available():
                 torch.cuda.set_device(self.get_local_rank())
 
-        def _init_from_context(self) -> None:
-            self._backend = HOROVOD
-            self._setup_attrs()
-
-        def _compute_nproc_per_node(self) -> int:
-            return hvd.local_size()
-
-        def get_local_rank(self) -> int:
-            return hvd.local_rank()
-
-        def get_rank(self) -> int:
-            return hvd.rank()
-
         def get_world_size(self) -> int:
             return hvd.size()
 
-        def get_nproc_per_node(self) -> int:
-            return cast(int, self._nproc_per_node)
-
-        def get_nnodes(self) -> int:
-            return cast(int, self._nnodes)
-
-        def get_node_rank(self) -> int:
-            return cast(int, self._node)
-
-        def device(self) -> torch.device:
-            if torch.cuda.is_available():
-                index = torch.cuda.current_device()
-                if index < self.get_local_rank():
-                    warnings.warn(
-                        "Current device index is less than current local rank. "
-                        "Please, make sure to call torch.cuda.set_device(local_rank)."
-                    )
-                return torch.device(f"cuda:{index}")
-            return torch.device("cpu")
-
-        def backend(self) -> str:
-            return self._backend
-
-        def finalize(self) -> None:
-            hvd.shutdown()
-
         @staticmethod
-        def _dist_worker_task_fn(backend: str, fn: Callable, args: Tuple, kwargs_dict: Mapping) -> None:
-            from ignite.distributed.utils import _set_model, finalize
-
-            model = _HorovodDistModel.create_from_backend(backend)
-            _set_model(model)
-            fn(model.get_local_rank(), *args, **kwargs_dict)
-            finalize()
+        def create_from_context() -> Optional["_HorovodDistModel"]:
+            rank = _HorovodDistModel._get_hvd_rank()
+            # hvd must be initialized
+            if not rank > -1:
+                return None
+            return _HorovodDistModel()
 
         @staticmethod
         def spawn(
@@ -156,13 +99,68 @@ if has_hvd_support:
                 **kwargs,
             )
 
-        _reduce_op_map = {
-            "SUM": hvd.mpi_ops.Sum,
-            "AVERAGE": hvd.mpi_ops.Average,
-            "ADASUM": hvd.mpi_ops.Adasum,
-        }
+        def get_rank(self) -> int:
+            return hvd.rank()
 
-        _manual_reduce_op_map = {"MIN": torch.min, "MAX": torch.max, "PRODUCT": torch.prod}
+        def __init__(self, backend: Optional[str] = None, **kwargs: Any) -> None:
+            """This is a private method. Please, use `create_from_backend` or `create_from_context`"""
+            super(_HorovodDistModel, self).__init__()
+            if backend is not None:
+                self._create_from_backend(backend, **kwargs)
+            else:
+                self._init_from_context()
+
+        @staticmethod
+        def _dist_worker_task_fn(backend: str, fn: Callable, args: Tuple, kwargs_dict: Mapping) -> None:
+            from ignite.distributed.utils import _set_model, finalize
+
+            model = _HorovodDistModel.create_from_backend(backend)
+            _set_model(model)
+            fn(model.get_local_rank(), *args, **kwargs_dict)
+            finalize()
+
+        def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
+            if group is not None:
+                raise NotImplementedError("all_gather with group for horovod is not implemented")
+            if tensor.ndimension() == 0:
+                tensor = tensor.unsqueeze(0)
+            return hvd.allgather(tensor)
+
+        @staticmethod
+        def _get_hvd_rank() -> int:
+            try:
+                rank = hvd.rank()
+            except ValueError as e:
+                rank = -1
+            return rank
+
+        def barrier(self) -> None:
+            # https://github.com/horovod/horovod/issues/159#issuecomment-424834603
+            # hvd.allreduce(torch.tensor(0, device=self.device()), name="barrier")
+            hvd.allreduce(torch.tensor(0, device="cpu"), name="barrier")
+
+        def device(self) -> torch.device:
+            if torch.cuda.is_available():
+                index = torch.cuda.current_device()
+                if index < self.get_local_rank():
+                    warnings.warn(
+                        "Current device index is less than current local rank. "
+                        "Please, make sure to call torch.cuda.set_device(local_rank)."
+                    )
+                return torch.device(f"cuda:{index}")
+            return torch.device("cpu")
+
+        def get_nnodes(self) -> int:
+            return cast(int, self._nnodes)
+
+        def backend(self) -> str:
+            return self._backend
+
+        def get_nproc_per_node(self) -> int:
+            return cast(int, self._nproc_per_node)
+
+        def finalize(self) -> None:
+            hvd.shutdown()
 
         def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
             if group is not None:
@@ -186,20 +184,22 @@ if has_hvd_support:
             # output can also torch min/max_return_type: (min/max_vals, indices)
             return reduced_res[0]
 
-        def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
-            if group is not None:
-                raise NotImplementedError("all_gather with group for horovod is not implemented")
-            if tensor.ndimension() == 0:
-                tensor = tensor.unsqueeze(0)
-            return hvd.allgather(tensor)
-
-        def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
-            return hvd.ProcessSet(ranks)
+        def get_node_rank(self) -> int:
+            return cast(int, self._node)
 
         def _do_broadcast(self, tensor: torch.Tensor, src: int) -> torch.Tensor:
             return hvd.broadcast(tensor, root_rank=src)
 
-        def barrier(self) -> None:
-            # https://github.com/horovod/horovod/issues/159#issuecomment-424834603
-            # hvd.allreduce(torch.tensor(0, device=self.device()), name="barrier")
-            hvd.allreduce(torch.tensor(0, device="cpu"), name="barrier")
+        def _compute_nproc_per_node(self) -> int:
+            return hvd.local_size()
+
+        @staticmethod
+        def create_from_backend(backend: str = HOROVOD, **kwargs: Any) -> "_HorovodDistModel":
+            if backend not in _HorovodDistModel.available_backends:
+                raise ValueError(f"Backend should be one of '{_HorovodDistModel.available_backends}'")
+
+            rank = _HorovodDistModel._get_hvd_rank()
+            # hvd must be not initialized
+            if rank > -1:
+                raise RuntimeError("Can not re-initialize Horovod if it is already initialized")
+            return _HorovodDistModel(backend, **kwargs)
