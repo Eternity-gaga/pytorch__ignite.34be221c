@@ -1573,9 +1573,16 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
         self.scheduler.step(engine.state.metrics[self.metric_name])
         super().__call__(self.trainer, name)
 
-    def get_param(self) -> Union[float, List[float]]:
-        lrs = [pg["lr"] for pg in self.optimizer_param_groups]
-        return lrs[0] if len(lrs) == 1 else lrs
+    def get_param(self) ->Union[float, List[float]]:
+        """Method to get current optimizer's parameter value(s)
+
+        Returns:
+            list of params, or scalar param
+        """
+        params = [pg[self.param_name] for pg in self.optimizer_param_groups]
+        if len(params) == 1:
+            return params[0]
+        return params
 
     def _reduce_lr(self, epoch: int) -> None:
         for i, param_group in enumerate(self.optimizer_param_groups):
