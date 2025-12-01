@@ -132,14 +132,9 @@ def training(local_rank, config, logger=None):
     if not getattr(config, "use_fp16", True):
         raise RuntimeError("This training script uses by default fp16 AMP")
 
-    torch.backends.cudnn.benchmark = True
-
     set_seed(config.seed + local_rank)
 
     train_loader, val_loader, train_eval_loader = config.train_loader, config.val_loader, config.train_eval_loader
-
-    # Setup model, optimizer, criterion
-    model, optimizer, criterion = initialize(config)
 
     if not hasattr(config, "prepare_batch"):
         config.prepare_batch = _prepare_batch
@@ -162,14 +157,10 @@ def training(local_rank, config, logger=None):
     if hasattr(config, "val_metrics") and isinstance(config.val_metrics, dict):
         val_metrics.update(config.val_metrics)
 
-    evaluator, train_evaluator = create_evaluators(model, val_metrics, config)
-
     @trainer.on(Events.EPOCH_COMPLETED(every=getattr(config, "val_interval", 1)) | Events.COMPLETED)
     def run_validation():
         epoch = trainer.state.epoch
-        state = train_evaluator.run(train_eval_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Train", state.metrics)
-        state = evaluator.run(val_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
     if getattr(config, "start_by_validation", False):
