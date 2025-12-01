@@ -302,11 +302,6 @@ class Metric(metaclass=ABCMeta):
                     f"Output should have 2 items of the same length, "
                     f"got {len(output)} and {len(output[0])}, {len(output[1])}"
                 )
-            for o1, o2 in zip(output[0], output[1]):
-                # o1 and o2 are list of tensors or numbers
-                tensor_o1 = _to_batched_tensor(o1)
-                tensor_o2 = _to_batched_tensor(o2, device=tensor_o1.device)
-                self.update((tensor_o1, tensor_o2))
         else:
             self.update(output)
 
