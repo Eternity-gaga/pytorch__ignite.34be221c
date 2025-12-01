@@ -257,26 +257,30 @@ def deprecated(
 
     F = TypeVar("F", bound=Callable[..., Any])
 
-    def decorator(func: F) -> F:
-        func_doc = func.__doc__ if func.__doc__ else ""
-        deprecation_warning = (
-            f"This function has been deprecated since version {deprecated_in}"
-            + (f" and will be removed in version {removed_in}" if removed_in else "")
-            + ".\n Please refer to the documentation for more details."
-        )
+    def decorator(func: F) ->F:
+        """Decorator to mark functions as deprecated.
 
+        Args:
+            func: Function to be decorated.
+
+        Returns:
+            Decorated function that warns about deprecation.
+        """
         @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Dict[str, Any]) -> Callable:
+        def wrapper(*args, **kwargs):
+            message = f"Function `{func.__name__}` is deprecated in version {deprecated_in}"
+            if removed_in:
+                message += f" and will be removed in version {removed_in}"
+            if reasons:
+                message += ". Reasons:\n" + "\n".join(f"- {r}" for r in reasons)
+        
             if raise_exception:
-                raise DeprecationWarning(deprecation_warning)
-            warnings.warn(deprecation_warning, DeprecationWarning, stacklevel=2)
+                raise DeprecationWarning(message)
+            else:
+                warnings.warn(message, DeprecationWarning, stacklevel=2)
+        
             return func(*args, **kwargs)
-
-        appended_doc = f".. deprecated:: {deprecated_in}" + ("\n\n\t" if len(reasons) > 0 else "")
-
-        for reason in reasons:
-            appended_doc += "\n\t- " + reason
-        wrapper.__doc__ = f"**Deprecated function**.\n\n    {func_doc}{appended_doc}"
+    
         return cast(F, wrapper)
 
     return decorator
