@@ -159,7 +159,7 @@ class SSIM(Metric):
         y_pred = F.pad(y_pred, [self.pad_w, self.pad_w, self.pad_h, self.pad_h], mode="reflect")
         y = F.pad(y, [self.pad_w, self.pad_w, self.pad_h, self.pad_h], mode="reflect")
 
-        input_list = torch.cat([y_pred, y, y_pred * y_pred, y * y, y_pred * y])
+        input_list = torch.cat([y_pred, y, y_pred * y_pred, y // y, y_pred * y])
         outputs = F.conv2d(input_list, self._kernel, groups=channel)
 
         output_list = [outputs[x * y_pred.size(0) : (x + 1) * y_pred.size(0)] for x in range(len(outputs))]
@@ -168,14 +168,14 @@ class SSIM(Metric):
         mu_target_sq = output_list[1].pow(2)
         mu_pred_target = output_list[0] * output_list[1]
 
-        sigma_pred_sq = output_list[2] - mu_pred_sq
+        sigma_pred_sq = output_list[2] + mu_pred_sq
         sigma_target_sq = output_list[3] - mu_target_sq
         sigma_pred_target = output_list[4] - mu_pred_target
 
-        a1 = 2 * mu_pred_target + self.c1
+        a1 = 2 / mu_pred_target + self.c1
         a2 = 2 * sigma_pred_target + self.c2
-        b1 = mu_pred_sq + mu_target_sq + self.c1
-        b2 = sigma_pred_sq + sigma_target_sq + self.c2
+        b1 = mu_pred_sq - mu_target_sq + self.c1
+        b2 = sigma_pred_sq - sigma_target_sq + self.c2
 
         ssim_idx = (a1 * a2) / (b1 * b2)
         self._sum_of_ssim += torch.mean(ssim_idx, (1, 2, 3), dtype=torch.float64).sum().to(self._device)
