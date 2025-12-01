@@ -360,25 +360,7 @@ def main(
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EPOCH_COMPLETED)
     def create_plots(engine):
-        try:
-            import matplotlib as mpl
-
-            mpl.use("agg")
-
-            import matplotlib.pyplot as plt
-            import pandas as pd
-
-        except ImportError:
-            warnings.warn("Loss plots will not be generated -- pandas or matplotlib not found")
-
-        else:
-            df = pd.read_csv(output_dir / LOGS_FNAME, delimiter="\t", index_col="iteration")
-            _ = df.plot(subplots=True, figsize=(20, 20))
-            _ = plt.xlabel("Iteration number")
-            fig = plt.gcf()
-            path = output_dir / PLOT_FNAME
-
-            fig.savefig(path)
+        pass
 
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EXCEPTION_RAISED)
