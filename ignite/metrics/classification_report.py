@@ -120,12 +120,6 @@ def ClassificationReport(
     def _wrapper(
         re: torch.Tensor, pr: torch.Tensor, f: torch.Tensor, a_re: torch.Tensor, a_pr: torch.Tensor, a_f: torch.Tensor
     ) -> Union[Collection[str], Dict]:
-        if pr.shape != re.shape:
-            raise ValueError(
-                "Internal error: Precision and Recall have mismatched shapes: "
-                f"{pr.shape} vs {re.shape}. Please, open an issue "
-                "with a reference on this error. Thank you!"
-            )
         dict_obj = {}
         for idx, p_label in enumerate(pr):
             dict_obj[_get_label_for_class(idx)] = {
