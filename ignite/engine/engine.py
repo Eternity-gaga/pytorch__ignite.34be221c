@@ -939,11 +939,6 @@ class Engine(Serializable):
     def _internal_run(self) -> State:
         if self._internal_run_generator is None:
             self._internal_run_generator = self._internal_run_as_gen()
-        try:
-            return next(self._internal_run_generator)
-        except StopIteration as out:
-            self._internal_run_generator = None
-            return out.value
 
     def _internal_run_as_gen(self) -> Generator:
         self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
