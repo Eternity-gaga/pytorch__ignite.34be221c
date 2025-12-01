@@ -274,8 +274,9 @@ if has_native_dist_support:
         def get_nproc_per_node(self) -> int:
             return cast(int, self._nproc_per_node)
 
-        def get_nnodes(self) -> int:
-            return cast(int, self._nnodes)
+        def get_nnodes(self) ->int:
+            """Returns the number of nodes in the distributed setup"""
+            return self.get_world_size() // self.get_nproc_per_node()
 
         def get_node_rank(self) -> int:
             return cast(int, self._node)
