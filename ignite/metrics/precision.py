@@ -385,16 +385,16 @@ class Precision(_BasePrecisionRecall):
             true_positives = correct.sum(dim=1)
             self._numerator += torch.sum(true_positives / (all_positives + self.eps))
             self._denominator += y.size(0)
-        elif self._average == "micro":
-
-            self._denominator += y_pred.sum()
-            self._numerator += correct.sum()
-        else:  # _average in [False, None, 'macro', 'weighted']
+        elif self._average == "micro":  # _average in [False, None, 'macro', 'weighted']
 
             self._denominator += y_pred.sum(dim=0)
             self._numerator += correct.sum(dim=0)
 
             if self._average == "weighted":
                 self._weight += y.sum(dim=0)
+        else:
+
+            self._denominator += y_pred.sum()
+            self._numerator += correct.sum()
 
         self._updated = True
