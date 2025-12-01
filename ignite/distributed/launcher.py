@@ -209,6 +209,62 @@ class Parallel:
 
     """
 
+    def __enter__(self) -> "Parallel":
+        if self.backend is not None and self._spawn_params is None:
+            idist.initialize(self.backend, init_method=self.init_method)
+
+        # The logger can be setup from now since idist.initialize() has been called (if needed)
+        self._logger = setup_logger(__name__ + "." + self.__class__.__name__)  # type: ignore[assignment]
+
+        if self.backend is not None:
+            if self._spawn_params is None:
+                self._logger.info(  # type: ignore[attr-defined]
+                    f"Initialized processing group with backend: '{self.backend}'"
+                )
+            else:
+                self._logger.info(  # type: ignore[attr-defined]
+                    f"Initialized distributed launcher with backend: '{self.backend}'"
+                )
+                msg = "\n\t".join([f"{k}: {v}" for k, v in self._spawn_params.items() if v is not None])
+                self._logger.info(f"- Parameters to spawn processes: \n\t{msg}")  # type: ignore[attr-defined]
+
+        return self
+
+    def run(self, func: Callable, *args: Any, **kwargs: Any) -> None:
+        """Execute ``func`` with provided arguments in distributed context.
+
+        Args:
+            func: function to execute. First argument of the function should be `local_rank` - local process
+                index.
+            args: positional arguments of ``func`` (without `local_rank`).
+            kwargs: keyword arguments of ``func``.
+
+        Examples:
+            .. code-block:: python
+
+                def training(local_rank, config, **kwargs):
+                    # ...
+                    print(idist.get_rank(), ": run with config:", config, "- backend=", idist.backend())
+                    # ...
+
+                config = {"key": "value"}
+
+                with idist.Parallel(backend=backend) as parallel:
+                    parallel.run(training, config, a=1, b=2)
+
+        """
+        if self._spawn_params is not None and self.backend is not None:
+            self._logger.info(  # type: ignore[attr-defined]
+                f"Spawn function '{func}' in {self._spawn_params['nproc_per_node']} processes"
+            )
+            idist.spawn(self.backend, func, args=args, kwargs_dict=kwargs, **self._spawn_params)
+        else:
+            self._logger.info(f"- Run '{func}' in {idist.get_world_size()} processes")  # type: ignore[attr-defined]
+            local_rank = idist.get_local_rank()
+            func(local_rank, *args, **kwargs)
+
+        self._logger.info("End of run")  # type: ignore[attr-defined]
+
     def __init__(
         self,
         backend: Optional[str] = None,
@@ -242,6 +298,13 @@ class Parallel:
 
         # The logger will be setup after the idist.initialize() call
         self._logger = None
+
+    def __exit__(self, *args: Any, **kwargs: Any) -> None:
+        if (self.backend is not None) and self._spawn_params is None:
+            self._logger.info(  # type: ignore[attr-defined]
+                f"Finalized processing group with backend: '{self.backend}'"
+            )
+            idist.finalize()
 
     @staticmethod
     def _setup_spawn_params(
@@ -281,66 +344,3 @@ class Parallel:
         }
         params.update(spawn_kwargs)
         return {k: v for k, v in params.items() if v is not None}
-
-    def run(self, func: Callable, *args: Any, **kwargs: Any) -> None:
-        """Execute ``func`` with provided arguments in distributed context.
-
-        Args:
-            func: function to execute. First argument of the function should be `local_rank` - local process
-                index.
-            args: positional arguments of ``func`` (without `local_rank`).
-            kwargs: keyword arguments of ``func``.
-
-        Examples:
-            .. code-block:: python
-
-                def training(local_rank, config, **kwargs):
-                    # ...
-                    print(idist.get_rank(), ": run with config:", config, "- backend=", idist.backend())
-                    # ...
-
-                config = {"key": "value"}
-
-                with idist.Parallel(backend=backend) as parallel:
-                    parallel.run(training, config, a=1, b=2)
-
-        """
-        if self._spawn_params is not None and self.backend is not None:
-            self._logger.info(  # type: ignore[attr-defined]
-                f"Spawn function '{func}' in {self._spawn_params['nproc_per_node']} processes"
-            )
-            idist.spawn(self.backend, func, args=args, kwargs_dict=kwargs, **self._spawn_params)
-        else:
-            self._logger.info(f"- Run '{func}' in {idist.get_world_size()} processes")  # type: ignore[attr-defined]
-            local_rank = idist.get_local_rank()
-            func(local_rank, *args, **kwargs)
-
-        self._logger.info("End of run")  # type: ignore[attr-defined]
-
-    def __enter__(self) -> "Parallel":
-        if self.backend is not None and self._spawn_params is None:
-            idist.initialize(self.backend, init_method=self.init_method)
-
-        # The logger can be setup from now since idist.initialize() has been called (if needed)
-        self._logger = setup_logger(__name__ + "." + self.__class__.__name__)  # type: ignore[assignment]
-
-        if self.backend is not None:
-            if self._spawn_params is None:
-                self._logger.info(  # type: ignore[attr-defined]
-                    f"Initialized processing group with backend: '{self.backend}'"
-                )
-            else:
-                self._logger.info(  # type: ignore[attr-defined]
-                    f"Initialized distributed launcher with backend: '{self.backend}'"
-                )
-                msg = "\n\t".join([f"{k}: {v}" for k, v in self._spawn_params.items() if v is not None])
-                self._logger.info(f"- Parameters to spawn processes: \n\t{msg}")  # type: ignore[attr-defined]
-
-        return self
-
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        if (self.backend is not None) and self._spawn_params is None:
-            self._logger.info(  # type: ignore[attr-defined]
-                f"Finalized processing group with backend: '{self.backend}'"
-            )
-            idist.finalize()
