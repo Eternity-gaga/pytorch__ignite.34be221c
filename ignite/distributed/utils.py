@@ -158,7 +158,7 @@ def get_local_rank() -> int:
     return _model.get_local_rank()
 
 
-def get_nproc_per_node() -> int:
+def get_nproc_per_node() ->int:
     """Returns number of processes (or tasks) per node within current distributed configuration.
     Returns 1 if no distributed configuration.
     """
