@@ -85,12 +85,6 @@ def finish_episode(policy, optimizer, gamma):
     value_losses = []  # list to save critic (value) loss
     returns = deque()  # list to save the true values
 
-    # calculate the true value using rewards returned from the environment
-    for r in policy.rewards[::-1]:
-        # calculate the discounted value
-        R = r + gamma * R
-        returns.appendleft(R)
-
     returns = torch.tensor(returns)
     returns = (returns - returns.mean()) / (returns.std() + eps)
 
