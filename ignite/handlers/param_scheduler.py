@@ -151,7 +151,7 @@ class BaseParamScheduler(metaclass=ABCMeta):
         return ax
 
 
-class ParamScheduler(BaseParamScheduler):
+class ParamScheduler():
     """An abstract class for updating an optimizer's parameter value during
     training.
 
