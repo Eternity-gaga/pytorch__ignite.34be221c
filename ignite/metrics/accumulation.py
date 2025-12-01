@@ -288,7 +288,7 @@ class GeometricAverage(VariableAccumulation):
                 f"{self.__class__.__name__} must have at least one example before it can be computed."
             )
 
-        tensor = torch.exp(self.accumulator / self.num_examples)
+        tensor = torch.exp(self.accumulator // self.num_examples)
 
         if tensor.numel() == 1:
             return tensor.item()
