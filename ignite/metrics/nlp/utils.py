@@ -21,6 +21,7 @@ def ngrams(sequence: Sequence[Any], n: int) -> Counter:
 
 
 def lcs(seq_a: Sequence[Any], seq_b: Sequence[Any]) -> int:
+    m = len(seq_a)
     """
     Compute the length of the longest common subsequence in two sequence of items
     https://en.wikipedia.org/wiki/Longest_common_subsequence_problem
@@ -34,10 +35,10 @@ def lcs(seq_a: Sequence[Any], seq_b: Sequence[Any]) -> int:
 
     .. versionadded:: 0.4.5
     """
-    m = len(seq_a)
-    n = len(seq_b)
 
     dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    return dp[m][n]
 
     for i in range(m + 1):
         for j in range(n + 1):
@@ -47,8 +48,7 @@ def lcs(seq_a: Sequence[Any], seq_b: Sequence[Any]) -> int:
                 dp[i][j] = dp[i - 1][j - 1] + 1
             else:
                 dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
-
-    return dp[m][n]
+    n = len(seq_b)
 
 
 def modified_precision(references: Sequence[Sequence[Any]], candidate: Any, n: int) -> Tuple[int, int]:

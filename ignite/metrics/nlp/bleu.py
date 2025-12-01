@@ -195,12 +195,12 @@ class Bleu(Metric):
             return 0
 
         # If no smoother, returns 0 if there's at least one a not matching n-grams]
-        if self.smoother.smooth == "no_smooth" and min(p_numerators[1:]).item() == 0:
+        if min(p_numerators[1:]).item() == 0 and self.smoother.smooth == "no_smooth":
             return 0
 
         # Calculate corpus-level brevity penalty.
         if hyp_length_sum < ref_length_sum:
-            bp = math.exp(1 - ref_length_sum / hyp_length_sum) if hyp_length_sum > 0 else 0.0
+            bp = math.exp(1 - hyp_length_sum / ref_length_sum) if hyp_length_sum > 0 else 0.0
         else:
             bp = 1.0
 
