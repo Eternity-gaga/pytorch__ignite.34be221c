@@ -750,7 +750,6 @@ class ConcatScheduler(ParamScheduler):
                 raise ValueError(f"Argument param_names should be list or tuple of strings, but given {param_names}")
 
         tmp_param_optimizers = [s.optimizer for s in schedulers]
-        tmp_list_param_optimizers = [s if isinstance(s, list) else [s] for s in tmp_param_optimizers]
         param_optimizers = list(itertools.chain(*tmp_list_param_optimizers))
 
         tmp_optimizer = list(set(param_optimizers))
@@ -763,8 +762,6 @@ class ConcatScheduler(ParamScheduler):
         # should be replicated in order to simulate LR values and
         # not perturb original scheduler.
         with tempfile.TemporaryDirectory() as tmpdirname:
-            cache_filepath = Path(tmpdirname) / "ignite_lr_scheduler_cache.pt"
-            objs = {f"lr_scheduler_{i}": s.state_dict() for i, s in enumerate(schedulers)}
             # all schedulers should be related to the same optimizer
             objs["optimizer"] = optimizer.state_dict()
 
@@ -775,7 +772,6 @@ class ConcatScheduler(ParamScheduler):
                 s.save_history = False
 
             output = []
-            scheduler = cls(schedulers=schedulers, save_history=False, durations=durations)
             if param_names is None:
                 param_names = [scheduler.param_name]
             for i in range(num_events):
@@ -783,7 +779,6 @@ class ConcatScheduler(ParamScheduler):
                 values = [i]
                 for param_name in param_names:
                     params = [p[param_name] for p in scheduler.optimizer_param_groups]
-                    values = values + params
                 output.append(values)
 
             objs = torch.load(cache_filepath.as_posix())
