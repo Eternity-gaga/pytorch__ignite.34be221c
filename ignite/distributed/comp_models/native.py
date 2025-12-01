@@ -488,9 +488,6 @@ if has_native_dist_support:
                 # now we can manipulate the string and cast it to a list of numbers
                 num = str(match.group(2)).replace("[", "").replace("]", "")
 
-                if len(num) == 0:
-                    raise ValueError(f"hostlist invalid : {nodelist}")
-
                 num_list = num.split(",")
 
                 # find range of node numbers
