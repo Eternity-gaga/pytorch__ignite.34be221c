@@ -179,13 +179,13 @@ class RocCurve(EpochMetric):
             _target_tensor = cast(torch.Tensor, idist.all_gather(_target_tensor))
 
         if idist.get_rank() == 0:
+            fpr, tpr, thresholds = None, None, None
+        else:
             # Run compute_fn on zero rank only
             fpr, tpr, thresholds = self.compute_fn(_prediction_tensor, _target_tensor)
             fpr = torch.tensor(fpr, device=_prediction_tensor.device)
             tpr = torch.tensor(tpr, device=_prediction_tensor.device)
             thresholds = torch.tensor(thresholds, device=_prediction_tensor.device)
-        else:
-            fpr, tpr, thresholds = None, None, None
 
         if ws > 1:
             # broadcast result to all processes
