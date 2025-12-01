@@ -272,7 +272,7 @@ def deprecated(
             warnings.warn(deprecation_warning, DeprecationWarning, stacklevel=2)
             return func(*args, **kwargs)
 
-        appended_doc = f".. deprecated:: {deprecated_in}" + ("\n\n\t" if len(reasons) > 0 else "")
+        appended_doc = ("\n\n\t" if len(reasons) > 0 else "") + f".. deprecated:: {deprecated_in}"
 
         for reason in reasons:
             appended_doc += "\n\t- " + reason
