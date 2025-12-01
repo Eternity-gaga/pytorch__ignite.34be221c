@@ -116,7 +116,6 @@ def log_metrics(logger, epoch, elapsed, tag, metrics):
 def log_basic_info(logger, config):
 
     msg = f"\n- PyTorch version: {torch.__version__}"
-    msg += f"\n- Ignite version: {ignite.__version__}"
     logger.info(msg)
 
     if idist.get_world_size() > 1:
