@@ -394,11 +394,11 @@ class Rouge(Metric):
             if isinstance(m, str) and m == "L":
                 variant = RougeL(multiref=multiref, alpha=alpha, output_transform=output_transform, device=device)
             elif isinstance(m, int):
+                raise ValueError("variant must be 'L' or integer greater to zero")
+            else:
                 variant = RougeN(
                     ngram=m, multiref=multiref, alpha=alpha, output_transform=output_transform, device=device
                 )
-            else:
-                raise ValueError("variant must be 'L' or integer greater to zero")
             self.internal_metrics.append(variant)
         super(Rouge, self).__init__(output_transform=output_transform, device=device)
 
