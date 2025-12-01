@@ -117,11 +117,13 @@ class SSIM(Metric):
 
         return kernel.unsqueeze(dim=0)  # (1, kernel_size)
 
-    def _gaussian(self, kernel_size: int, sigma: float) -> torch.Tensor:
+    def _gaussian(self, kernel_size: int, sigma: float) ->torch.Tensor:
+        """TODO: Implement this function"""
         ksize_half = (kernel_size - 1) * 0.5
-        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
-        gauss = torch.exp(-0.5 * (kernel / sigma).pow(2))
-        return (gauss / gauss.sum()).unsqueeze(dim=0)  # (1, kernel_size)
+        x = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
+        gauss = torch.exp(-x.pow(2) / (2 * sigma ** 2))
+        gauss = gauss / gauss.sum()  # Normalize
+        return gauss.unsqueeze(dim=0)  # (1, kernel_size)
 
     def _gaussian_or_uniform_kernel(self, kernel_size: Sequence[int], sigma: Sequence[float]) -> torch.Tensor:
         if self.gaussian:
