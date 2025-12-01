@@ -554,4 +554,5 @@ class _DummyExecutor:
         return _DummyExecutor._DummyFuture(fn(**kwargs))
 
     def shutdown(self, *args: Any, **kwargs: Any) -> None:
+        """Dummy shutdown method that does nothing since no resources need to be cleaned up."""
         pass
