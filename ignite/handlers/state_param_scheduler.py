@@ -25,10 +25,6 @@ class StateParamScheduler(BaseParamScheduler):
 
     """
 
-    def __init__(self, param_name: str, save_history: bool = False, create_new: bool = False):
-        super(StateParamScheduler, self).__init__(param_name, save_history)
-        self.create_new = create_new
-
     def attach(
         self,
         engine: Engine,
@@ -64,13 +60,6 @@ class StateParamScheduler(BaseParamScheduler):
             engine.state.param_history.setdefault(self.param_name, [])  # type: ignore[attr-defined]
 
         engine.add_event_handler(event, self)
-
-    def __call__(self, engine: Engine) -> None:
-        self.event_index += 1
-        value = self.get_param()
-        setattr(engine.state, self.param_name, value)
-        if self.save_history:
-            engine.state.param_history[self.param_name].append(value)  # type: ignore[attr-defined]
 
     @classmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
@@ -112,6 +101,17 @@ class StateParamScheduler(BaseParamScheduler):
             scheduler(engine=engine)
             values.append([i, getattr(engine.state, scheduler_kwargs["param_name"])])
         return values
+
+    def __call__(self, engine: Engine) -> None:
+        self.event_index += 1
+        value = self.get_param()
+        setattr(engine.state, self.param_name, value)
+        if self.save_history:
+            engine.state.param_history[self.param_name].append(value)  # type: ignore[attr-defined]
+
+    def __init__(self, param_name: str, save_history: bool = False, create_new: bool = False):
+        super(StateParamScheduler, self).__init__(param_name, save_history)
+        self.create_new = create_new
 
 
 class LambdaStateScheduler(StateParamScheduler):
