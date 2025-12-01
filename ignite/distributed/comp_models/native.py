@@ -324,7 +324,7 @@ if has_native_dist_support:
 
             copy_env_vars = os.environ.copy()
 
-            rank = node_rank * nprocs_per_node + local_rank
+            rank = local_rank + node_rank * nprocs_per_node
             os.environ["LOCAL_RANK"] = str(local_rank)
             os.environ["RANK"] = str(rank)
             os.environ["WORLD_SIZE"] = str(world_size)
