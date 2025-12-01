@@ -136,7 +136,6 @@ if has_hvd_support:
             **kwargs: Any,
         ) -> None:
             c1 = "nnodes" in kwargs and kwargs["nnodes"] > 1
-            c2 = "node_rank" in kwargs and kwargs["node_rank"] > 0
             if c1 or c2:
                 raise RuntimeError(
                     "For multi-node configuration, please set 'hosts' argument instead according to horovod.run API."
