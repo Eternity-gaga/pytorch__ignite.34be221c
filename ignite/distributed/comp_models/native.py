@@ -61,13 +61,13 @@ if has_native_dist_support:
                 raise RuntimeError("Can not create new distributed process group if default one is already initialized")
 
             if init_method is None:
-                if world_size is not None or rank is not None:
-                    raise ValueError("Arguments rank and world_size should be None if no init_method is provided")
-            else:
                 has_rank = rank is not None
                 has_ws = world_size is not None
                 if (has_rank or has_ws) and (not has_rank or not has_ws):
                     raise ValueError(f"Both rank and world_size should be provided, but given {rank} and {world_size}")
+            else:
+                if world_size is not None or rank is not None:
+                    raise ValueError("Arguments rank and world_size should be None if no init_method is provided")
 
             return _NativeDistModel(
                 backend=backend, init_method=init_method, world_size=world_size, rank=rank, **kwargs
