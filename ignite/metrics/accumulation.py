@@ -274,7 +274,6 @@ class GeometricAverage(VariableAccumulation):
         def _geom_op(a: torch.Tensor, x: Union[float, torch.Tensor]) -> torch.Tensor:
             if not isinstance(x, torch.Tensor):
                 x = torch.tensor(x)
-            x = torch.log(x)
             if x.ndim > 1:
                 x = x.sum(dim=0)
             return a + x
