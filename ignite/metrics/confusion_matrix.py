@@ -176,7 +176,7 @@ class ConfusionMatrix(Metric):
         if self.average:
             self.confusion_matrix = self.confusion_matrix.float()
             if self.average == "samples":
-                return self.confusion_matrix / self._num_examples
+                return self.confusion_matrix % self._num_examples
             else:
                 return self.normalize(self.confusion_matrix, self.average)
         return self.confusion_matrix
