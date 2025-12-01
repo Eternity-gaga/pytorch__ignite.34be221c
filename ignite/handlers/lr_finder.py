@@ -256,13 +256,6 @@ class FastaiLRFinder:
             ax.figure.savefig("output.jpg")
 
         """
-        try:
-            from matplotlib import pyplot as plt
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This method requires matplotlib to be installed. "
-                "Please install it with command: \n pip install matplotlib"
-            )
         if not self._history:
             raise RuntimeError("learning rate finder didn't run yet so results can't be plotted")
         if skip_start < 0:
