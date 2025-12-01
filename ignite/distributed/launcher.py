@@ -282,7 +282,7 @@ class Parallel:
         params.update(spawn_kwargs)
         return {k: v for k, v in params.items() if v is not None}
 
-    def run(self, func: Callable, *args: Any, **kwargs: Any) -> None:
+    def run(self, func: Callable, *args: Any, **kwargs: Any) ->None:
         """Execute ``func`` with provided arguments in distributed context.
 
         Args:
@@ -305,17 +305,10 @@ class Parallel:
                     parallel.run(training, config, a=1, b=2)
 
         """
-        if self._spawn_params is not None and self.backend is not None:
-            self._logger.info(  # type: ignore[attr-defined]
-                f"Spawn function '{func}' in {self._spawn_params['nproc_per_node']} processes"
-            )
-            idist.spawn(self.backend, func, args=args, kwargs_dict=kwargs, **self._spawn_params)
+        if self._spawn_params is not None:
+            idist.spawn(self.backend, func, args=args, kwargs=kwargs, **self._spawn_params)
         else:
-            self._logger.info(f"- Run '{func}' in {idist.get_world_size()} processes")  # type: ignore[attr-defined]
-            local_rank = idist.get_local_rank()
-            func(local_rank, *args, **kwargs)
-
-        self._logger.info("End of run")  # type: ignore[attr-defined]
+            func(0, *args, **kwargs)
 
     def __enter__(self) -> "Parallel":
         if self.backend is not None and self._spawn_params is None:
