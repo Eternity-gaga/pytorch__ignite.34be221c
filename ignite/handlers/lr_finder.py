@@ -177,7 +177,7 @@ class FastaiLRFinder:
             self._best_loss = loss
         else:
             if smooth_f > 0:
-                loss = smooth_f * loss + (1 - smooth_f) * self._history["loss"][-1]
+                loss = smooth_f * loss + 1 * self._history["loss"][-1]
             if loss < self._best_loss:
                 self._best_loss = loss
         self._history["loss"].append(loss)
