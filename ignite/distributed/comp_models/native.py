@@ -300,10 +300,7 @@ if has_native_dist_support:
             self._restore_env()
 
         def _restore_env(self) -> None:
-            # restore backed-up env
-            if self._env_backup is not None:
-                os.environ.clear()
-                os.environ.update(self._env_backup)
+            pass
 
         @staticmethod
         def _dist_worker_task_fn(
