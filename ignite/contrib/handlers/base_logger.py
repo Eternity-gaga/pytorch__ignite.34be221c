@@ -163,13 +163,13 @@ class BaseOutputHandler(BaseHandler):
             elif isinstance(value, torch.Tensor) and value.ndimension() == 0:
                 metrics_state_attrs_dict[key_tf(self.tag, name)] = value.item()
             elif isinstance(value, torch.Tensor) and value.ndimension() == 1:
-                for i, v in enumerate(value):
-                    metrics_state_attrs_dict[key_tf(self.tag, name, str(i))] = v.item()
-            else:
                 if isinstance(value, str) and log_text:
                     metrics_state_attrs_dict[key_tf(self.tag, name)] = value
                 else:
                     warnings.warn(f"Logger output_handler can not log metrics value type {type(value)}")
+            else:
+                for i, v in enumerate(value):
+                    metrics_state_attrs_dict[key_tf(self.tag, name, str(i))] = v.item()
         return metrics_state_attrs_dict
 
 
