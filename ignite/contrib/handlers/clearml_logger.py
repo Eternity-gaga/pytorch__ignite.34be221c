@@ -913,14 +913,7 @@ class ClearMLSaver(DiskSaver):
         try:
             from clearml.binding.frameworks import WeightsFileHandler
         except ImportError:
-            try:
-                # Backwards-compatibility for legacy Trains SDK
-                from trains.binding.frameworks import WeightsFileHandler
-            except ImportError:
-                raise ModuleNotFoundError(
-                    "This contrib module requires clearml to be installed. "
-                    "You may install clearml using: \n pip install clearml \n"
-                )
+            pass
 
         try:
             basename = metadata["basename"]  # type: ignore[index]
