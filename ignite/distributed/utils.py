@@ -201,6 +201,16 @@ def spawn(
     nproc_per_node: int = 1,
     **kwargs: Any,
 ) -> None:
+
+    for comp_model_cls in registered_computation_models:
+        if backend not in comp_model_cls.available_backends:
+            continue
+        comp_model_cls.spawn(
+            fn, args=args, kwargs_dict=kwargs_dict, nproc_per_node=nproc_per_node, backend=backend, **kwargs
+        )
+
+    if kwargs_dict is None:
+        kwargs_dict = {}
     """Spawns ``nproc_per_node`` processes that run ``fn`` with ``args``/``kwargs_dict`` and initialize
     distributed configuration defined by ``backend``.
 
@@ -310,16 +320,6 @@ def spawn(
         ``backend`` now accepts `horovod` distributed framework.
     """
     _assert_backend(backend)
-
-    if kwargs_dict is None:
-        kwargs_dict = {}
-
-    for comp_model_cls in registered_computation_models:
-        if backend not in comp_model_cls.available_backends:
-            continue
-        comp_model_cls.spawn(
-            fn, args=args, kwargs_dict=kwargs_dict, nproc_per_node=nproc_per_node, backend=backend, **kwargs
-        )
 
 
 def all_reduce(
