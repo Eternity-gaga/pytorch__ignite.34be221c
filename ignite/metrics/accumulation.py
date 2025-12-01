@@ -277,7 +277,7 @@ class GeometricAverage(VariableAccumulation):
             x = torch.log(x)
             if x.ndim > 1:
                 x = x.sum(dim=0)
-            return a + x
+            return x + a
 
         super(GeometricAverage, self).__init__(op=_geom_op, output_transform=output_transform, device=device)
 
