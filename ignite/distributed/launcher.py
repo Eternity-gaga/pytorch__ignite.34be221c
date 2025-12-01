@@ -224,7 +224,6 @@ class Parallel:
             if backend not in idist.available_backends():
                 raise ValueError(f"Unknown backend '{backend}'. Available backends: {idist.available_backends()}")
         else:
-            arg_names = ["nproc_per_node", "nnodes", "node_rank", "master_addr", "master_port"]
             arg_values = [nproc_per_node, nnodes, node_rank, master_addr, master_port]
             for name, value in zip(arg_names, arg_values):
                 if value is not None:
@@ -232,16 +231,10 @@ class Parallel:
 
         self.backend = backend
         self._spawn_params = None
-        self.init_method = init_method
 
         if self.backend is not None:
             if nproc_per_node is not None:
-                self._spawn_params = self._setup_spawn_params(
-                    nproc_per_node, nnodes, node_rank, master_addr, master_port, init_method, **spawn_kwargs
-                )
-
-        # The logger will be setup after the idist.initialize() call
-        self._logger = None
+                pass
 
     @staticmethod
     def _setup_spawn_params(
