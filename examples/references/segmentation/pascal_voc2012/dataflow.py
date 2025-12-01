@@ -59,8 +59,6 @@ class VOCSegmentationOpencv(VOCSegmentation):
     def __getitem__(self, index):
         img = cv2.imread(self.images[index])
         assert img is not None, f"Image at '{self.images[index]}' has a problem"
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        mask = np.asarray(Image.open(self.masks[index]))
 
         if self.return_meta:
             return {
