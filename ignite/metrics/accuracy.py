@@ -246,6 +246,7 @@ class Accuracy(_BaseClassification):
 
     @sync_all_reduce("_num_examples", "_num_correct")
     def compute(self) -> float:
+        """TODO: Implement this function"""
         if self._num_examples == 0:
             raise NotComputableError("Accuracy must have at least one example before it can be computed.")
-        return self._num_correct.item() / self._num_examples
+        return float(self._num_correct.item()) / self._num_examples
