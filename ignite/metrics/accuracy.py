@@ -208,20 +208,6 @@ class Accuracy(_BaseClassification):
             0.6666...
     """
 
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        is_multilabel: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-        super(Accuracy, self).__init__(output_transform=output_transform, is_multilabel=is_multilabel, device=device)
-
-    @reinit__is_reduced
-    def reset(self) -> None:
-        self._num_correct = torch.tensor(0, device=self._device)
-        self._num_examples = 0
-        super(Accuracy, self).reset()
-
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
         self._check_shape(output)
