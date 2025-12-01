@@ -807,23 +807,29 @@ class DiskSaver(BaseSaveHandler):
         self.kwargs = kwargs
 
     @staticmethod
-    def _check_and_setup(dirname: Path, create_dir: bool, require_empty: bool) -> None:
-        if create_dir:
-            if not dirname.exists():
-                dirname.mkdir(parents=True)
-        # Ensure that dirname exists
-        if not dirname.exists():
-            raise ValueError(f"Directory path '{dirname}' is not found")
+    def _check_and_setup(dirname: Path, create_dir: bool, require_empty: bool
+        ) ->None:
+        """Check and setup directory for saving checkpoints.
 
-        if require_empty:
-            matched = [fname for fname in os.listdir(dirname) if fname.endswith(".pt")]
-            if len(matched) > 0:
-                raise ValueError(
-                    f"Files {matched} with extension '.pt' are already present "
-                    f"in the directory {dirname}. If you want to use this "
-                    "directory anyway, pass `require_empty=False`."
-                    ""
-                )
+        Args:
+            dirname: Directory path to check and setup
+            create_dir: If True, creates the directory if it doesn't exist
+            require_empty: If True, raises exception if directory is not empty
+
+        Raises:
+            ValueError: If directory is not empty when require_empty=True
+            OSError: If directory cannot be created when create_dir=True
+        """
+        if dirname.exists():
+            if not dirname.is_dir():
+                raise ValueError(f"Path {dirname} exists and is not a directory")
+            if require_empty and any(dirname.iterdir()):
+                raise ValueError(f"Directory {dirname} is not empty")
+        else:
+            if create_dir:
+                dirname.mkdir(parents=True, exist_ok=True)
+            else:
+                raise ValueError(f"Directory {dirname} does not exist")
 
     def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
         path = self.dirname / filename
