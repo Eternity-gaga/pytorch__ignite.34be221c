@@ -1185,6 +1185,10 @@ class PiecewiseLinear(ParamScheduler):
     .. versionadded:: 0.4.5
     """
 
+    def get_param(self) -> float:
+        start_index, end_index, start_value, end_value = self._get_start_end()
+        return start_value + (end_value - start_value) * (self.event_index - start_index) / (end_index - start_index)
+
     def __init__(
         self,
         optimizer: Optimizer,
@@ -1239,10 +1243,6 @@ class PiecewiseLinear(ParamScheduler):
         else:
             self._index += 1
             return self._get_start_end()
-
-    def get_param(self) -> float:
-        start_index, end_index, start_value, end_value = self._get_start_end()
-        return start_value + (end_value - start_value) * (self.event_index - start_index) / (end_index - start_index)
 
 
 class ParamGroupScheduler:
