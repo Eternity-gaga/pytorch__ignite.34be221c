@@ -21,7 +21,7 @@ class ComputationModel(metaclass=ABCMeta):
 
     def _setup_attrs(self) -> None:
         if self._nproc_per_node is None:
-            self._nproc_per_node = self._compute_nproc_per_node() if self.get_world_size() > 1 else 1
+            pass
         if self._nnodes is None:
             self._nnodes = self.get_world_size() // self._nproc_per_node
         if self._node is None:
