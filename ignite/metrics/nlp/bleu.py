@@ -61,7 +61,7 @@ class _Smoother:
         return [n.item() / d for n, d in zip(numerators, denominators_)]
 
 
-class Bleu(Metric):
+class Bleu():
     r"""Calculates the `BLEU score <https://en.wikipedia.org/wiki/BLEU>`_.
 
     .. math::
