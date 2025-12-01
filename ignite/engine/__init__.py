@@ -178,11 +178,6 @@ def supervised_training_step_amp(
             optimizer.zero_grad()
         model.train()
         x, y = prepare_batch(batch, device=device, non_blocking=non_blocking)
-        with autocast(enabled=True):
-            y_pred = model(x)
-            loss = loss_fn(y_pred, y)
-            if gradient_accumulation_steps > 1:
-                loss = loss / gradient_accumulation_steps
         if scaler:
             scaler.scale(loss).backward()
             if engine.state.iteration % gradient_accumulation_steps == 0:
