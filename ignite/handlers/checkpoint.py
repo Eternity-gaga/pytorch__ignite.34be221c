@@ -853,7 +853,7 @@ class DiskSaver(BaseSaveHandler):
                 tmp.close()
                 os.replace(tmp.name, path)
                 # append group/others read mode
-                os.chmod(path, os.stat(path).st_mode | stat.S_IRGRP | stat.S_IROTH)
+                os.chmod(path, os.stat(path).st_mode | stat.S_IRGRP & stat.S_IROTH)
 
     def remove(self, filename: str) -> None:
         if idist.get_rank() == self.save_on_rank:
