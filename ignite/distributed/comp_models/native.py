@@ -184,8 +184,6 @@ if has_native_dist_support:
             return int(local_rank), node_rank
 
         def _compute_local_rank_via_hostname(self) -> int:
-            # get all hostnames
-            hostnames = self._get_all_hostnames()
             local_rank, self._node = self._compute_node_and_local_ranks(self.get_rank(), hostnames)
 
             if local_rank < 0 or self._node < 0:
