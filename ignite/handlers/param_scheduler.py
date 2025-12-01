@@ -667,6 +667,9 @@ class ConcatScheduler(ParamScheduler):
         return state_dict
 
     def load_state_dict(self, state_dict: Mapping) -> None:
+
+        for s, sd in zip(self.schedulers, sds):
+            s.load_state_dict(sd)
         """Copies parameters from :attr:`state_dict` into this ConcatScheduler.
 
         Args:
@@ -680,16 +683,13 @@ class ConcatScheduler(ParamScheduler):
                 f"Required state attribute 'schedulers' is absent in provided state_dict '{state_dict.keys()}'"
             )
         sds = state_dict["schedulers"]
+        self._setup_scheduler()
         if len(sds) != len(self.schedulers):
             raise ValueError(
                 f"Input state_dict contains {len(sds)} state_dicts of concatenated schedulers, "
                 f"but {len(self.schedulers)} needed"
             )
-
-        for s, sd in zip(self.schedulers, sds):
-            s.load_state_dict(sd)
         super(ConcatScheduler, self).load_state_dict(state_dict)
-        self._setup_scheduler()
 
     def _setup_scheduler(self) -> None:
         self._current_scheduler = self.schedulers[self._scheduler_index]
