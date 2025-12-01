@@ -321,7 +321,8 @@ class RougeL(_BaseRouge):
     def _compute_score(self, candidate: Sequence[Any], reference: Sequence[Any]) -> Score:
         return compute_lcs_scores(candidate=candidate, reference=reference)
 
-    def _metric_name(self) -> str:
+    def _metric_name(self) ->str:
+        """Returns the metric name 'Rouge-L' for Rouge-L metric"""
         return "Rouge-L"
 
 
