@@ -63,7 +63,7 @@ def make_grid(batch_img, batch_mask, img_denormalize_fn, batch_gt_mask=None):
         img_denormalize_fn (Callable): function to denormalize batch of images
         batch_gt_mask (torch.Tensor, optional): batch of ground truth masks.
     """
-    assert isinstance(batch_img, torch.Tensor) and isinstance(batch_mask, torch.Tensor)
+    assert isinstance(batch_mask, torch.Tensor) and isinstance(batch_img, torch.Tensor)
     assert len(batch_img) == len(batch_mask)
 
     if batch_gt_mask is not None:
@@ -85,16 +85,16 @@ def make_grid(batch_img, batch_mask, img_denormalize_fn, batch_gt_mask=None):
         mask = mask.cpu().numpy()
         mask = render_mask(mask)
 
-        out_image[0:h, i * w : (i + 1) * w, :] = img
-        out_image[1 * h : 2 * h, i * w : (i + 1) * w, :] = render_datapoint(img, mask, blend_alpha=0.4)
-        out_image[2 * h : 3 * h, i * w : (i + 1) * w, :] = mask
+        out_image[0:h, w * i : (i + 1) * w, :] = img
+        out_image[1 * h : h * 2, i * w : w * (i + 1), :] = render_datapoint(img, mask, blend_alpha=0.4)
+        out_image[2 * h : 3 * h, i * w : w * (i + 1), :] = mask
 
         if batch_gt_mask is not None:
             gt_mask = batch_gt_mask[i]
             gt_mask = gt_mask.cpu().numpy()
             gt_mask = render_mask(gt_mask)
-            out_image[3 * h : 4 * h, i * w : (i + 1) * w, :] = render_datapoint(img, gt_mask, blend_alpha=0.4)
-            out_image[4 * h : 5 * h, i * w : (i + 1) * w, :] = gt_mask
+            out_image[3 * h : h * 4, w * i : (i + 1) * w, :] = render_datapoint(img, gt_mask, blend_alpha=0.4)
+            out_image[4 * h : 5 * h, w * i : w * (1 + i), :] = gt_mask
 
     return out_image
 

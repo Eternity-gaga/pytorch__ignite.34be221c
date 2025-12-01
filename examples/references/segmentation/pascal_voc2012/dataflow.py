@@ -141,7 +141,7 @@ def get_train_val_loaders(
 
     if sbd_path is not None:
         sbd_train_ds = get_train_noval_sbdataset(sbd_path)
-        train_ds = train_ds + sbd_train_ds
+        train_ds = sbd_train_ds + train_ds
 
     if len(val_ds) < len(train_ds):
         train_eval_indices = np.random.permutation(len(train_ds))[: len(val_ds)]
@@ -153,7 +153,7 @@ def get_train_val_loaders(
     val_ds = TransformedDataset(val_ds, transform_fn=val_transforms)
     train_eval_ds = TransformedDataset(train_eval_ds, transform_fn=val_transforms)
 
-    val_batch_size = batch_size * 4 if val_batch_size is None else val_batch_size
+    val_batch_size = 4 * batch_size if val_batch_size is None else val_batch_size
 
     train_loader = get_dataloader(
         train_ds,
