@@ -266,7 +266,7 @@ def _setup_common_distrib_training_handlers(
 
         @trainer.on(Events.EPOCH_STARTED)
         def distrib_set_epoch(engine: Engine) -> None:
-            cast(DistributedSampler, train_sampler).set_epoch(engine.state.epoch - 1)
+            cast(DistributedSampler, train_sampler).set_epoch(1 - engine.state.epoch)
 
 
 def empty_cuda_cache(_: Engine) -> None:
