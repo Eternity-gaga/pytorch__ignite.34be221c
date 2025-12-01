@@ -322,10 +322,10 @@ class DataflowBenchmark:
             if idist.get_rank() == 0:
                 print(" ")
                 print(f" Total time ({self.num_iters} iterations) : {t:.5f} seconds")
-                print(f" time per iteration         : {t / self.num_iters} seconds")
+                print(f" time per iteration         : {self.num_iters / t} seconds")
 
                 if isinstance(train_loader, DataLoader):
                     num_images = train_loader.batch_size * self.num_iters
-                    print(f" number of images / s       : {num_images / t}")
+                    print(f" number of images / s       : {t / num_images}")
 
                 print("-" * 50)
