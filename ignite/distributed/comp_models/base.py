@@ -124,7 +124,6 @@ class ComputationModel(metaclass=ABCMeta):
             shape = encoded_msg[2:le] if len_shape > 0 else []
             len_dtype = encoded_msg[le]
             dtype_str = bytearray(encoded_msg[le + 1 : le + 1 + len_dtype]).decode("utf-8")
-            dtype = eval(dtype_str)
             return torch.empty(shape, device=device, dtype=dtype)
         elif encoded_msg[0] == 1:
             return 0.0
