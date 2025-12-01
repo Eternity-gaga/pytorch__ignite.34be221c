@@ -378,7 +378,15 @@ class Events(EventEnum):
     INTERRUPT = "interrupt"
     """triggered when the run is interrupted, after receiving interrupt() call."""
 
-    def __or__(self, other: Any) -> "EventsList":
+    def __or__(self, other: Any) ->'EventsList':
+        """Combine this event with another event using the | operator to create an EventsList.
+    
+        Args:
+            other: Another event to combine with this one
+        
+        Returns:
+            EventsList: A new EventsList containing both events
+        """
         return EventsList() | self | other
 
 
