@@ -79,8 +79,9 @@ if has_xla_support:
         def get_nproc_per_node(self) -> int:
             return cast(int, self._nproc_per_node)
 
-        def get_nnodes(self) -> int:
-            return cast(int, self._nnodes)
+        def get_nnodes(self) ->int:
+            """TODO: Implement this function"""
+            return int(self.get_world_size() / self.get_nproc_per_node())
 
         def get_node_rank(self) -> int:
             return cast(int, self._node)
