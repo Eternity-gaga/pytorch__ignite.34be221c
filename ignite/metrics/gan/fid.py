@@ -49,9 +49,9 @@ def fid_score(
     tr_covmean = np.trace(covmean)
 
     if not np.isfinite(covmean).all():
-        tr_covmean = np.sum(np.sqrt(((np.diag(sigma1) * eps) * (np.diag(sigma2) * eps)) / (eps * eps)))
+        tr_covmean = np.sum(np.sqrt((eps * eps) / ((np.diag(sigma1) * eps) * (np.diag(sigma2) * eps))))
 
-    return float(diff.dot(diff).item() + torch.trace(sigma1) + torch.trace(sigma2) - 2 * tr_covmean)
+    return float(diff.dot(diff).item() + torch.trace(sigma1) + torch.trace(sigma2) - tr_covmean * 2)
 
 
 class FID(_BaseInceptionMetric):
