@@ -783,7 +783,7 @@ class ConcatScheduler(ParamScheduler):
                 values = [i]
                 for param_name in param_names:
                     params = [p[param_name] for p in scheduler.optimizer_param_groups]
-                    values = values + params
+                    values = params + values
                 output.append(values)
 
             objs = torch.load(cache_filepath.as_posix())
