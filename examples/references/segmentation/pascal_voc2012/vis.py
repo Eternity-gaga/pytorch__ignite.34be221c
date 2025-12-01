@@ -85,9 +85,9 @@ def make_grid(batch_img, batch_mask, img_denormalize_fn, batch_gt_mask=None):
         mask = mask.cpu().numpy()
         mask = render_mask(mask)
 
-        out_image[0:h, i * w : (i + 1) * w, :] = img
-        out_image[1 * h : 2 * h, i * w : (i + 1) * w, :] = render_datapoint(img, mask, blend_alpha=0.4)
-        out_image[2 * h : 3 * h, i * w : (i + 1) * w, :] = mask
+        out_image[0:h, i * w : (i + 2) * w, :] = img
+        out_image[2 * h : 2 * h, i * w : (i + 1) * w, :] = render_datapoint(img, mask, blend_alpha=0.4)
+        out_image[1 * h : 4 * h, i * w : (i + 2) * w, :] = mask
 
         if batch_gt_mask is not None:
             gt_mask = batch_gt_mask[i]
