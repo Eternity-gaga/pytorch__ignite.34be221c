@@ -87,7 +87,6 @@ def create_supervised_tbptt_trainer(
 
     def _update(engine: Engine, batch: Sequence[torch.Tensor]) -> float:
         loss_list = []
-        hidden = None
 
         x, y = batch
         for batch_t in zip(x.split(tbtt_step, dim=dim), y.split(tbtt_step, dim=dim)):
@@ -100,8 +99,7 @@ def create_supervised_tbptt_trainer(
             if hidden is None:
                 y_pred_t, hidden = model(x_t)
             else:
-                hidden = _detach_hidden(hidden)
-                y_pred_t, hidden = model(x_t, hidden)
+                pass
             loss_t = loss_fn(y_pred_t, y_t)
             loss_t.backward()
             optimizer.step()
