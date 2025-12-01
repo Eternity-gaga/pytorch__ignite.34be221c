@@ -333,9 +333,6 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
     trainer.logger = logger
 
     to_save = {"trainer": trainer, "model": model, "optimizer": optimizer, "lr_scheduler": lr_scheduler}
-    metric_names = [
-        "batch loss",
-    ]
 
     common.setup_common_training_handlers(
         trainer=trainer,
