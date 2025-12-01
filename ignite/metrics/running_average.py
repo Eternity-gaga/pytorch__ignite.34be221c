@@ -85,6 +85,19 @@ class RunningAverage(Metric):
 
     required_output_keys = None
 
+    @reinit__is_reduced
+    def reset(self) -> None:
+        self._value: Optional[Union[float, torch.Tensor]] = None
+
+    def attach(self, engine: Engine, name: str, _usage: Union[str, MetricUsage] = EpochWise()) -> None:
+        if self.epoch_bound:
+            # restart average every epoch
+            engine.add_event_handler(Events.EPOCH_STARTED, self.started)
+        # compute metric
+        engine.add_event_handler(Events.ITERATION_COMPLETED, self.iteration_completed)
+        # apply running average
+        engine.add_event_handler(Events.ITERATION_COMPLETED, self.completed, name)
+
     def __init__(
         self,
         src: Optional[Metric] = None,
@@ -122,15 +135,6 @@ class RunningAverage(Metric):
         self.epoch_bound = epoch_bound
         super(RunningAverage, self).__init__(output_transform=output_transform, device=device)  # type: ignore[arg-type]
 
-    @reinit__is_reduced
-    def reset(self) -> None:
-        self._value: Optional[Union[float, torch.Tensor]] = None
-
-    @reinit__is_reduced
-    def update(self, output: Sequence) -> None:
-        # Implement abstract method
-        pass
-
     def compute(self) -> Union[torch.Tensor, float]:
         if self._value is None:
             self._value = self._get_src_value()
@@ -139,23 +143,14 @@ class RunningAverage(Metric):
 
         return self._value
 
-    def attach(self, engine: Engine, name: str, _usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        if self.epoch_bound:
-            # restart average every epoch
-            engine.add_event_handler(Events.EPOCH_STARTED, self.started)
-        # compute metric
-        engine.add_event_handler(Events.ITERATION_COMPLETED, self.iteration_completed)
-        # apply running average
-        engine.add_event_handler(Events.ITERATION_COMPLETED, self.completed, name)
-
-    def _get_metric_value(self) -> Union[torch.Tensor, float]:
-        return self.src.compute()
-
     @sync_all_reduce("src")
     def _get_output_value(self) -> Union[torch.Tensor, float]:
         # we need to compute average instead of sum produced by @sync_all_reduce("src")
         output = cast(Union[torch.Tensor, float], self.src) / idist.get_world_size()
         return output
+
+    def _get_metric_value(self) -> Union[torch.Tensor, float]:
+        return self.src.compute()
 
     def _metric_iteration_completed(self, engine: Engine) -> None:
         self.src.started(engine)
@@ -165,4 +160,9 @@ class RunningAverage(Metric):
     def _output_update(self, output: Union[torch.Tensor, float]) -> None:
         if isinstance(output, torch.Tensor):
             output = output.detach().to(self._device, copy=True)
-        self.src = output  # type: ignore[assignment]
+        self.src = output
+
+    @reinit__is_reduced
+    def update(self, output: Sequence) -> None:
+        # Implement abstract method
+        pass
