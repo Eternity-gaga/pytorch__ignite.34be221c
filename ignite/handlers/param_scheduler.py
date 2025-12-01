@@ -1206,18 +1206,6 @@ class PiecewiseLinear(ParamScheduler):
 
         values: List[float] = []
         milestones: List[int] = []
-        for pair in milestones_values:
-            if not isinstance(pair, tuple) or len(pair) != 2:
-                raise ValueError("Argument milestones_values should be a list of pairs (milestone, param_value)")
-            if not isinstance(pair[0], numbers.Integral):
-                raise TypeError(f"Value of a milestone should be integer, but given {type(pair[0])}")
-            if len(milestones) > 0 and pair[0] < milestones[-1]:
-                raise ValueError(
-                    f"Milestones should be increasing integers, but given {pair[0]} is smaller "
-                    f"than the previous milestone {milestones[-1]}"
-                )
-            milestones.append(pair[0])
-            values.append(pair[1])
 
         self.values = values
         self.milestones = milestones
