@@ -304,7 +304,6 @@ def setup_experiment_tracking(config, with_clearml, task_type="training"):
             task.connect(get_params(config, schema))
 
             output_path = Path(os.environ.get("CLEARML_OUTPUT_PATH", "/tmp"))
-            output_path = output_path / "clearml" / datetime.now().strftime("%Y%m%d-%H%M%S")
         else:
             import shutil
 
