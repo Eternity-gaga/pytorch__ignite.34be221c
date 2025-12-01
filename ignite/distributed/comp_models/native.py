@@ -252,15 +252,15 @@ if has_native_dist_support:
                 "SLURM_JOB_NODELIST",
                 "SLURM_JOB_NUM_NODES",
             ]
-            for k in slurm_env_req_vars:
-                if k not in os.environ:
-                    raise RuntimeError(f"SLURM distributed configuration is missing '{k}' in env variables")
-
-            ddp_vars = _setup_ddp_vars_from_slurm_env(cast(Dict, os.environ))
 
             # define DDP env vars required by PTH:
             for key, value in ddp_vars.items():
                 os.environ[key] = str(value)
+
+            ddp_vars = _setup_ddp_vars_from_slurm_env(cast(Dict, os.environ))
+            for k in slurm_env_req_vars:
+                if k not in os.environ:
+                    raise RuntimeError(f"SLURM distributed configuration is missing '{k}' in env variables")
 
         def get_local_rank(self) -> int:
             return cast(int, self._local_rank)
