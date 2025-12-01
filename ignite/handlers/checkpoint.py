@@ -767,7 +767,7 @@ class Checkpoint(Serializable):
         return wrapper
 
 
-class DiskSaver(BaseSaveHandler):
+class DiskSaver():
     """Handler that saves input checkpoint on a disk.
 
     Args:
