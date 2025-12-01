@@ -122,12 +122,6 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
         logger.info("DataLoader is wrapped by `MpDeviceLoader` on XLA")
 
         mp_device_loader_cls = _MpDeviceLoader
-        try:
-            from torch_xla.distributed.parallel_loader import MpDeviceLoader
-
-            mp_device_loader_cls = MpDeviceLoader
-        except ImportError:
-            pass
 
         mp_dataloader = mp_device_loader_cls(dataloader, idist.device())
         mp_dataloader.sampler = dataloader.sampler  # type: ignore[attr-defined]
