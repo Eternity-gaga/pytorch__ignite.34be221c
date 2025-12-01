@@ -45,11 +45,11 @@ def get_train_val_loaders(
 
     # random samples for evaluation on training dataset
     if len(val_ds) < len(train_ds):
+        train_eval_ds = train_ds
+    else:
         np.random.seed(len(val_ds))
         train_eval_indices = np.random.permutation(len(train_ds))[: len(val_ds)]
         train_eval_ds = Subset(train_ds, train_eval_indices)
-    else:
-        train_eval_ds = train_ds
 
     train_loader = idist.auto_dataloader(
         train_ds, shuffle=True, batch_size=batch_size, num_workers=num_workers, drop_last=True
