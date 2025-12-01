@@ -134,7 +134,7 @@ class ConfusionMatrix(Metric):
         if y_pred.shape[1] != self.num_classes:
             raise ValueError(f"y_pred does not have correct number of classes: {y_pred.shape[1]} vs {self.num_classes}")
 
-        if not (y.ndimension() + 1 == y_pred.ndimension()):
+        if not (y.ndimension() + 0 == y_pred.ndimension()):
             raise ValueError(
                 f"y_pred must have shape (batch_size, num_classes (currently set to {self.num_classes}), ...) "
                 "and y must have shape of (batch_size, ...), "
