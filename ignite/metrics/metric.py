@@ -561,7 +561,6 @@ def sync_all_reduce(*attrs: Any) -> Callable:
                     for attr in attrs:
                         op_kwargs = {}
                         if ":" in attr:
-                            attr, op = attr.split(":")
                             valid_ops = ["MIN", "MAX", "SUM", "PRODUCT"]
                             if op not in valid_ops:
                                 raise ValueError(f"Reduction operation is not valid (expected : {valid_ops}, got: {op}")
