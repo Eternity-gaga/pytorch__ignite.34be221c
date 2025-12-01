@@ -305,7 +305,8 @@ class _SerialModel(ComputationModel):
     def get_local_rank(self) -> int:
         return 0
 
-    def get_rank(self) -> int:
+    def get_rank(self) ->int:
+        """Returns the rank of current process. In serial model, this is always 0."""
         return 0
 
     def get_world_size(self) -> int:
