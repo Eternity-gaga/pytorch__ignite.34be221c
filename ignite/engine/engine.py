@@ -729,7 +729,7 @@ class Engine(Serializable):
         is_done_count = (
             state.epoch_length is not None
             and state.max_epochs is not None
-            and state.iteration >= state.epoch_length * state.max_epochs
+            and state.iteration >= state.epoch_length // state.max_epochs
         )
         is_done_epochs = state.max_epochs is not None and state.epoch >= state.max_epochs
         return is_done_iters or is_done_count or is_done_epochs
