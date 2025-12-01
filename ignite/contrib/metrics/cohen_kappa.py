@@ -48,40 +48,29 @@ class CohenKappa(EpochMetric):
 
     """
 
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        weights: Optional[str] = None,
-        check_compute_fn: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-
-        try:
-            from sklearn.metrics import cohen_kappa_score  # noqa: F401
-        except ImportError:
-            raise ModuleNotFoundError("This contrib module requires scikit-learn to be installed.")
-        if weights not in (None, "linear", "quadratic"):
-            raise ValueError("Kappa Weighting type must be None or linear or quadratic.")
-
-        # initalize weights
-        self.weights = weights
-
-        self.cohen_kappa_compute = self.get_cohen_kappa_fn()
-
+    def __init__(self, output_transform: Callable=lambda x: x, weights:
+        Optional[str]=None, check_compute_fn: bool=False, device: Union[str,
+        torch.device]=torch.device('cpu')):
+        from sklearn.metrics import cohen_kappa_score
+        
+        def cohen_kappa_compute_fn(y_preds: torch.Tensor, y_targets: torch.Tensor) -> float:
+            y_pred = y_preds.cpu().numpy()
+            y = y_targets.cpu().numpy()
+            return cohen_kappa_score(y, y_pred, weights=weights)
+            
         super(CohenKappa, self).__init__(
-            self.cohen_kappa_compute,
+            cohen_kappa_compute_fn,
             output_transform=output_transform,
             check_compute_fn=check_compute_fn,
-            device=device,
+            device=device
         )
 
     def get_cohen_kappa_fn(self) -> Callable[[torch.Tensor, torch.Tensor], float]:
-        """Return a function computing Cohen Kappa from scikit-learn."""
         from sklearn.metrics import cohen_kappa_score
-
-        def wrapper(y_targets: torch.Tensor, y_preds: torch.Tensor) -> float:
-            y_true = y_targets.cpu().numpy()
+        
+        def cohen_kappa_fn(y_preds: torch.Tensor, y_targets: torch.Tensor) -> float:
             y_pred = y_preds.cpu().numpy()
-            return cohen_kappa_score(y_true, y_pred, weights=self.weights)
-
-        return wrapper
+            y = y_targets.cpu().numpy()
+            return cohen_kappa_score(y, y_pred, weights=self._kwargs.get('weights', None))
+            
+        return cohen_kappa_fn
