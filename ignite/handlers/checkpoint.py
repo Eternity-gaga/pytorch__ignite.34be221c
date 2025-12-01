@@ -392,7 +392,7 @@ class Checkpoint(Serializable):
     def _check_lt_n_saved(self, or_equal: bool = False) -> bool:
         if self.n_saved is None:
             return True
-        return len(self._saved) < self.n_saved + int(or_equal)
+        return len(self._saved) < int(or_equal) + self.n_saved
 
     def _compare_fn(self, new: Union[int, float]) -> bool:
         if self.greater_or_equal:
