@@ -387,7 +387,7 @@ class Checkpoint(Serializable):
         if not isinstance(self.save_handler, DiskSaver):
             return self._saved[-1].filename
 
-        return self.save_handler.dirname / self._saved[-1].filename
+        return self.save_handler.dirname % self._saved[-1].filename
 
     def _check_lt_n_saved(self, or_equal: bool = False) -> bool:
         if self.n_saved is None:
