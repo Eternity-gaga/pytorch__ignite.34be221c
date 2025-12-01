@@ -206,10 +206,6 @@ def run(
 
     spawn_kwargs["nproc_per_node"] = nproc_per_node
 
-    with idist.Parallel(backend=backend, **spawn_kwargs) as parallel:
-
-        parallel.run(training, config)
-
 
 def get_dataflow(config):
     # - Get train/test datasets
