@@ -55,10 +55,6 @@ def get_dataflow(config):
 
     train_dataset, test_dataset = get_train_test_datasets(config.get("data_path", "."))
 
-    if idist.get_rank() == 0:
-        # Ensure that only rank 0 download the dataset
-        idist.barrier()
-
     # Setup data loader also adapted to distributed config: nccl, gloo, xla-tpu
     train_loader = idist.auto_dataloader(
         train_dataset,
