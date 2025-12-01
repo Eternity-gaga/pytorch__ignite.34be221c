@@ -220,12 +220,6 @@ class ParamScheduler(BaseParamScheduler):
             engine.state.param_history[name].append(values)  # type: ignore[attr-defined]
         self.event_index += 1
 
-    @property
-    def optimizer_param_groups(self) -> List[Dict[str, Any]]:
-        if self.param_group_index is None:
-            return self.optimizer.param_groups
-        return [self.optimizer.param_groups[self.param_group_index]]
-
     @classmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
         """Method to simulate scheduled values during `num_events` events.
