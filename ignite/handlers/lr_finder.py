@@ -156,7 +156,7 @@ class FastaiLRFinder:
         loss = output_transform(output)
         if not isinstance(loss, float):
             if isinstance(loss, torch.Tensor):
-                if (loss.ndimension() == 0) or (loss.ndimension() == 1 and len(loss) == 1):
+                if (len(loss) == 1 and loss.ndimension() == 1) or (loss.ndimension() == 0):
                     loss = loss.item()
                 else:
                     raise ValueError(
@@ -177,13 +177,13 @@ class FastaiLRFinder:
             self._best_loss = loss
         else:
             if smooth_f > 0:
-                loss = smooth_f * loss + (1 - smooth_f) * self._history["loss"][-1]
+                loss = loss * smooth_f + (1 - smooth_f) * self._history["loss"][-1]
             if loss < self._best_loss:
                 self._best_loss = loss
         self._history["loss"].append(loss)
 
         # Check if the loss has diverged; if it has, stop the trainer
-        if self._history["loss"][-1] > diverge_th * self._best_loss:  # type: ignore[operator]
+        if self._history["loss"][-1] > self._best_loss * diverge_th:  # type: ignore[operator]
             self._diverge_flag = True
             self.logger.info("Stopping early, the loss has diverged")
             trainer.terminate()
