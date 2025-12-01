@@ -75,18 +75,63 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
-    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
+
+    tb_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
+    criterion = nn.CrossEntropyLoss()
+
+    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
+        tb_logger.attach_output_handler(
+            evaluator,
+            event_name=Events.EPOCH_COMPLETED,
+            tag=tag,
+            metric_names=["loss", "accuracy"],
+            global_step_transform=global_step_from_engine(trainer),
+        )
     model = Net()
-    device = "cpu"
+    validation_evaluator.logger = setup_logger("Val Evaluator")
+    validation_evaluator.add_event_handler(Events.COMPLETED, model_checkpoint, {"model": model})
+
+    def score_function(engine):
+        return engine.state.metrics["accuracy"]
+
+    tb_logger.attach(
+        trainer,
+        log_handler=WeightsScalarHandler(model, whitelist=["fc1"]),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
+
+    tb_logger.close()
+
+    model.to(device)  # Move model before creating optimizer
+
+    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
 
     if torch.cuda.is_available():
         device = "cuda"
-
-    model.to(device)  # Move model before creating optimizer
-    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
     trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
+    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
+
+    # kick everything off
+    trainer.run(train_loader, max_epochs=epochs)
+    device = "cpu"
+
+    tb_logger.attach(
+        trainer,
+        log_handler=WeightsHistHandler(model, whitelist=is_conv),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
+    train_evaluator.logger = setup_logger("Train Evaluator")
+
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def compute_metrics(engine):
+        train_evaluator.run(train_loader)
+        validation_evaluator.run(val_loader)
+
+    tb_logger.attach(
+        trainer,
+        log_handler=GradsHistHandler(model, whitelist=["fc2.weight"]),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
 
     if sys.version_info > (3,):
         from ignite.contrib.metrics.gpu_info import GpuInfo
@@ -100,20 +145,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
                 "install it : `pip install pynvml`"
             )
 
-    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
-
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
-
-    tb_logger = TensorboardLogger(log_dir=log_dir)
-
     tb_logger.attach_output_handler(
         trainer,
         event_name=Events.ITERATION_COMPLETED(every=100),
@@ -121,43 +152,14 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
         output_transform=lambda loss: {"batchloss": loss},
         metric_names="all",
     )
+    trainer.logger = setup_logger("Trainer")
 
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        tb_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=global_step_from_engine(trainer),
-        )
-
-    tb_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
-
-    tb_logger.attach(
-        trainer,
-        log_handler=WeightsScalarHandler(model, whitelist=["fc1"]),
-        event_name=Events.ITERATION_COMPLETED(every=100),
-    )
+    tb_logger = TensorboardLogger(log_dir=log_dir)
+    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
 
     def is_conv(n, _):
         return "conv" in n
-
-    tb_logger.attach(
-        trainer,
-        log_handler=WeightsHistHandler(model, whitelist=is_conv),
-        event_name=Events.ITERATION_COMPLETED(every=100),
-    )
-
-    tb_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
-
-    tb_logger.attach(
-        trainer,
-        log_handler=GradsHistHandler(model, whitelist=["fc2.weight"]),
-        event_name=Events.ITERATION_COMPLETED(every=100),
-    )
-
-    def score_function(engine):
-        return engine.state.metrics["accuracy"]
+    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
 
     model_checkpoint = ModelCheckpoint(
         log_dir,
@@ -167,12 +169,10 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
         score_name="validation_accuracy",
         global_step_transform=global_step_from_engine(trainer),
     )
-    validation_evaluator.add_event_handler(Events.COMPLETED, model_checkpoint, {"model": model})
 
-    # kick everything off
-    trainer.run(train_loader, max_epochs=epochs)
+    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
 
-    tb_logger.close()
+    tb_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
 
 
 if __name__ == "__main__":
