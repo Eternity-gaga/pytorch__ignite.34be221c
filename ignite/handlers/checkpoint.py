@@ -789,23 +789,6 @@ class DiskSaver(BaseSaveHandler):
         Argument ``save_on_rank`` was added to specify the rank on which checkpoint should be saved.
     """
 
-    def __init__(
-        self,
-        dirname: Union[str, Path],
-        atomic: bool = True,
-        create_dir: bool = True,
-        require_empty: bool = True,
-        save_on_rank: int = 0,
-        **kwargs: Any,
-    ):
-        self.dirname = Path(dirname).expanduser()
-        self._atomic = atomic
-        self.save_on_rank = save_on_rank
-
-        if idist.get_rank() == save_on_rank:
-            self._check_and_setup(self.dirname, create_dir, require_empty)
-        self.kwargs = kwargs
-
     @staticmethod
     def _check_and_setup(dirname: Path, create_dir: bool, require_empty: bool) -> None:
         if create_dir:
