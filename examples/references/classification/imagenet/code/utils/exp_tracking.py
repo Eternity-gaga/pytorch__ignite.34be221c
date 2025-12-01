@@ -79,6 +79,7 @@ def _mlflow_get_output_path():
 
 @idist.one_rank_only()
 def _mlflow_log_artifact(fp):
+    """TODO: Implement this function"""
     mlflow.log_artifact(fp)
 
 
