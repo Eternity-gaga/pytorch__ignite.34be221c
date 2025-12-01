@@ -137,17 +137,6 @@ class MetricsLambda(Metric):
                 if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
                     engine.add_event_handler(usage.ITERATION_COMPLETED, metric.iteration_completed)
 
-    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        if self._updated:
-            raise ValueError(
-                "The underlying metrics are already updated, can't attach while using reset/update/compute API."
-            )
-        usage = self._check_usage(usage)
-        # recursively attach all its dependencies (partially)
-        self._internal_attach(engine, usage)
-        # attach only handler on EPOCH_COMPLETED
-        engine.add_event_handler(usage.COMPLETED, self.completed, name)
-
     def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
         usage = self._check_usage(usage)
         # remove from engine
