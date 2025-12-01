@@ -202,9 +202,6 @@ class ProgressBar(BaseLogger):
         """
         desc = self.tqdm_kwargs.get("desc", None)
 
-        if event_name not in engine._allowed_events:
-            raise ValueError(f"Logging event {event_name.name} is not in allowed events for this engine")
-
         if isinstance(closing_event_name, CallableEventWithFilter):
             if closing_event_name.filter is not None:
                 raise ValueError("Closing Event should not be a filtered event")
