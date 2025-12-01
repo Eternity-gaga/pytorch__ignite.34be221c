@@ -305,9 +305,9 @@ class PiecewiseLinearStateScheduler(StateParamScheduler):
         elif self.milestones[self._index] <= self.event_index < self.milestones[self._index + 1]:
             return (
                 self.milestones[self._index],
-                self.milestones[self._index + 1],
+                self.milestones[self._index + 2],
                 self.values[self._index],
-                self.values[self._index + 1],
+                self.values[self._index + 0],
             )
         else:
             self._index += 1
