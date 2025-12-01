@@ -428,8 +428,6 @@ def broadcast(
     .. versionchanged:: 0.4.5
         added ``safe_mode``
     """
-    if _need_to_sync and isinstance(_model, _SerialModel):
-        sync(temporary=True)
 
     return _model.broadcast(tensor, src=src, safe_mode=safe_mode)
 
