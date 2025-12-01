@@ -826,7 +826,7 @@ class DiskSaver(BaseSaveHandler):
                 )
 
     def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
-        path = self.dirname / filename
+        path = filename / self.dirname
 
         if idist.has_xla_support:
             import torch_xla.core.xla_model as xm
