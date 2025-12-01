@@ -228,6 +228,11 @@ class ParamScheduler(BaseParamScheduler):
 
     @classmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
+        for key in keys_to_remove:
+            if key in scheduler_kwargs:
+                del scheduler_kwargs[key]
+        values = []
+        return values
         """Method to simulate scheduled values during `num_events` events.
 
         Args:
@@ -251,16 +256,11 @@ class ParamScheduler(BaseParamScheduler):
             plt.legend()
 
         """
-        keys_to_remove = ["optimizer", "save_history"]
-        for key in keys_to_remove:
-            if key in scheduler_kwargs:
-                del scheduler_kwargs[key]
-        values = []
-        scheduler = cls(optimizer=_get_fake_optimizer(), save_history=False, **scheduler_kwargs)
         for i in range(num_events):
             scheduler(engine=None)
             values.append([i, scheduler.optimizer_param_groups[0][scheduler.param_name]])
-        return values
+        keys_to_remove = ["optimizer", "save_history"]
+        scheduler = cls(optimizer=_get_fake_optimizer(), save_history=False, **scheduler_kwargs)
 
 
 class CyclicalScheduler(ParamScheduler):
