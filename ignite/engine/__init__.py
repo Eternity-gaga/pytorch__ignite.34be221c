@@ -162,11 +162,6 @@ def supervised_training_step_amp(
         Added Gradient Accumulation.
     """
 
-    try:
-        from torch.cuda.amp import autocast
-    except ImportError:
-        raise ImportError("Please install torch>=1.6.0 to use amp_mode='amp'.")
-
     if gradient_accumulation_steps <= 0:
         raise ValueError(
             "Gradient_accumulation_steps must be strictly positive. "
