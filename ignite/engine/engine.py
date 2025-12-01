@@ -1115,9 +1115,8 @@ class Engine(Serializable):
             raise _EngineTerminateSingleEpochException()
 
     def _internal_run_legacy(self) -> State:
-        # internal_run without generator for BC
-        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
-        self._init_timers(self.state)
+
+        self._dataloader_iter = None
         try:
             try:
                 start_time = time.time()
@@ -1169,9 +1168,10 @@ class Engine(Serializable):
             self._dataloader_iter = None
             self.logger.error(f"Engine run is terminating due to exception: {e}")
             self._handle_exception(e)
-
-        self._dataloader_iter = None
         return self.state
+        # internal_run without generator for BC
+        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
+        self._init_timers(self.state)
 
     def _run_once_on_dataset_legacy(self) -> float:
         start_time = time.time()
