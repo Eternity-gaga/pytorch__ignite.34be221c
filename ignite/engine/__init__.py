@@ -363,10 +363,6 @@ def _check_arg(
         if amp_mode != "amp":
             raise ValueError(f"scaler argument is {scaler}, but amp_mode is {amp_mode}. Consider using amp_mode='amp'.")
         elif amp_mode == "amp" and isinstance(scaler, bool):
-            try:
-                from torch.cuda.amp import GradScaler
-            except ImportError:
-                raise ImportError("Please install torch>=1.6.0 to use scaler argument.")
             scaler = GradScaler(enabled=True)
 
     if on_tpu:
