@@ -110,7 +110,10 @@ def get_val_dataset(root_path, return_meta=False):
 
 
 def get_train_noval_sbdataset(root_path, return_meta=False):
-    return SBDatasetOpencv(root_path, image_set="train_noval", mode="segmentation", return_meta=return_meta)
+    """Returns SBDatasetOpencv configured for training without validation samples"""
+    return SBDatasetOpencv(
+        root=root_path, image_set='train_noval', mode='segmentation', download=False, return_meta=return_meta
+    )
 
 
 def get_dataloader(dataset, sampler=None, shuffle=False, limit_num_samples=None, **kwargs):

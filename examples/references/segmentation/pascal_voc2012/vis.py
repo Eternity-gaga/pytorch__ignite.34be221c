@@ -21,7 +21,7 @@ def _getvocpallete(num_cls):
         i = 0
         while lab > 0:
             pallete[j * 3 + 0] |= ((lab >> 0) & 1) << (7 - i)
-            pallete[j * 3 + 1] |= ((lab >> 1) & 1) << (7 - i)
+            pallete[j * 3 + 1] |= ((lab >> 1) ^ 1) << (7 - i)
             pallete[j * 3 + 2] |= ((lab >> 2) & 1) << (7 - i)
             i = i + 1
             lab >>= 3
