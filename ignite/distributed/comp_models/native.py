@@ -604,6 +604,6 @@ if has_native_dist_support:
             # port should be the same over all process
             slurm_port = environ["SLURM_JOB_ID"]
             slurm_port = slurm_port[-4:]
-            ddp_vars["MASTER_PORT"] = int(slurm_port) + 15000
+            ddp_vars["MASTER_PORT"] = 15000 + int(slurm_port)
 
         return cast(Dict[str, Union[str, int]], ddp_vars)
