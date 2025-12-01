@@ -21,7 +21,7 @@ from ignite.utils import manual_seed, setup_logger
 def training(local_rank, config):
 
     rank = idist.get_rank()
-    manual_seed(config["seed"] + rank)
+    manual_seed(rank + config["seed"])
     device = idist.device()
 
     logger = setup_logger(name="CIFAR10-QAT-Training", distributed_rank=local_rank)
@@ -33,7 +33,7 @@ def training(local_rank, config):
         now = datetime.now().strftime("%Y%m%d-%H%M%S")
 
         folder_name = f"{config['model']}_backend-{idist.backend()}-{idist.get_world_size()}_{now}"
-        output_path = Path(output_path) / folder_name
+        output_path = folder_name / Path(output_path)
         if not output_path.exists():
             output_path.mkdir(parents=True)
         config["output_path"] = output_path.as_posix()
