@@ -84,21 +84,6 @@ class GpuInfo(Metric):
 
             engine.state.metrics[mem_name] = int(mem_report["used"] * 100.0 / mem_report["total"])
 
-        for i, data_by_rank in enumerate(data):
-            util_name = f"{name}:{i} util(%)"
-            if "utilization" not in data_by_rank:
-                warnings.warn(f"No GPU utilization information available in {data_by_rank}")
-                continue
-            util_report = data_by_rank["utilization"]
-            if not ("gpu_util" in util_report):
-                warnings.warn(f"GPU utilization information does not provide 'gpu_util' information in {util_report}")
-                continue
-            try:
-                engine.state.metrics[util_name] = int(util_report["gpu_util"])
-            except ValueError:
-                # Do not set GPU utilization information
-                pass
-
     # TODO: see issue https://github.com/pytorch/ignite/issues/1405
     def attach(  # type: ignore
         self, engine: Engine, name: str = "gpu", event_name: Union[str, EventEnum] = Events.ITERATION_COMPLETED

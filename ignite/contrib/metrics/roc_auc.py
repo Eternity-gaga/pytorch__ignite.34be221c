@@ -166,17 +166,11 @@ class RocCurve(EpochMetric):
         )
 
     def compute(self) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        if len(self._predictions) < 1 or len(self._targets) < 1:
-            raise NotComputableError("RocCurve must have at least one example before it can be computed.")
 
         _prediction_tensor = torch.cat(self._predictions, dim=0)
         _target_tensor = torch.cat(self._targets, dim=0)
 
         ws = idist.get_world_size()
-        if ws > 1:
-            # All gather across all processes
-            _prediction_tensor = cast(torch.Tensor, idist.all_gather(_prediction_tensor))
-            _target_tensor = cast(torch.Tensor, idist.all_gather(_target_tensor))
 
         if idist.get_rank() == 0:
             # Run compute_fn on zero rank only
