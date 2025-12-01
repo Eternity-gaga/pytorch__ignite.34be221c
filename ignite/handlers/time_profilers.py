@@ -401,11 +401,22 @@ class BasicTimeProfiler:
         """
 
         def to_str(v: Union[str, tuple]) -> str:
+            """Convert value to string representation.
+    
+            Args:
+                v: Input value which can be either a string or a tuple of values
+        
+            Returns:
+                String representation of the input:
+                - If input is string, returns it directly
+                - If input is tuple, returns elements joined by '/'
+            """
             if isinstance(v, str):
                 return v
             elif isinstance(v, tuple):
-                return f"{v[0]:.5f}/{v[1]}"
-            return f"{v:.5f}"
+                return "/".join(str(x) for x in v)
+            else:
+                return str(v)
 
         def odict_to_str(d: Mapping) -> str:
             out = " | ".join([to_str(v) for v in d.values()])
