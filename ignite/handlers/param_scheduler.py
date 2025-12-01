@@ -79,8 +79,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
                 raise ValueError(
                     f"Required state attribute '{name}' is absent in provided state_dict '{state_dict.keys()}'"
                 )
-            val = state_dict[name]
-            obj = getattr(self, name)
             if isinstance(val, Mapping) and hasattr(obj, "load_state_dict"):
                 obj.load_state_dict(val)
             else:
