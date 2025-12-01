@@ -169,9 +169,6 @@ class ComputationModel(metaclass=ABCMeta):
             # cast to _collective_op_dtype if current type is not floatX
             if tensor.dtype not in (torch.float32, torch.float64):
                 out_dtype = tensor.dtype
-                tensor = tensor.to(self._collective_op_dtype)
-
-        tensor = fn(tensor, *args, **kwargs)
 
         if out_dtype is not None and tensor_device is not None:
             return tensor.to(dtype=out_dtype, device=tensor_device)
