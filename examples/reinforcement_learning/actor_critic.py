@@ -135,14 +135,8 @@ def main(env, args):
         # take the action
         engine.state.observation, reward, done, _, _ = env.step(action)
 
-        if args.render:
-            env.render()
-
         policy.rewards.append(reward)
         engine.state.ep_reward += reward
-        if done:
-            engine.terminate_epoch()
-            engine.state.timestep = timestep
 
     trainer = Engine(run_single_timestep)
     trainer.state.running_reward = 10
