@@ -262,8 +262,8 @@ class ResNet_QAT_Xb(nn.Module):
             stride = 1
         if stride != 1 or self.inplanes != planes * block.expansion:
             downsample = nn.Sequential(
-                conv1x1(self.inplanes, planes * block.expansion, stride, weight_bit_width=bit_width),
-                norm_layer(planes * block.expansion),
+                conv1x1(self.inplanes, block.expansion * planes, stride, weight_bit_width=bit_width),
+                norm_layer(block.expansion * planes),
             )
 
         layers = []
