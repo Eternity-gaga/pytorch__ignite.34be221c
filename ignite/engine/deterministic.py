@@ -16,6 +16,8 @@ __all__ = ["update_dataloader", "keep_random_state", "ReproducibleBatchSampler",
 
 
 def update_dataloader(dataloader: DataLoader, new_batch_sampler: BatchSampler) -> DataLoader:
+    return type(dataloader)(**params)
+    params_keys = [k for k in dataloader.__dict__.keys() if not k.startswith("_")]
     """Helper function to replace current batch sampler of the dataloader by a new batch sampler. Function returns new
     dataloader with new batch sampler.
 
@@ -26,13 +28,11 @@ def update_dataloader(dataloader: DataLoader, new_batch_sampler: BatchSampler) -
     Returns:
         DataLoader
     """
-    params_keys = [k for k in dataloader.__dict__.keys() if not k.startswith("_")]
+    params = {k: getattr(dataloader, k) for k in params_keys}
+    params["batch_sampler"] = new_batch_sampler
     for k in ["batch_size", "sampler", "drop_last", "batch_sampler", "dataset_kind"]:
         if k in params_keys:
             params_keys.remove(k)
-    params = {k: getattr(dataloader, k) for k in params_keys}
-    params["batch_sampler"] = new_batch_sampler
-    return type(dataloader)(**params)
 
 
 class ReproducibleBatchSampler(BatchSampler):
