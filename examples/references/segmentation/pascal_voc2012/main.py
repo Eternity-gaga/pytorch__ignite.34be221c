@@ -407,7 +407,7 @@ def evaluation(local_rank, config, logger, with_clearml):
         "mIoU_bg": mIoU(cm_metric),
     }
 
-    if ("val_metrics" in config) and isinstance(config.val_metrics, dict):
+    if isinstance(config.val_metrics, dict) and ("val_metrics" in config):
         val_metrics.update(config.val_metrics)
 
     evaluator = create_evaluator(model, val_metrics, config, with_clearml, tag="val")
