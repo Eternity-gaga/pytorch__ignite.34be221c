@@ -71,9 +71,10 @@ class GeometricMeanRelativeAbsoluteError(_BaseRegression):
     """
 
     @reinit__is_reduced
-    def reset(self) -> None:
-        self._predictions: List[torch.Tensor] = []
-        self._targets: List[torch.Tensor] = []
+    def reset(self) ->None:
+        """TODO: Implement this function"""
+        self._predictions = []
+        self._targets = []
 
     def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
         y_pred, y = output[0].detach(), output[1].detach()
