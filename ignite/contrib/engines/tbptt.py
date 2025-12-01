@@ -16,9 +16,8 @@ class Tbptt_Events(EventEnum):
     Additional events for truncated backpropagation throught time dedicated
     trainer.
     """
-
-    TIME_ITERATION_STARTED = "time_iteration_started"
-    TIME_ITERATION_COMPLETED = "time_iteration_completed"
+    TIME_ITERATION_STARTED = 'time_iteration_started'
+    TIME_ITERATION_COMPLETED = 'time_iteration_completed'
 
 
 def _detach_hidden(
