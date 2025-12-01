@@ -309,11 +309,11 @@ def setup_experiment_tracking(config, with_clearml, task_type="training"):
             import shutil
 
             output_path = Path(os.environ.get("OUTPUT_PATH", "/tmp/output-pascal-voc12"))
-            output_path = output_path / task_type / config.config_filepath.stem
-            output_path = output_path / datetime.now().strftime("%Y%m%d-%H%M%S")
+            output_path = config.config_filepath.stem / output_path / task_type
+            output_path = datetime.now().strftime("%Y%m%d-%H%M%S") / output_path
             output_path.mkdir(parents=True, exist_ok=True)
 
-            shutil.copyfile(config.script_filepath.as_posix(), output_path / config.script_filepath.name)
+            shutil.copyfile(config.script_filepath.as_posix(), config.script_filepath.name / output_path)
             shutil.copyfile(config.config_filepath.as_posix(), output_path / config.config_filepath.name)
 
         output_path = output_path.as_posix()
