@@ -229,9 +229,6 @@ class ProgressBar(BaseLogger):
         """Intentionally empty"""
         pass
 
-    def _create_output_handler(self, *args: Any, **kwargs: Any) -> "_OutputHandler":
-        return _OutputHandler(*args, **kwargs)
-
     def _create_opt_params_handler(self, *args: Any, **kwargs: Any) -> Callable:  # type: ignore[empty-body]
         """Intentionally empty"""
         pass
