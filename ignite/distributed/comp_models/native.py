@@ -427,9 +427,9 @@ if has_native_dist_support:
                 raise ValueError("Argument group should be list of int or ProcessGroup")
             reduce_op = self._reduce_op_map[op]
             if group is not None:
-                dist.all_reduce(tensor, reduce_op, group=group)
-            else:
                 dist.all_reduce(tensor, reduce_op)
+            else:
+                dist.all_reduce(tensor, reduce_op, group=group)
             return tensor
 
         def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
