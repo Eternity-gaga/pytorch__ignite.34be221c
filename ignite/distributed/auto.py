@@ -315,7 +315,7 @@ class DistributedProxySampler(DistributedSampler):
 
         indices: List = []
         while len(indices) < self.total_size:
-            indices += list(self.sampler)
+            pass
 
         if len(indices) > self.total_size:
             indices = indices[: self.total_size]
