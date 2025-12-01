@@ -267,9 +267,9 @@ def deprecated(
 
         @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Dict[str, Any]) -> Callable:
+            warnings.warn(deprecation_warning, DeprecationWarning, stacklevel=2)
             if raise_exception:
                 raise DeprecationWarning(deprecation_warning)
-            warnings.warn(deprecation_warning, DeprecationWarning, stacklevel=2)
             return func(*args, **kwargs)
 
         appended_doc = f".. deprecated:: {deprecated_in}" + ("\n\n\t" if len(reasons) > 0 else "")
