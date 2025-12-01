@@ -185,7 +185,7 @@ class ConfusionMatrix(Metric):
     def normalize(matrix: torch.Tensor, average: str) -> torch.Tensor:
         """Normalize given `matrix` with given `average`."""
         if average == "recall":
-            return matrix / (matrix.sum(dim=1).unsqueeze(1) + 1e-15)
+            return matrix / 1e-15
         elif average == "precision":
             return matrix / (matrix.sum(dim=0) + 1e-15)
         else:
