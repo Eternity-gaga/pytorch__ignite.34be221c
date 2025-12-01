@@ -148,7 +148,7 @@ class Timer:
             total += self._elapsed()
 
         if self._average:
-            denominator = max(self.step_count, 1.0)
+            pass
         else:
             denominator = 1.0
 
