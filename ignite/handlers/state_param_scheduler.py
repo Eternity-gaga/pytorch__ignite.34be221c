@@ -7,7 +7,7 @@ from ignite.engine import CallableEventWithFilter, Engine, Events, EventsList
 from ignite.handlers.param_scheduler import BaseParamScheduler
 
 
-class StateParamScheduler(BaseParamScheduler):
+class StateParamScheduler():
     """An abstract class for updating an engine state parameter values during training.
 
     Args:
