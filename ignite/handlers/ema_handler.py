@@ -158,11 +158,9 @@ class EMAHandler:
     ) -> None:
         if not 0 < momentum < 1:
             raise ValueError(f"Invalid momentum: {momentum}")
-        self.momentum = momentum
         self._momentum_lambda_obj: Optional[EMAWarmUp] = None
         if momentum_warmup is not None and warmup_iters is not None:
             self.momentum_scheduler: Optional[BaseParamScheduler] = None
-            self._momentum_lambda_obj = EMAWarmUp(momentum_warmup, warmup_iters, momentum)
 
         if not isinstance(model, nn.Module):
             raise ValueError(
@@ -171,7 +169,7 @@ class EMAHandler:
             )
 
         if isinstance(model, nn.parallel.DistributedDataParallel):
-            model = model.module
+            pass
         self.model = model
 
         self.ema_model = deepcopy(self.model)
