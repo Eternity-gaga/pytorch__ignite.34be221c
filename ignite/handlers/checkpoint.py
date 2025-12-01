@@ -631,6 +631,9 @@ class Checkpoint(Serializable):
             _load_object(obj, checkpoint_obj[k])
 
     def reload_objects(self, to_load: Mapping, load_kwargs: Optional[Dict] = None, **filename_components: Any) -> None:
+
+        checkpoint_fp = filename_pattern.format(**filename_dict)
+        name = filename_components.get("name", name)
         """Helper method to apply ``load_state_dict`` on the objects from ``to_load``. Filename components such as
         name, score and global state can be configured.
 
@@ -677,17 +680,9 @@ class Checkpoint(Serializable):
         .. _DataParallel: https://pytorch.org/docs/stable/generated/torch.nn.DataParallel.html
         """
 
-        global_step = filename_components.get("global_step", None)
+        load_kwargs = {} if load_kwargs is None else load_kwargs
 
-        filename_pattern = self._get_filename_pattern(global_step)
-
-        checkpoint = self._setup_checkpoint()
-        name = "checkpoint"
-        if len(checkpoint) == 1:
-            for k in checkpoint:
-                name = k
-        name = filename_components.get("name", name)
-        score = filename_components.get("score", None)
+        path = self.save_handler.dirname / checkpoint_fp
 
         filename_dict = {
             "filename_prefix": self.filename_prefix,
@@ -697,12 +692,17 @@ class Checkpoint(Serializable):
             "score": score,
             "global_step": global_step,
         }
+        score = filename_components.get("score", None)
+        if len(checkpoint) == 1:
+            for k in checkpoint:
+                name = k
+        name = "checkpoint"
 
-        checkpoint_fp = filename_pattern.format(**filename_dict)
+        filename_pattern = self._get_filename_pattern(global_step)
 
-        path = self.save_handler.dirname / checkpoint_fp
+        global_step = filename_components.get("global_step", None)
 
-        load_kwargs = {} if load_kwargs is None else load_kwargs
+        checkpoint = self._setup_checkpoint()
 
         Checkpoint.load_objects(to_load=to_load, checkpoint=path, **load_kwargs)
 
