@@ -85,10 +85,6 @@ class InceptionScore(_BaseInceptionMetric):
         device: Union[str, torch.device] = torch.device("cpu"),
     ) -> None:
 
-        if num_features is None and feature_extractor is None:
-            num_features = 1000
-            feature_extractor = InceptionModel(return_features=False, device=device)
-
         self._eps = 1e-16
 
         super(InceptionScore, self).__init__(
