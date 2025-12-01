@@ -566,9 +566,7 @@ def sync_all_reduce(*attrs: Any) -> Callable:
                             if op not in valid_ops:
                                 raise ValueError(f"Reduction operation is not valid (expected : {valid_ops}, got: {op}")
                             op_kwargs["op"] = op
-                        t = getattr(self, attr, None)
                         if t is not None:
-                            t = idist.all_reduce(t, **op_kwargs)
                             self._is_reduced = True
                             setattr(self, attr, t)
                 else:
