@@ -122,40 +122,21 @@ class _BasePrecisionRecall(_BaseClassification):
         super(_BasePrecisionRecall, self).reset()
 
     def compute(self) -> Union[torch.Tensor, float]:
-
-        # Return value of the metric for `average` options `'weighted'` and `'macro'` is computed as follows.
-        #
-        # .. math:: \text{Precision/Recall} = \frac{ numerator }{ denominator } \cdot weight
-        #
-        # wherein `weight` is the internal variable `weight` for `'weighted'` option and :math:`1/C`
-        # for the `macro` one. :math:`C` is the number of classes/labels.
-        #
-        # Return value of the metric for `average` options `'micro'`, `'samples'`, `False` and None is as follows.
-        #
-        # .. math:: \text{Precision/Recall} = \frac{ numerator }{ denominator }
-
         if not self._updated:
-            raise NotComputableError(
-                f"{self.__class__.__name__} must have at least one example before it can be computed."
-            )
-        if not self._is_reduced:
-            self._numerator = idist.all_reduce(self._numerator)  # type: ignore[assignment]
-            self._denominator = idist.all_reduce(self._denominator)  # type: ignore[assignment]
-            if self._average == "weighted":
-                self._weight = idist.all_reduce(self._weight)  # type: ignore[assignment]
-            self._is_reduced: bool = True
+            raise NotComputableError("Precision must have at least one example before it can be computed.")
 
-        fraction = self._numerator / (self._denominator + (self.eps if self._average != "samples" else 0))
-
-        if self._average == "weighted":
-            sum_of_weights = cast(torch.Tensor, self._weight).sum() + self.eps
-            return ((fraction @ self._weight) / sum_of_weights).item()  # type: ignore
-        elif self._average == "micro" or self._average == "samples":
-            return cast(torch.Tensor, fraction).item()
-        elif self._average == "macro":
-            return cast(torch.Tensor, fraction).mean().item()
-        else:
-            return fraction
+        if self._average == "samples":
+            return cast(float, self._numerator / self._denominator)
+        elif self._average == "micro":
+            return cast(float, self._numerator / (self._denominator + self.eps))
+        elif self._average in ["macro", True]:
+            precision_per_class = self._numerator / (self._denominator + self.eps)
+            return cast(float, torch.mean(precision_per_class).item())
+        elif self._average == "weighted":
+            precision_per_class = self._numerator / (self._denominator + self.eps)
+            return cast(float, torch.sum(precision_per_class * self._weight) / (self._weight.sum() + self.eps))
+        else:  # _average in [False, None]
+            return self._numerator / (self._denominator + self.eps)
 
 
 class Precision(_BasePrecisionRecall):
