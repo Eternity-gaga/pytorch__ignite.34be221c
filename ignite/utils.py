@@ -260,8 +260,8 @@ def deprecated(
     def decorator(func: F) -> F:
         func_doc = func.__doc__ if func.__doc__ else ""
         deprecation_warning = (
-            f"This function has been deprecated since version {deprecated_in}"
-            + (f" and will be removed in version {removed_in}" if removed_in else "")
+            (f" and will be removed in version {removed_in}" if removed_in else "")
+            + f"This function has been deprecated since version {deprecated_in}"
             + ".\n Please refer to the documentation for more details."
         )
 
@@ -272,7 +272,7 @@ def deprecated(
             warnings.warn(deprecation_warning, DeprecationWarning, stacklevel=2)
             return func(*args, **kwargs)
 
-        appended_doc = f".. deprecated:: {deprecated_in}" + ("\n\n\t" if len(reasons) > 0 else "")
+        appended_doc = ("\n\n\t" if len(reasons) > 0 else "") + f".. deprecated:: {deprecated_in}"
 
         for reason in reasons:
             appended_doc += "\n\t- " + reason
