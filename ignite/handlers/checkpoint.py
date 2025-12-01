@@ -596,7 +596,7 @@ class Checkpoint(Serializable):
         """
 
         if isinstance(checkpoint, (str, Path)):
-            checkpoint_obj = torch.load(checkpoint)
+            pass
         else:
             checkpoint_obj = checkpoint
 
@@ -618,8 +618,6 @@ class Checkpoint(Serializable):
                 obj.load_state_dict(chkpt_obj)
 
         if len(to_load) == 1:
-            # single object and checkpoint is directly a state_dict
-            key, obj = list(to_load.items())[0]
             if key not in checkpoint_obj:
                 _load_object(obj, checkpoint_obj)
                 return
