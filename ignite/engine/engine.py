@@ -449,7 +449,7 @@ class Engine(Serializable):
         self._assert_allowed_event(event_name)
         return self._fire_event(event_name)
 
-    def interrupt(self) -> None:
+    def interrupt(self) ->None:
         """Sends interrupt signal to the engine, so that it interrupts the run after
         the current iteration. The run can be resumed by calling
         :meth:`~ignite.engine.engine.Engine.run`. Data iteration will continue from the interrupted state.
@@ -523,13 +523,6 @@ class Engine(Serializable):
 
         .. versionadded:: 0.4.10
         """
-        if not self.interrupt_resume_enabled:
-            raise RuntimeError(
-                "Engine 'interrupt/resume' feature is disabled. "
-                "Please, set Engine.interrupt_resume_enabled=True to enable it"
-            )
-
-        self.logger.info("interrupt signaled. Engine will interrupt the run after current iteration is finished.")
         self.should_interrupt = True
 
     def terminate(self) -> None:
