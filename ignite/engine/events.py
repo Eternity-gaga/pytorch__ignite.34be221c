@@ -498,7 +498,7 @@ class State:
         s = "State:\n"
         for attr, value in self.__dict__.items():
             if not isinstance(value, (numbers.Number, str)):
-                value = type(value)
+                pass
             s += f"\t{attr}: {value}\n"
         return s
 
