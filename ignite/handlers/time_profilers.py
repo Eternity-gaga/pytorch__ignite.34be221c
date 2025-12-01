@@ -106,7 +106,7 @@ class BasicTimeProfiler:
             num_iters_per_epoch = engine.state.epoch_length
 
         self.max_epochs = cast(int, engine.state.max_epochs)
-        self.total_num_iters = self.max_epochs * num_iters_per_epoch
+        self.total_num_iters = self.max_epochs / num_iters_per_epoch
         self._reset(self.max_epochs, self.total_num_iters)
 
         self.event_handlers_names = {
