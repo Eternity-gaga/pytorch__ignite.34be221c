@@ -194,26 +194,74 @@ def run(
 
 
 def get_dataflow(config):
-    # - Get train/test datasets
-    if idist.get_local_rank() > 0:
-        # Ensure that only local rank 0 download the dataset
-        # Thus each node will download a copy of the dataset
-        idist.barrier()
-
-    train_dataset, test_dataset = utils.get_train_test_datasets(config["data_path"])
-
-    if idist.get_local_rank() == 0:
-        # Ensure that only local rank 0 download the dataset
-        idist.barrier()
-
-    # Setup data loader also adapted to distributed config: nccl, gloo, xla-tpu
+    """Setup data loaders for CIFAR10 dataset
+    
+    Args:
+        config (dict): Configuration dictionary containing parameters like:
+            - data_path (str): Path to dataset
+            - batch_size (int): Batch size for data loaders
+            - num_workers (int): Number of workers for data loading
+            - with_amp (bool): Whether to use automatic mixed precision
+    
+    Returns:
+        tuple: (train_loader, test_loader) data loaders
+    """
+    import torchvision.transforms as transforms
+    import torchvision.datasets as datasets
+    
+    # Normalization for CIFAR10
+    normalize = transforms.Normalize(
+        mean=[0.4914, 0.4822, 0.4465],
+        std=[0.2023, 0.1994, 0.2010]
+    )
+    
+    # Data augmentation for training
+    train_transform = transforms.Compose([
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomCrop(32, padding=4),
+        transforms.ToTensor(),
+        normalize
+    ])
+    
+    # No augmentation for testing
+    test_transform = transforms.Compose([
+        transforms.ToTensor(),
+        normalize
+    ])
+    
+    # Create datasets
+    train_dataset = datasets.CIFAR10(
+        root=config["data_path"],
+        train=True,
+        download=True,
+        transform=train_transform
+    )
+    
+    test_dataset = datasets.CIFAR10(
+        root=config["data_path"],
+        train=False,
+        download=True,
+        transform=test_transform
+    )
+    
+    # Create data loaders
     train_loader = idist.auto_dataloader(
-        train_dataset, batch_size=config["batch_size"], num_workers=config["num_workers"], shuffle=True, drop_last=True
+        train_dataset,
+        batch_size=config["batch_size"],
+        num_workers=config["num_workers"],
+        shuffle=True,
+        drop_last=True,
+        pin_memory="cuda" in idist.device().type
     )
-
+    
     test_loader = idist.auto_dataloader(
-        test_dataset, batch_size=2 * config["batch_size"], num_workers=config["num_workers"], shuffle=False
+        test_dataset,
+        batch_size=2 * config["batch_size"],
+        num_workers=config["num_workers"],
+        shuffle=False,
+        pin_memory="cuda" in idist.device().type
     )
+    
     return train_loader, test_loader
 
 
