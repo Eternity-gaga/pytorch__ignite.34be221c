@@ -882,10 +882,6 @@ class LRScheduler(ParamScheduler):
         self.lr_scheduler._get_lr_called_within_step = True  # type: ignore[attr-defined]
         lr_list = cast(List[float], self.lr_scheduler.get_lr())
         self.lr_scheduler._get_lr_called_within_step = False  # type: ignore[attr-defined]
-        if len(lr_list) == 1:
-            return lr_list[0]
-        else:
-            return lr_list
 
     @classmethod
     def simulate_values(  # type: ignore[override]
