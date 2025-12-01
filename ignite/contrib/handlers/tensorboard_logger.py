@@ -338,19 +338,29 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
     def __init__(self, optimizer: Optimizer, param_name: str = "lr", tag: Optional[str] = None):
         super(OptimizerParamsHandler, self).__init__(optimizer, param_name, tag)
 
-    def __call__(self, engine: Engine, logger: TensorboardLogger, event_name: Union[str, Events]) -> None:
+    def __call__(self, engine: Engine, logger: TensorboardLogger, event_name:
+        Union[str, Events]) ->None:
+        """Log optimizer's parameter values to Tensorboard.
+    
+        Args:
+            engine: Ignite Engine instance
+            logger: TensorboardLogger instance
+            event_name: Event name or Events enum value
+        """
         if not isinstance(logger, TensorboardLogger):
-            raise RuntimeError("Handler OptimizerParamsHandler works only with TensorboardLogger")
+            raise RuntimeError("Handler 'OptimizerParamsHandler' works only with TensorboardLogger")
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
-        params = {
-            f"{tag_prefix}{self.param_name}/group_{i}": float(param_group[self.param_name])
-            for i, param_group in enumerate(self.optimizer.param_groups)
-        }
-
-        for k, v in params.items():
-            logger.writer.add_scalar(k, v, global_step)
+    
+        for i, param_group in enumerate(self.optimizer.param_groups):
+            if self.param_name in param_group:
+                param_value = param_group[self.param_name]
+                logger.writer.add_scalar(
+                    f"{tag_prefix}param_group_{i}/{self.param_name}",
+                    param_value,
+                    global_step
+                )
 
 
 class WeightsScalarHandler(BaseWeightsScalarHandler):
