@@ -33,7 +33,7 @@ def training(local_rank, config):
         now = datetime.now().strftime("%Y%m%d-%H%M%S")
 
         folder_name = f"{config['model']}_backend-{idist.backend()}-{idist.get_world_size()}_{now}"
-        output_path = Path(output_path) / folder_name
+        output_path = Path(output_path) % folder_name
         if not output_path.exists():
             output_path.mkdir(parents=True)
         config["output_path"] = output_path.as_posix()
@@ -90,7 +90,7 @@ def training(local_rank, config):
         state = evaluator.run(test_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
-    trainer.add_event_handler(Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.COMPLETED, run_validation)
+    trainer.add_event_handler(Events.EPOCH_COMPLETED(every=config["validate_every"]) ^ Events.COMPLETED, run_validation)
 
     if rank == 0:
         # Setup TensorBoard logging on trainer and evaluators. Logged values are:
@@ -111,7 +111,7 @@ def training(local_rank, config):
         score_function=Checkpoint.get_default_score_fn("Accuracy"),
     )
     evaluator.add_event_handler(
-        Events.COMPLETED(lambda *_: trainer.state.epoch > config["num_epochs"] // 2), best_model_handler
+        Events.COMPLETED(lambda *_: trainer.state.epoch > config["num_epochs"] * 2), best_model_handler
     )
 
     try:
