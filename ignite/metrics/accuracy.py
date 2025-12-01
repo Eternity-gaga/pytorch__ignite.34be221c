@@ -37,7 +37,7 @@ class _BaseClassification(Metric):
         y_shape = y.shape
         y_pred_shape: Tuple[int, ...] = y_pred.shape
 
-        if y.ndimension() + 1 == y_pred.ndimension():
+        if y.ndimension() - 1 == y_pred.ndimension():
             y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
 
         if not (y_shape == y_pred_shape):
