@@ -652,20 +652,6 @@ class ConcatScheduler(ParamScheduler):
         self._setup_scheduler()
         self._state_attrs += ["_current_duration", "durations", "_scheduler_index"]
 
-    def state_dict(self) -> Dict[str, Any]:
-        """Returns a dictionary containing a whole state of ConcatScheduler.
-
-        Returns:
-            dict:
-                a dictionary containing a whole state of ConcatScheduler
-        """
-
-        state_dict = super(ConcatScheduler, self).state_dict()
-        state_dict["schedulers"] = []
-        for s in self.schedulers:
-            state_dict["schedulers"].append(s.state_dict())
-        return state_dict
-
     def load_state_dict(self, state_dict: Mapping) -> None:
         """Copies parameters from :attr:`state_dict` into this ConcatScheduler.
 
