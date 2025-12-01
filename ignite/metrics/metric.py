@@ -204,6 +204,95 @@ class Metric(metaclass=ABCMeta):
     # for backward compatibility
     _required_output_keys = required_output_keys
 
+    def __pow__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x ** y, self, other)
+
+    def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
+        """
+        Detaches current metric from the engine and no metric's computation is done during the run.
+        This method in conjunction with :meth:`~ignite.metrics.metric.Metric.attach` can be useful if several
+        metrics need to be computed with different periods. For example, one metric is computed every training epoch
+        and another metric (e.g. more expensive one) is done every n-th training epoch.
+
+        Args:
+            engine: the engine from which the metric must be detached
+            usage: the usage of the metric. Valid string values should be
+                'epoch_wise' (default) or 'batch_wise'.
+
+        Examples:
+            .. code-block:: python
+
+                metric = ...
+                engine = ...
+                metric.detach(engine)
+
+                assert "mymetric" not in engine.run(data).metrics
+
+                assert not metric.is_attached(engine)
+
+            Example with usage:
+
+            .. code-block:: python
+
+                metric = ...
+                engine = ...
+                metric.detach(engine, usage="batch_wise")
+
+                assert "mymetric" not in engine.run(data).metrics
+
+                assert not metric.is_attached(engine, usage="batch_wise")
+        """
+        usage = self._check_usage(usage)
+        if engine.has_event_handler(self.completed, usage.COMPLETED):
+            engine.remove_event_handler(self.completed, usage.COMPLETED)
+        if engine.has_event_handler(self.started, usage.STARTED):
+            engine.remove_event_handler(self.started, usage.STARTED)
+        if engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
+            engine.remove_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED)
+
+    def __rsub__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x - y, other, self)
+
+    @abstractmethod
+    def reset(self) -> None:
+        """
+        Resets the metric to it's initial state.
+
+        By default, this is called at the start of each epoch.
+        """
+        pass
+
+    def __rmul__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x * y, other, self)
+
+    @abstractmethod
+    def update(self, output: Any) -> None:
+        """
+        Updates the metric's state using the passed batch output.
+
+        By default, this is called once for each batch.
+
+        Args:
+            output: the is the output from the engine's process function.
+        """
+        pass
+
+    def __mul__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x * y, self, other)
+
+    def __add__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x + y, self, other)
+
     def __init__(
         self, output_transform: Callable = lambda x: x, device: Union[str, torch.device] = torch.device("cpu")
     ):
@@ -217,26 +306,68 @@ class Metric(metaclass=ABCMeta):
         self._is_reduced = False
         self.reset()
 
-    @abstractmethod
-    def reset(self) -> None:
+    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
         """
-        Resets the metric to it's initial state.
-
-        By default, this is called at the start of each epoch.
-        """
-        pass
-
-    @abstractmethod
-    def update(self, output: Any) -> None:
-        """
-        Updates the metric's state using the passed batch output.
-
-        By default, this is called once for each batch.
+        Attaches current metric to provided engine. On the end of engine's run, `engine.state.metrics` dictionary will
+        contain computed metric's value under provided name.
 
         Args:
-            output: the is the output from the engine's process function.
+            engine: the engine to which the metric must be attached
+            name: the name of the metric to attach
+            usage: the usage of the metric. Valid string values should be
+                :attr:`ignite.metrics.metric.EpochWise.usage_name` (default) or
+                :attr:`ignite.metrics.metric.BatchWise.usage_name`.
+
+        Examples:
+
+            .. code-block:: python
+
+                metric = ...
+                metric.attach(engine, "mymetric")
+
+                assert "mymetric" in engine.run(data).metrics
+
+                assert metric.is_attached(engine)
+
+            Example with usage:
+
+            .. code-block:: python
+
+                metric = ...
+                metric.attach(engine, "mymetric", usage=BatchWise.usage_name)
+
+                assert "mymetric" in engine.run(data).metrics
+
+                assert metric.is_attached(engine, usage=BatchWise.usage_name)
         """
-        pass
+        usage = self._check_usage(usage)
+        if not engine.has_event_handler(self.started, usage.STARTED):
+            engine.add_event_handler(usage.STARTED, self.started)
+        if not engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
+            engine.add_event_handler(usage.ITERATION_COMPLETED, self.iteration_completed)
+        engine.add_event_handler(usage.COMPLETED, self.completed, name)
+
+    def __floordiv__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x // y, self, other)
+
+    def __getstate__(self) -> Dict:
+        return self.__dict__
+
+    def started(self, engine: Engine) -> None:
+        """Helper method to start data gathering for metric's computation. It is automatically attached to the
+        `engine` with :meth:`~ignite.metrics.metric.Metric.attach`.
+
+        Args:
+            engine: the engine to which the metric must be attached
+        """
+        self.reset()
+
+    def __radd__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x + y, other, self)
 
     @abstractmethod
     def compute(self) -> Any:
@@ -255,14 +386,78 @@ class Metric(metaclass=ABCMeta):
         """
         pass
 
-    def started(self, engine: Engine) -> None:
-        """Helper method to start data gathering for metric's computation. It is automatically attached to the
-        `engine` with :meth:`~ignite.metrics.metric.Metric.attach`.
+    def __sub__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x - y, self, other)
+
+    def __getitem__(self, index: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x: x[index], self)
+
+    def __setstate__(self, d: Dict) -> None:
+        self.__dict__.update(d)
+
+    def completed(self, engine: Engine, name: str) -> None:
+        """Helper method to compute metric's value and put into the engine. It is automatically attached to the
+        `engine` with :meth:`~ignite.metrics.metric.Metric.attach`. If metrics' value is torch tensor, it is
+        explicitly sent to CPU device.
 
         Args:
             engine: the engine to which the metric must be attached
+            name: the name of the metric used as key in dict `engine.state.metrics`
+
+        .. versionchanged:: 0.4.3
+            Added dict in metrics results.
+
+        .. versionchanged:: 0.4.5
+            metric's value is put on CPU if torch tensor.
+
         """
-        self.reset()
+        result = self.compute()
+        if isinstance(result, Mapping):
+            if name in result.keys():
+                raise ValueError(f"Argument name '{name}' is conflicting with mapping keys: {list(result.keys())}")
+
+            for key, value in result.items():
+                engine.state.metrics[key] = value
+            engine.state.metrics[name] = result
+        else:
+            if isinstance(result, torch.Tensor):
+                if len(result.size()) == 0:
+                    result = result.item()
+                elif "cpu" not in result.device.type:
+                    result = result.cpu()
+
+            engine.state.metrics[name] = result
+
+    def __rpow__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x ** y, other, self)
+
+    def _check_usage(self, usage: Union[str, MetricUsage]) -> MetricUsage:
+        if isinstance(usage, str):
+            if usage == EpochWise.usage_name:
+                usage = EpochWise()
+            elif usage == BatchWise.usage_name:
+                usage = BatchWise()
+            else:
+                raise ValueError(f"usage should be 'EpochWise.usage_name' or 'BatchWise.usage_name', get {usage}")
+        if not isinstance(usage, MetricUsage):
+            raise TypeError(f"Unhandled usage type {type(usage)}")
+        return usage
+
+    def __mod__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x % y, self, other)
+
+    def __rtruediv__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
+
+        return MetricsLambda(lambda x, y: x.__truediv__(y), other, self)
 
     @torch.no_grad()
     def iteration_completed(self, engine: Engine) -> None:
@@ -310,134 +505,21 @@ class Metric(metaclass=ABCMeta):
         else:
             self.update(output)
 
-    def completed(self, engine: Engine, name: str) -> None:
-        """Helper method to compute metric's value and put into the engine. It is automatically attached to the
-        `engine` with :meth:`~ignite.metrics.metric.Metric.attach`. If metrics' value is torch tensor, it is
-        explicitly sent to CPU device.
+    def __getattr__(self, attr: str) -> Callable:
+        from ignite.metrics.metrics_lambda import MetricsLambda
 
-        Args:
-            engine: the engine to which the metric must be attached
-            name: the name of the metric used as key in dict `engine.state.metrics`
+        def fn(x: Metric, *args: Any, **kwargs: Any) -> Any:
+            return getattr(x, attr)(*args, **kwargs)
 
-        .. versionchanged:: 0.4.3
-            Added dict in metrics results.
+        def wrapper(*args: Any, **kwargs: Any) -> "MetricsLambda":
+            return MetricsLambda(fn, self, *args, **kwargs)
 
-        .. versionchanged:: 0.4.5
-            metric's value is put on CPU if torch tensor.
+        return wrapper
 
-        """
-        result = self.compute()
-        if isinstance(result, Mapping):
-            if name in result.keys():
-                raise ValueError(f"Argument name '{name}' is conflicting with mapping keys: {list(result.keys())}")
+    def __truediv__(self, other: Any) -> "MetricsLambda":
+        from ignite.metrics.metrics_lambda import MetricsLambda
 
-            for key, value in result.items():
-                engine.state.metrics[key] = value
-            engine.state.metrics[name] = result
-        else:
-            if isinstance(result, torch.Tensor):
-                if len(result.size()) == 0:
-                    result = result.item()
-                elif "cpu" not in result.device.type:
-                    result = result.cpu()
-
-            engine.state.metrics[name] = result
-
-    def _check_usage(self, usage: Union[str, MetricUsage]) -> MetricUsage:
-        if isinstance(usage, str):
-            if usage == EpochWise.usage_name:
-                usage = EpochWise()
-            elif usage == BatchWise.usage_name:
-                usage = BatchWise()
-            else:
-                raise ValueError(f"usage should be 'EpochWise.usage_name' or 'BatchWise.usage_name', get {usage}")
-        if not isinstance(usage, MetricUsage):
-            raise TypeError(f"Unhandled usage type {type(usage)}")
-        return usage
-
-    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        """
-        Attaches current metric to provided engine. On the end of engine's run, `engine.state.metrics` dictionary will
-        contain computed metric's value under provided name.
-
-        Args:
-            engine: the engine to which the metric must be attached
-            name: the name of the metric to attach
-            usage: the usage of the metric. Valid string values should be
-                :attr:`ignite.metrics.metric.EpochWise.usage_name` (default) or
-                :attr:`ignite.metrics.metric.BatchWise.usage_name`.
-
-        Examples:
-
-            .. code-block:: python
-
-                metric = ...
-                metric.attach(engine, "mymetric")
-
-                assert "mymetric" in engine.run(data).metrics
-
-                assert metric.is_attached(engine)
-
-            Example with usage:
-
-            .. code-block:: python
-
-                metric = ...
-                metric.attach(engine, "mymetric", usage=BatchWise.usage_name)
-
-                assert "mymetric" in engine.run(data).metrics
-
-                assert metric.is_attached(engine, usage=BatchWise.usage_name)
-        """
-        usage = self._check_usage(usage)
-        if not engine.has_event_handler(self.started, usage.STARTED):
-            engine.add_event_handler(usage.STARTED, self.started)
-        if not engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
-            engine.add_event_handler(usage.ITERATION_COMPLETED, self.iteration_completed)
-        engine.add_event_handler(usage.COMPLETED, self.completed, name)
-
-    def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        """
-        Detaches current metric from the engine and no metric's computation is done during the run.
-        This method in conjunction with :meth:`~ignite.metrics.metric.Metric.attach` can be useful if several
-        metrics need to be computed with different periods. For example, one metric is computed every training epoch
-        and another metric (e.g. more expensive one) is done every n-th training epoch.
-
-        Args:
-            engine: the engine from which the metric must be detached
-            usage: the usage of the metric. Valid string values should be
-                'epoch_wise' (default) or 'batch_wise'.
-
-        Examples:
-            .. code-block:: python
-
-                metric = ...
-                engine = ...
-                metric.detach(engine)
-
-                assert "mymetric" not in engine.run(data).metrics
-
-                assert not metric.is_attached(engine)
-
-            Example with usage:
-
-            .. code-block:: python
-
-                metric = ...
-                engine = ...
-                metric.detach(engine, usage="batch_wise")
-
-                assert "mymetric" not in engine.run(data).metrics
-
-                assert not metric.is_attached(engine, usage="batch_wise")
-        """
-        usage = self._check_usage(usage)
-        if engine.has_event_handler(self.completed, usage.COMPLETED):
-            engine.remove_event_handler(self.completed, usage.COMPLETED)
-        if engine.has_event_handler(self.started, usage.STARTED):
-            engine.remove_event_handler(self.started, usage.STARTED)
-        if engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
-            engine.remove_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED)
+        return MetricsLambda(lambda x, y: x.__truediv__(y), self, other)
 
     def is_attached(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> bool:
         """
@@ -451,88 +533,6 @@ class Metric(metaclass=ABCMeta):
         """
         usage = self._check_usage(usage)
         return engine.has_event_handler(self.completed, usage.COMPLETED)
-
-    def __add__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x + y, self, other)
-
-    def __radd__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x + y, other, self)
-
-    def __sub__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x - y, self, other)
-
-    def __rsub__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x - y, other, self)
-
-    def __mul__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x * y, self, other)
-
-    def __rmul__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x * y, other, self)
-
-    def __pow__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x ** y, self, other)
-
-    def __rpow__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x ** y, other, self)
-
-    def __mod__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x % y, self, other)
-
-    def __truediv__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x.__truediv__(y), self, other)
-
-    def __rtruediv__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x.__truediv__(y), other, self)
-
-    def __floordiv__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x // y, self, other)
-
-    def __getattr__(self, attr: str) -> Callable:
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        def fn(x: Metric, *args: Any, **kwargs: Any) -> Any:
-            return getattr(x, attr)(*args, **kwargs)
-
-        def wrapper(*args: Any, **kwargs: Any) -> "MetricsLambda":
-            return MetricsLambda(fn, self, *args, **kwargs)
-
-        return wrapper
-
-    def __getitem__(self, index: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x: x[index], self)
-
-    def __getstate__(self) -> Dict:
-        return self.__dict__
-
-    def __setstate__(self, d: Dict) -> None:
-        self.__dict__.update(d)
 
 
 def sync_all_reduce(*attrs: Any) -> Callable:
