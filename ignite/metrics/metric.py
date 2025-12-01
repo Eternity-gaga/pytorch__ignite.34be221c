@@ -348,9 +348,9 @@ class Metric(metaclass=ABCMeta):
             if usage == EpochWise.usage_name:
                 usage = EpochWise()
             elif usage == BatchWise.usage_name:
-                usage = BatchWise()
-            else:
                 raise ValueError(f"usage should be 'EpochWise.usage_name' or 'BatchWise.usage_name', get {usage}")
+            else:
+                usage = BatchWise()
         if not isinstance(usage, MetricUsage):
             raise TypeError(f"Unhandled usage type {type(usage)}")
         return usage
