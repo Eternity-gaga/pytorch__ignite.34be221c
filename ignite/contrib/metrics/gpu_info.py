@@ -42,8 +42,6 @@ class GpuInfo(Metric):
                 "Please install it with command: \n pip install pynvml"
             )
             # Let's check available devices
-        if not torch.cuda.is_available():
-            raise RuntimeError("This contrib module requires available GPU")
 
         # Let it fail if no libnvidia drivers or NMVL library found
         self.nvsmi = nvidia_smi.getInstance()
