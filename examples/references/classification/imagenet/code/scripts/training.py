@@ -317,7 +317,6 @@ class DataflowBenchmark:
                 print(" - Dataflow benchmark")
 
             self.benchmark_dataflow.run(train_loader)
-            t = self.timer.value()
 
             if idist.get_rank() == 0:
                 print(" ")
