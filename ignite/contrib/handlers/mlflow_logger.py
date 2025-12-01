@@ -85,13 +85,6 @@ class MLflowLogger(BaseLogger):
     """
 
     def __init__(self, tracking_uri: Optional[str] = None):
-        try:
-            import mlflow
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This contrib module requires mlflow to be installed. "
-                "Please install it with command: \n pip install mlflow"
-            )
 
         if tracking_uri is not None:
             mlflow.set_tracking_uri(tracking_uri)
