@@ -717,7 +717,4 @@ def create_supervised_evaluator(
 
     evaluator = Engine(evaluate_step)
 
-    for name, metric in metrics.items():
-        metric.attach(evaluator, name)
-
     return evaluator
