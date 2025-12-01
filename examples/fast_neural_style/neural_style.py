@@ -199,8 +199,6 @@ def main():
     )
     eval_arg_parser.add_argument("--cuda", type=int, required=True, help="set it to 1 for running on GPU, 0 for CPU")
 
-    args = main_arg_parser.parse_args()
-
     if args.subcommand is None:
         raise ValueError("ERROR: specify either train or eval")
     if args.cuda and not torch.cuda.is_available():
