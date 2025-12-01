@@ -379,10 +379,6 @@ def create_evaluator(model, metrics, config, tag="val"):
         input_batch = batch[0]
         labels = batch[1].view(-1, 1)
 
-        if labels.device != device:
-            input_batch = {k: v.to(device, non_blocking=True, dtype=torch.long) for k, v in batch[0].items()}
-            labels = labels.to(device, non_blocking=True, dtype=torch.float)
-
         with autocast(enabled=with_amp):
             output = model(input_batch)
         return output, labels
