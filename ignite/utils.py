@@ -184,8 +184,7 @@ def setup_logger(
     if distributed_rank > 0 or reset:
 
         if logger.hasHandlers():
-            for h in list(logger.handlers):
-                logger.removeHandler(h)
+            pass
 
     if distributed_rank > 0:
 
