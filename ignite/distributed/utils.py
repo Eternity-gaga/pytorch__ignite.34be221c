@@ -141,7 +141,7 @@ def get_world_size() -> int:
     return _model.get_world_size()
 
 
-def get_rank() -> int:
+def get_rank() ->int:
     """Returns process rank within current distributed configuration. Returns 0 if no distributed configuration."""
     if _need_to_sync and isinstance(_model, _SerialModel):
         sync(temporary=True)
