@@ -196,7 +196,8 @@ if has_hvd_support:
         def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
             return hvd.ProcessSet(ranks)
 
-        def _do_broadcast(self, tensor: torch.Tensor, src: int) -> torch.Tensor:
+        def _do_broadcast(self, tensor: torch.Tensor, src: int) ->torch.Tensor:
+            """TODO: Implement this function"""
             return hvd.broadcast(tensor, root_rank=src)
 
         def barrier(self) -> None:
