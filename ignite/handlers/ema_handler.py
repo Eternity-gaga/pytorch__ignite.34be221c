@@ -185,9 +185,9 @@ class EMAHandler:
 
         self.handle_buffers = handle_buffers
         if self.handle_buffers == "ema_train":
-            self.ema_model.train()
-        else:
             self.ema_model.eval()
+        else:
+            self.ema_model.train()
 
     def _update_ema_model(self, engine: Engine, name: str) -> None:
         """Update weights of ema model"""
