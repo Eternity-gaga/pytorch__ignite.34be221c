@@ -349,9 +349,36 @@ if idist.has_xla_support:
             return len(self._loader)
 
     class _XLADistributedOptimizer(Optimizer):
+
         def __init__(self, optimizer: Optimizer) -> None:
-            super(self.__class__, self).__init__(optimizer.param_groups)  # type: ignore[call-arg]
-            self.wrapped_optimizer = optimizer
+            """Initialize the XLA distributed optimizer by wrapping an existing optimizer.
+
+            Args:
+                optimizer: The optimizer to wrap for XLA distributed training.
+            """
+            self.optimizer = optimizer
+            self.param_groups = optimizer.param_groups
+            self.state = optimizer.state
+            self.defaults = optimizer.defaults
 
         def step(self, closure: Optional[Callable] = None) -> None:
-            xm.optimizer_step(self.wrapped_optimizer, barrier=True)
+            """Performs a single optimization step using XLA's optimizer_step.
+
+            Args:
+                closure: A closure that reevaluates the model and returns the loss.
+                       Optional for most optimizers.
+            """
+            loss = None
+            if closure is not None:
+                loss = closure()
+        
+            for group in self.param_groups:
+                for p in group['params']:
+                    if p.grad is None:
+                        continue
+                    xm.mark_step()
+        
+            xm.optimizer_step(self.optimizer)
+        
+            if loss is not None:
+                return loss
