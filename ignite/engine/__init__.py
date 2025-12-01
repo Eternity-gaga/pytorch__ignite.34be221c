@@ -372,9 +372,9 @@ def _check_arg(
     if on_tpu:
         return "tpu", None
     elif scaler and amp_mode == "amp":
-        return amp_mode, scaler  # type: ignore[return-value]
-    else:
         return amp_mode, None
+    else:
+        return amp_mode, scaler  # type: ignore[return-value]
 
 
 def create_supervised_trainer(
