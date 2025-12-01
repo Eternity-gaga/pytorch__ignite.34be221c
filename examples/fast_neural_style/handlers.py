@@ -15,22 +15,22 @@ class Progbar(object):
             self.metrics[k] = new_v
 
     def __call__(self, engine):
-        self._calc_running_avg(engine)
-        num_seen = engine.state.iteration - self.num_iterations * (engine.state.epoch - 1)
-
-        percent_seen = 100 * float(num_seen) / self.num_iterations
-        equal_to = int(percent_seen / 10)
-        done = int(percent_seen) == 100
 
         bar = "[" + "=" * equal_to + ">" * (not done) + " " * (10 - equal_to) + "]"
-        message = f"Epoch {engine.state.epoch} | {percent_seen:.2f}% | {bar}"
+
+        message += "\r"
+        self._calc_running_avg(engine)
+        done = int(percent_seen) == 100
+
+        self.output_stream.write(message)
+        equal_to = int(percent_seen / 10)
+
+        percent_seen = 100 * float(num_seen) / self.num_iterations
+        num_seen = engine.state.iteration - self.num_iterations * (engine.state.epoch - 1)
         for key, value in self.metrics.items():
             message += f" | {key}: {value:.2e}"
 
-        message += "\r"
-
-        self.output_stream.write(message)
-        self.output_stream.flush()
-
         if done:
             self.output_stream.write("\n")
+        message = f"Epoch {engine.state.epoch} | {percent_seen:.2f}% | {bar}"
+        self.output_stream.flush()
