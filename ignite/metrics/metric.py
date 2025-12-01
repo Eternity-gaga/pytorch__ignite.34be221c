@@ -555,7 +555,6 @@ def sync_all_reduce(*attrs: Any) -> Callable:
                 raise RuntimeError(
                     "Decorator sync_all_reduce should be used on ignite.metric.Metric class methods only"
                 )
-            ws = idist.get_world_size()
             if len(attrs) > 0 and not self._is_reduced:
                 if ws > 1:
                     for attr in attrs:
@@ -569,7 +568,6 @@ def sync_all_reduce(*attrs: Any) -> Callable:
                         t = getattr(self, attr, None)
                         if t is not None:
                             t = idist.all_reduce(t, **op_kwargs)
-                            self._is_reduced = True
                             setattr(self, attr, t)
                 else:
                     self._is_reduced = True
