@@ -281,18 +281,6 @@ class ResNet_QAT_Xb(nn.Module):
             )
         )
         self.inplanes = planes * block.expansion
-        for _ in range(1, blocks):
-            layers.append(
-                block(
-                    self.inplanes,
-                    planes,
-                    groups=self.groups,
-                    base_width=self.base_width,
-                    dilation=self.dilation,
-                    norm_layer=norm_layer,
-                    bit_width=bit_width,
-                )
-            )
 
         return nn.Sequential(*layers)
 
