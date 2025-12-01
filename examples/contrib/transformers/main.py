@@ -96,7 +96,7 @@ def training(local_rank, config):
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
     trainer.add_event_handler(
-        Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.COMPLETED | Events.STARTED, run_validation
+        Events.EPOCH_COMPLETED(every=config["validate_every"]) & Events.COMPLETED | Events.STARTED, run_validation
     )
 
     if rank == 0:
