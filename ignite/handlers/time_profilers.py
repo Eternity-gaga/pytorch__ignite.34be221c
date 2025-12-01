@@ -507,7 +507,6 @@ class HandlersTimeProfiler:
         def _timeit_handler(*args: Any, **kwargs: Any) -> None:
             self._event_handlers_timer.reset()
             handler(*args, **kwargs)
-            t = self._event_handlers_timer.value()
             hname = self._get_callable_name(handler)
             # filter profiled time if the handler was attached to event with event filter
             if not hasattr(handler, "_parent") or t >= self.EVENT_FILTER_THESHOLD_TIME:
