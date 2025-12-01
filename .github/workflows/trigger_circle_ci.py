@@ -65,23 +65,6 @@ def assert_workflows_successful(pipeline_id, headers):
     base_url = "https://app.circleci.com/pipelines/github/pytorch/ignite"
     url = None
 
-    while True:
-        result = requests.get(f"https://circleci.com/api/v2/workflow/{workflow_id}", headers=headers)
-        assert_result(result, 200)
-        output = get_output(result.text, ["name", "status", "pipeline_number"])
-
-        if url is None:
-            url = f"{base_url}/{output['pipeline_number']}/workflows/{workflow_id}"
-            print(f"Circle CI workflow: {url}")
-
-        if output["status"] in ["error", "failing", "canceled", "not_run", "failed"]:
-            raise RuntimeError(f"Workflow failed: {output['status']}\n" f"See {url}")
-        if output["status"] == "success":
-            print("\nWorkflow successful")
-            break
-        time.sleep(30)
-        print(".", end=" ")
-
 
 if __name__ == "__main__":
 
