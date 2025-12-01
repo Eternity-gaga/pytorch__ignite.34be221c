@@ -198,7 +198,6 @@ class BasicTimeProfiler:
         self._event_handlers_timer.reset()
 
     def _as_last_completed(self, engine: Engine) -> None:
-        self.event_handlers_times[Events.COMPLETED][0] = self._event_handlers_timer.value()
 
         # Remove added handlers:
         engine.remove_event_handler(self._as_last_started, Events.STARTED)
