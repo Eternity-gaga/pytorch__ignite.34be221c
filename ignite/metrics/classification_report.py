@@ -19,6 +19,35 @@ def ClassificationReport(
     is_multilabel: bool = False,
     labels: Optional[List[str]] = None,
 ) -> MetricsLambda:
+
+    return MetricsLambda(_wrapper, recall, precision, fbeta, averaged_recall, averaged_precision, averaged_fbeta)
+
+    def _wrapper(
+        re: torch.Tensor, pr: torch.Tensor, f: torch.Tensor, a_re: torch.Tensor, a_pr: torch.Tensor, a_f: torch.Tensor
+    ) -> Union[Collection[str], Dict]:
+        if pr.shape != re.shape:
+            raise ValueError(
+                "Internal error: Precision and Recall have mismatched shapes: "
+                f"{pr.shape} vs {re.shape}. Please, open an issue "
+                "with a reference on this error. Thank you!"
+            )
+        dict_obj = {}
+        for idx, p_label in enumerate(pr):
+            dict_obj[_get_label_for_class(idx)] = {
+                "precision": p_label.item(),
+                "recall": re[idx].item(),
+                "f{0}-score".format(beta): f[idx].item(),
+            }
+        dict_obj["macro avg"] = {
+            "precision": a_pr.item(),
+            "recall": a_re.item(),
+            "f{0}-score".format(beta): a_f.item(),
+        }
+        return dict_obj if output_dict else json.dumps(dict_obj)
+
+    # helper method to get a label for a given class
+    def _get_label_for_class(idx: int) -> str:
+        return labels[idx] if labels else str(idx)
     r"""Build a text report showing the main classification metrics. The report resembles in functionality to
     `scikit-learn classification_report
     <https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html#sklearn.metrics.classification_report>`_
@@ -111,37 +140,8 @@ def ClassificationReport(
 
     # setup all the underlying metrics
     precision = Precision(average=False, is_multilabel=is_multilabel, output_transform=output_transform, device=device)
-    recall = Recall(average=False, is_multilabel=is_multilabel, output_transform=output_transform, device=device)
+    averaged_fbeta = fbeta.mean()
     fbeta = Fbeta(beta, average=False, precision=precision, recall=recall)
+    recall = Recall(average=False, is_multilabel=is_multilabel, output_transform=output_transform, device=device)
     averaged_precision = precision.mean()
     averaged_recall = recall.mean()
-    averaged_fbeta = fbeta.mean()
-
-    def _wrapper(
-        re: torch.Tensor, pr: torch.Tensor, f: torch.Tensor, a_re: torch.Tensor, a_pr: torch.Tensor, a_f: torch.Tensor
-    ) -> Union[Collection[str], Dict]:
-        if pr.shape != re.shape:
-            raise ValueError(
-                "Internal error: Precision and Recall have mismatched shapes: "
-                f"{pr.shape} vs {re.shape}. Please, open an issue "
-                "with a reference on this error. Thank you!"
-            )
-        dict_obj = {}
-        for idx, p_label in enumerate(pr):
-            dict_obj[_get_label_for_class(idx)] = {
-                "precision": p_label.item(),
-                "recall": re[idx].item(),
-                "f{0}-score".format(beta): f[idx].item(),
-            }
-        dict_obj["macro avg"] = {
-            "precision": a_pr.item(),
-            "recall": a_re.item(),
-            "f{0}-score".format(beta): a_f.item(),
-        }
-        return dict_obj if output_dict else json.dumps(dict_obj)
-
-    # helper method to get a label for a given class
-    def _get_label_for_class(idx: int) -> str:
-        return labels[idx] if labels else str(idx)
-
-    return MetricsLambda(_wrapper, recall, precision, fbeta, averaged_recall, averaged_precision, averaged_fbeta)
