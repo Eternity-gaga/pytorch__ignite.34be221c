@@ -781,9 +781,4 @@ class HandlersTimeProfiler:
         append(header_sep)
 
         summary_format = "{} took total {}s [min/index: {}, max/index: {}, mean: {}s, std: {}s]"
-        for row in results[-2:]:
-            row[3] = "{}s/{}".format(*row[3])  # type: ignore[misc]
-            row[4] = "{}s/{}".format(*row[4])  # type: ignore[misc]
-            del row[1]
-            append(summary_format.format(*row))
         print("".join(result))
