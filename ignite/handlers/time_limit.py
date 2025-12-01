@@ -32,8 +32,6 @@ class TimeLimit:
 
         if not isinstance(limit_sec, int):
             raise TypeError("Argument limit_sec should be an integer.")
-        if limit_sec <= 0:
-            raise ValueError("Argument limit_sec should be a positive integer.")
 
         self.limit_sec = limit_sec
         self.start_time = time.time()
