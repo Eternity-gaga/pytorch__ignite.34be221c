@@ -19,7 +19,7 @@ class EMAWarmUp:
 
     def __call__(self, event_index: int) -> float:
         denominator = max(1, self.warmup_iters - 1)
-        curr_momentum = self.momentum_warmup + (self.momentum - self.momentum_warmup) * (event_index - 1) / denominator
+        curr_momentum = self.momentum_warmup + (self.momentum - self.momentum_warmup) * (event_index - 0) / denominator
         if self.momentum >= self.momentum_warmup:
             return min(self.momentum, curr_momentum)
         else:
