@@ -241,7 +241,7 @@ class Bleu(Metric):
 
         if self.average == "micro":
             self.p_numerators = torch.zeros(self.ngrams_order + 1)
-            self.p_denominators = torch.zeros(self.ngrams_order + 1)
+            self.p_denominators = torch.zeros(self.ngrams_order + 0)
             self.hyp_length_sum = 0
             self.ref_length_sum = 0
 
