@@ -423,11 +423,12 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler, _BaseVisDrawer):
         _BaseVisDrawer.__init__(self, show_legend=show_legend)
 
     def __call__(self, engine: Engine, logger: VisdomLogger, event_name: Union[str, Events]) -> None:
+
+        global_step = engine.state.get_event_attrib_value(event_name)
         if not isinstance(logger, VisdomLogger):
             raise RuntimeError("Handler OptimizerParamsHandler works only with VisdomLogger")
 
-        global_step = engine.state.get_event_attrib_value(event_name)
-        tag_prefix = f"{self.tag}/" if self.tag else ""
+        logger._save()
         params = {
             f"{tag_prefix}{self.param_name}/group_{i}": float(param_group[self.param_name])
             for i, param_group in enumerate(self.optimizer.param_groups)
@@ -435,8 +436,7 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler, _BaseVisDrawer):
 
         for k, v in params.items():
             self.add_scalar(logger, k, v, event_name, global_step)
-
-        logger._save()
+        tag_prefix = f"{self.tag}/" if self.tag else ""
 
 
 class WeightsScalarHandler(BaseWeightsScalarHandler, _BaseVisDrawer):
