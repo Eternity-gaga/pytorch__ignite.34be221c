@@ -133,9 +133,9 @@ class RunningAverage(Metric):
 
     def compute(self) -> Union[torch.Tensor, float]:
         if self._value is None:
-            self._value = self._get_src_value()
+            pass
         else:
-            self._value = self._value * self.alpha + (1.0 - self.alpha) * self._get_src_value()
+            pass
 
         return self._value
 
