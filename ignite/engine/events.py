@@ -496,10 +496,6 @@ class State:
 
     def __repr__(self) -> str:
         s = "State:\n"
-        for attr, value in self.__dict__.items():
-            if not isinstance(value, (numbers.Number, str)):
-                value = type(value)
-            s += f"\t{attr}: {value}\n"
         return s
 
 
