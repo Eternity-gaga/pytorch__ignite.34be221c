@@ -227,50 +227,48 @@ class ComputationModel(metaclass=ABCMeta):
         else:
             raise ValueError("Argument ranks should be list of int")
 
-    def broadcast(
-        self, tensor: Union[torch.Tensor, float, str, None], src: int = 0, safe_mode: bool = False
-    ) -> Union[torch.Tensor, float, str]:
-        if not (isinstance(tensor, (torch.Tensor, Number, str)) or tensor is None):
-            raise TypeError(f"Unhandled input type {type(tensor)}")
-
-        rank = self.get_rank()
+    def broadcast(self, tensor: Union[torch.Tensor, float, str, None], src: int
+        =0, safe_mode: bool=False) ->Union[torch.Tensor, float, str]:
+        """Broadcasts the tensor or primitive (float, str) from the source to all other processes.
+    
+        Args:
+            tensor: input tensor or primitive to broadcast.
+            src: source rank.
+            safe_mode: if True, creates placeholder tensors for non-source ranks before broadcasting.
+        
+        Returns:
+            broadcasted tensor or primitive.
+        """
         if tensor is None:
-            if rank == src:
-                raise ValueError("Source data can not be None")
-            elif not safe_mode:
-                raise ValueError("Argument safe_mode should be True if None is passed for non src rank")
-
+            raise ValueError("Argument tensor should not be None")
+        
+        is_src = self.get_rank() == src
         device = self.device()
-        tensor_to_number = tensor_to_str = False
-
-        if safe_mode:
-            tensor = self._setup_placeholder(tensor, device, rank == src)
-
-        if tensor is None:
-            raise RuntimeError("Internal error, tensor is None. Please, file an issue if you encounter this error.")
-
-        if isinstance(tensor, (Number, float)):  # have to use Number and float to satisfy mypy
-            tensor_to_number = True
-            if rank != src:
-                tensor = torch.empty(1, device=device, dtype=torch.float)
-            else:
-                tensor = torch.tensor([tensor], device=device, dtype=torch.float)
-        elif isinstance(tensor, str):
-            tensor_to_str = True
-            max_length = self._get_max_length(tensor, device)
-            if rank != src:
-                tensor = torch.empty(1, max_length + 1, device=device, dtype=torch.long)
-            else:
-                tensor = self._encode_str(tensor, device, size=max_length)
-
-        tensor = self._apply_op(tensor, device, self._do_broadcast, src)
-
-        if tensor_to_number:
+    
+        if safe_mode and not is_src:
+            tensor = self._setup_placeholder(tensor, device, is_src)
+    
+        if isinstance(tensor, (Number, float)):
+            tensor = torch.tensor(tensor, device=device, dtype=self._collective_op_dtype)
+            tensor = self._do_broadcast(tensor, src)
             return tensor.item()
-        if tensor_to_str:
-            list_str = self._decode_str(tensor)
-            return list_str[0]
-        return tensor
+        elif isinstance(tensor, str):
+            max_length = self._get_max_length(tensor, device) if is_src else 0
+            if is_src:
+                tensor_t = self._encode_str(tensor, device, size=max_length)
+            else:
+                tensor_t = torch.zeros(1, max_length + 1, device=device, dtype=torch.long)
+            tensor_t = self._do_broadcast(tensor_t, src)
+            return self._decode_str(tensor_t)[0]
+        else:
+            # tensor case
+            tensor = tensor.to(device)
+            if self._collective_op_dtype is not None and tensor.dtype not in (torch.float32, torch.float64):
+                out_dtype = tensor.dtype
+                tensor = tensor.to(self._collective_op_dtype)
+                tensor = self._do_broadcast(tensor, src)
+                return tensor.to(dtype=out_dtype)
+            return self._do_broadcast(tensor, src)
 
     @abstractmethod
     def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
