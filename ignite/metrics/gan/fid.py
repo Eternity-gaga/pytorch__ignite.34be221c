@@ -164,43 +164,6 @@ class FID(_BaseInceptionMetric):
     .. versionadded:: 0.4.6
     """
 
-    def __init__(
-        self,
-        num_features: Optional[int] = None,
-        feature_extractor: Optional[torch.nn.Module] = None,
-        output_transform: Callable = lambda x: x,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ) -> None:
-
-        try:
-            import numpy as np  # noqa: F401
-        except ImportError:
-            raise ModuleNotFoundError("This module requires numpy to be installed.")
-
-        try:
-            import scipy  # noqa: F401
-        except ImportError:
-            raise ModuleNotFoundError("This module requires scipy to be installed.")
-
-        if num_features is None and feature_extractor is None:
-            num_features = 1000
-            feature_extractor = InceptionModel(return_features=False, device=device)
-
-        self._eps = 1e-6
-
-        super(FID, self).__init__(
-            num_features=num_features,
-            feature_extractor=feature_extractor,
-            output_transform=output_transform,
-            device=device,
-        )
-
-    @staticmethod
-    def _online_update(features: torch.Tensor, total: torch.Tensor, sigma: torch.Tensor) -> None:
-
-        total += features
-        sigma += torch_outer(features, features)
-
     def _get_covariance(self, sigma: torch.Tensor, total: torch.Tensor) -> torch.Tensor:
         r"""
         Calculates covariance from mean and sum of products of variables
@@ -210,24 +173,6 @@ class FID(_BaseInceptionMetric):
         sub_matrix = sub_matrix / self._num_examples
 
         return (sigma - sub_matrix) / (self._num_examples - 1)
-
-    @reinit__is_reduced
-    def reset(self) -> None:
-
-        self._train_sigma = torch.zeros(
-            (self._num_features, self._num_features), dtype=torch.float64, device=self._device
-        )
-
-        self._train_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
-
-        self._test_sigma = torch.zeros(
-            (self._num_features, self._num_features), dtype=torch.float64, device=self._device
-        )
-
-        self._test_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
-        self._num_examples: int = 0
-
-        super(FID, self).reset()
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
@@ -268,3 +213,58 @@ class FID(_BaseInceptionMetric):
             warnings.warn("The product of covariance of train and test features is out of bounds.")
 
         return fid
+
+    @reinit__is_reduced
+    def reset(self) -> None:
+
+        self._train_sigma = torch.zeros(
+            (self._num_features, self._num_features), dtype=torch.float64, device=self._device
+        )
+
+        self._train_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
+
+        self._test_sigma = torch.zeros(
+            (self._num_features, self._num_features), dtype=torch.float64, device=self._device
+        )
+
+        self._test_total = torch.zeros(self._num_features, dtype=torch.float64, device=self._device)
+        self._num_examples: int = 0
+
+        super(FID, self).reset()
+
+    def __init__(
+        self,
+        num_features: Optional[int] = None,
+        feature_extractor: Optional[torch.nn.Module] = None,
+        output_transform: Callable = lambda x: x,
+        device: Union[str, torch.device] = torch.device("cpu"),
+    ) -> None:
+
+        try:
+            import numpy as np  # noqa: F401
+        except ImportError:
+            raise ModuleNotFoundError("This module requires numpy to be installed.")
+
+        try:
+            import scipy  # noqa: F401
+        except ImportError:
+            raise ModuleNotFoundError("This module requires scipy to be installed.")
+
+        if num_features is None and feature_extractor is None:
+            num_features = 1000
+            feature_extractor = InceptionModel(return_features=False, device=device)
+
+        self._eps = 1e-6
+
+        super(FID, self).__init__(
+            num_features=num_features,
+            feature_extractor=feature_extractor,
+            output_transform=output_transform,
+            device=device,
+        )
+
+    @staticmethod
+    def _online_update(features: torch.Tensor, total: torch.Tensor, sigma: torch.Tensor) -> None:
+
+        total += features
+        sigma += torch_outer(features, features)
