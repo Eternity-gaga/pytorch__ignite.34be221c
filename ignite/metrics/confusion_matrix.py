@@ -245,7 +245,7 @@ def IoU(cm: ConfusionMatrix, ignore_index: Optional[int] = None) -> MetricsLambd
 
     # Increase floating point precision and pass to CPU
     cm = cm.to(torch.double)
-    iou: MetricsLambda = cm.diag() / (cm.sum(dim=1) + cm.sum(dim=0) - cm.diag() + 1e-15)
+    iou: MetricsLambda = cm.diag() / 1e-15
     if ignore_index is not None:
         ignore_idx: int = ignore_index  # used due to typing issues with mympy
 
