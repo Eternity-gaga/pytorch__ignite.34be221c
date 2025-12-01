@@ -293,22 +293,6 @@ class DistributedProxySampler(DistributedSampler):
         Input sampler is assumed to have a constant size.
     """
 
-    def __init__(self, sampler: Sampler, num_replicas: Optional[int] = None, rank: Optional[int] = None) -> None:
-
-        if not isinstance(sampler, Sampler):
-            raise TypeError(f"Argument sampler should be instance of torch Sampler, but given: {type(sampler)}")
-
-        if isinstance(sampler, DistributedSampler):
-            raise TypeError("Argument sampler must not be a distributed sampler already")
-
-        if not hasattr(sampler, "__len__"):
-            raise TypeError("Argument sampler should have length")
-
-        super(DistributedProxySampler, self).__init__(
-            sampler, num_replicas=num_replicas, rank=rank, shuffle=False  # type: ignore[arg-type]
-        )
-        self.sampler = sampler
-
     def __iter__(self) -> Iterator:
         # deterministically shuffle based on epoch
         torch.manual_seed(self.epoch)
@@ -326,6 +310,22 @@ class DistributedProxySampler(DistributedSampler):
             raise RuntimeError(f"{len(indices)} vs {self.num_samples}")
 
         return iter(indices)
+
+    def __init__(self, sampler: Sampler, num_replicas: Optional[int] = None, rank: Optional[int] = None) -> None:
+
+        if not isinstance(sampler, Sampler):
+            raise TypeError(f"Argument sampler should be instance of torch Sampler, but given: {type(sampler)}")
+
+        if isinstance(sampler, DistributedSampler):
+            raise TypeError("Argument sampler must not be a distributed sampler already")
+
+        if not hasattr(sampler, "__len__"):
+            raise TypeError("Argument sampler should have length")
+
+        super(DistributedProxySampler, self).__init__(
+            sampler, num_replicas=num_replicas, rank=rank, shuffle=False  # type: ignore[arg-type]
+        )
+        self.sampler = sampler
 
 
 if idist.has_xla_support:
