@@ -73,85 +73,78 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum):
+    """TODO: Implement this function"""
+    # Set up data loaders
     train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
+    
+    # Initialize model, optimizer, and loss function
     model = Net()
-    device = "cpu"
-
-    if torch.cuda.is_available():
-        device = "cuda"
-
-    model.to(device)  # Move model before creating optimizer
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    model.to(device)
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.NLLLoss()
+    
+    # Create Ignite engines
     trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
     trainer.logger = setup_logger("Trainer")
-
-    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
-
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
-
+    
+    metrics = {
+        'accuracy': Accuracy(),
+        'loss': Loss(criterion)
+    }
+    evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
+    evaluator.logger = setup_logger("Evaluator")
+    
+    # Set up Neptune logging
     npt_logger = NeptuneLogger(
-        api_token="ANONYMOUS",
-        project_name="shared/pytorch-ignite-integration",
+        api_token=None,  # Set your API token here or via NEPTUNE_API_TOKEN environment variable
+        project_name="shared/pytorch-ignite-integration",  # Change to your project
         name="ignite-mnist-example",
-        params={
-            "train_batch_size": train_batch_size,
-            "val_batch_size": val_batch_size,
-            "epochs": epochs,
-            "lr": lr,
-            "momentum": momentum,
-        },
+        tags=["pytorch-ignite", "mnist"],
     )
-
-    npt_logger.attach_output_handler(
-        trainer,
-        event_name=Events.ITERATION_COMPLETED(every=100),
-        tag="training",
-        output_transform=lambda loss: {"batchloss": loss},
-    )
-
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        npt_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=global_step_from_engine(trainer),
-        )
-
-    npt_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
-
+    
+    # Log gradients and weights
     npt_logger.attach(
-        trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100)
+        trainer,
+        log_handler=GradsScalarHandler(model, tag="training/grads"),
+        event_name=Events.ITERATION_COMPLETED
     )
-
-    npt_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
-
-    def score_function(engine):
-        return engine.state.metrics["accuracy"]
-
-    handler = Checkpoint(
-        {"model": model},
+    
+    npt_logger.attach(
+        trainer,
+        log_handler=WeightsScalarHandler(model, tag="training/weights"),
+        event_name=Events.ITERATION_COMPLETED
+    )
+    
+    # Log training loss
+    @trainer.on(Events.ITERATION_COMPLETED)
+    def log_training_loss(engine):
+        npt_logger.log_metric("training/loss", engine.state.output)
+    
+    # Log validation metrics after each epoch
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def log_validation_results(engine):
+        evaluator.run(val_loader)
+        metrics = evaluator.state.metrics
+        npt_logger.log_metric("validation/avg_loss", metrics['loss'])
+        npt_logger.log_metric("validation/avg_accuracy", metrics['accuracy'])
+    
+    # Add checkpoint handler
+    checkpoint_handler = Checkpoint(
+        {'model': model, 'optimizer': optimizer},
         NeptuneSaver(npt_logger),
-        n_saved=2,
+        n_saved=1,
+        score_function=lambda engine: engine.state.metrics['accuracy'],
+        score_name="val_accuracy",
         filename_prefix="best",
-        score_function=score_function,
-        score_name="validation_accuracy",
         global_step_transform=global_step_from_engine(trainer),
     )
-    validation_evaluator.add_event_handler(Events.COMPLETED, handler)
-
-    # kick everything off
+    evaluator.add_event_handler(Events.COMPLETED, checkpoint_handler, {'model': model})
+    
+    # Run the training
     trainer.run(train_loader, max_epochs=epochs)
-
+    
+    # Close the logger
     npt_logger.close()
 
 
