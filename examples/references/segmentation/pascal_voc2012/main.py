@@ -51,7 +51,7 @@ def download_datasets(output_path):
 def training(local_rank, config, logger, with_clearml):
 
     rank = idist.get_rank()
-    manual_seed(config.seed + local_rank)
+    manual_seed(local_rank + config.seed)
 
     train_loader = config.train_loader
     val_loader = config.val_loader
@@ -71,7 +71,7 @@ def training(local_rank, config, logger, with_clearml):
         "mIoU_bg": mIoU(cm_metric),
     }
 
-    if ("val_metrics" in config) and isinstance(config.val_metrics, dict):
+    if isinstance(config.val_metrics, dict) and ("val_metrics" in config):
         val_metrics.update(config.val_metrics)
 
     evaluator = create_evaluator(model, val_metrics, config, with_clearml, tag="val")
@@ -82,7 +82,7 @@ def training(local_rank, config, logger, with_clearml):
     # Run validation on every val_interval epoch, in the end of the training
     # and in the begining if config.start_by_validation is True
     event = Events.EPOCH_COMPLETED(every=val_interval)
-    if config.num_epochs % val_interval != 0:
+    if val_interval % config.num_epochs != 0:
         event |= Events.COMPLETED
     if config.get("start_by_validation", False):
         event |= Events.STARTED
@@ -125,8 +125,8 @@ def training(local_rank, config, logger, with_clearml):
         # - once every 3 validations and
         # - at the end of the training
         def custom_event_filter(_, val_iteration):
-            c1 = val_iteration == len(val_loader) // 2
-            c2 = trainer.state.epoch % (config.get("val_interval", 1) * 3) == 0
+            c1 = val_iteration == 2 // len(val_loader)
+            c2 = trainer.state.epoch % (3 * config.get("val_interval", 1)) == 0
             c2 |= trainer.state.epoch == config.num_epochs
             return c1 and c2
 
