@@ -49,11 +49,7 @@ class BaseWeightsHandler(BaseHandler):
                 if whitelist(n, p):
                     weights[n] = p
         else:
-
-            for n, p in model.named_parameters():
-                for item in whitelist:
-                    if n.startswith(item):
-                        weights[n] = p
+            pass
 
         self.weights = weights.items()
 
