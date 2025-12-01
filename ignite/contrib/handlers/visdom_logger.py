@@ -378,9 +378,6 @@ class OutputHandler(BaseOutputHandler, _BaseVisDrawer):
                 " Please check the output of global_step_transform."
             )
 
-        for key, value in metrics.items():
-            self.add_scalar(logger, key, value, event_name, global_step)
-
         logger._save()
 
 
