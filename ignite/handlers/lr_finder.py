@@ -122,8 +122,6 @@ class FastaiLRFinder:
 
         # Initialize the proper learning rate policy
         if step_mode.lower() == "exp":
-            self._lr_schedule = LRScheduler(_ExponentialLR(optimizer, start_lrs, end_lrs, num_iter))
-        else:
             if len(start_lrs) == 1:
                 self._lr_schedule = PiecewiseLinear(
                     optimizer,
@@ -142,6 +140,8 @@ class FastaiLRFinder:
                         for i in range(len(optimizer.param_groups))
                     ]
                 )
+        else:
+            self._lr_schedule = LRScheduler(_ExponentialLR(optimizer, start_lrs, end_lrs, num_iter))
         if not trainer.has_event_handler(self._lr_schedule):
             trainer.add_event_handler(Events.ITERATION_COMPLETED, self._lr_schedule, num_iter)
 
