@@ -24,29 +24,36 @@ class _BaseClassification(Metric):
         self._type = None
         self._num_classes = None
 
-    def _check_shape(self, output: Sequence[torch.Tensor]) -> None:
+    def _check_shape(self, output: Sequence[torch.Tensor]) ->None:
+        """Check the shapes of input tensors y_pred and y.
+    
+        Args:
+            output: sequence of tensors (y_pred, y) to check
+        
+        Raises:
+            ValueError: if shapes are incompatible
+        """
+        if len(output) != 2:
+            raise ValueError(f"Expected output to have length 2, got {len(output)}")
+    
         y_pred, y = output
-
-        if not (y.ndimension() == y_pred.ndimension() or y.ndimension() + 1 == y_pred.ndimension()):
-            raise ValueError(
-                "y must have shape of (batch_size, ...) and y_pred must have "
-                "shape of (batch_size, num_categories, ...) or (batch_size, ...), "
-                f"but given {y.shape} vs {y_pred.shape}."
-            )
-
-        y_shape = y.shape
-        y_pred_shape: Tuple[int, ...] = y_pred.shape
-
-        if y.ndimension() + 1 == y_pred.ndimension():
-            y_pred_shape = (y_pred_shape[0],) + y_pred_shape[2:]
-
-        if not (y_shape == y_pred_shape):
-            raise ValueError("y and y_pred must have compatible shapes.")
-
-        if self._is_multilabel and not (y.shape == y_pred.shape and y.ndimension() > 1 and y.shape[1] > 1):
-            raise ValueError(
-                "y and y_pred must have same shape of (batch_size, num_categories, ...) and num_categories > 1."
-            )
+    
+        if y.ndim == 0:
+            raise ValueError(f"y must have at least one dimension (shape={y.shape})")
+        
+        if y_pred.ndim == 0:
+            raise ValueError(f"y_pred must have at least one dimension (shape={y_pred.shape})")
+        
+        if y.shape[0] != y_pred.shape[0]:
+            raise ValueError(f"Batch size must be the same for y and y_pred, got y: {y.shape[0]}, y_pred: {y_pred.shape[0]}")
+        
+        if self._is_multilabel:
+            if y_pred.ndim < 2:
+                raise ValueError(f"For multilabel cases, y_pred must have at least 2 dimensions, got {y_pred.ndim}")
+            if y.ndim < 2:
+                raise ValueError(f"For multilabel cases, y must have at least 2 dimensions, got {y.ndim}")
+            if y_pred.shape[1] < 2:
+                raise ValueError(f"For multilabel cases, number of classes must be >=2, got {y_pred.shape[1]}")
 
     def _check_binary_multilabel_cases(self, output: Sequence[torch.Tensor]) -> None:
         y_pred, y = output
