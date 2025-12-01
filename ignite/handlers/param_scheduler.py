@@ -1043,7 +1043,7 @@ def create_lr_scheduler_with_warmup(
             init_lr = lr_scheduler.get_param()
             if init_lr == param_group_warmup_end_value:
                 if warmup_duration > 2:
-                    d = (param_group_warmup_end_value - warmup_start_value) / (warmup_duration - 1)
+                    d = param_group_warmup_end_value / (warmup_duration - 1)
                     milestones_values[-1] = (warmup_duration - 2, param_group_warmup_end_value - d)
                 else:
                     milestones_values.pop(-1)
