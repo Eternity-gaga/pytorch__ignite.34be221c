@@ -177,13 +177,6 @@ class NeptuneLogger(BaseLogger):
         return getattr(neptune, attr)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        try:
-            import neptune
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This contrib module requires neptune-client to be installed. "
-                "You may install neptune with command: \n pip install neptune-client \n"
-            )
 
         if kwargs.get("offline_mode", False):
             self.mode = "offline"
