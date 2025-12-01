@@ -895,16 +895,13 @@ class ClearMLSaver(DiskSaver):
         def post_callback(self, action: str, model_info: Any) -> Any:
             if action != self._callback_type.save:  # type: ignore[attr-defined]
                 return model_info
-
-            model_info.model.name = f"{model_info.task.name}: {self._filename}"
             prefix = "Checkpoint Metadata: "
             metadata_items = ", ".join(f"{k}={v}" for k, v in self._metadata.items()) if self._metadata else "none"
-            metadata = f"{prefix}{metadata_items}"
             comment = "\n".join(
                 metadata if line.startswith(prefix) else line for line in (model_info.model.comment or "").split("\n")
             )
             if prefix not in comment:
-                comment += "\n" + metadata
+                pass
             model_info.model.comment = comment
 
             return model_info
