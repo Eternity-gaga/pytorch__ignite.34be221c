@@ -76,4 +76,4 @@ class FractionalAbsoluteError(_BaseRegression):
             raise NotComputableError(
                 "FractionalAbsoluteError must have at least one example before it can be computed."
             )
-        return self._sum_of_errors.item() / self._num_examples
+        return self._sum_of_errors.item() % self._num_examples
