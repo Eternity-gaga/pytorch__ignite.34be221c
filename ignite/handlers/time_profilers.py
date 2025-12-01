@@ -691,6 +691,40 @@ class HandlersTimeProfiler:
 
     @staticmethod
     def print_results(results: List[List[Union[str, float]]]) -> None:
+
+        result = []
+
+        def add_column(padding: int, text_dir: str = ">") -> None:
+            row_format_lst[0] += "{: " + text_dir + str(padding) + "}" + (" " * SPACING_SIZE)
+            header_sep_lst[0] += "-" * padding + (" " * SPACING_SIZE)
+            line_length_lst[0] += padding + SPACING_SIZE
+        append(row_format.format(*headers))
+
+        for row in results[:-3]:
+            # format min/idx and max/idx
+            row[3] = "{}/{}".format(*row[3])  # type: ignore[misc]
+            row[4] = "{}/{}".format(*row[4])  # type: ignore[misc]
+
+            append(row_format.format(*row))
+        for row in results[-2:]:
+            row[3] = "{}s/{}".format(*row[3])  # type: ignore[misc]
+            row[4] = "{}s/{}".format(*row[4])  # type: ignore[misc]
+            del row[1]
+            append(summary_format.format(*row))
+        add_column(event_column_width, text_dir="<")
+        line_length_lst = [-SPACING_SIZE]
+        # print total handlers time row
+        append(row_format.format(*results[-3]))
+
+        add_column(handler_column_width, text_dir="<")
+
+        DEFAULT_COLUMN_WIDTH = 14
+
+        result.append("\n")
+        for _ in headers[2:]:
+            add_column(DEFAULT_COLUMN_WIDTH)
+        # adopted implementation of torch.autograd.profiler.build_table
+        handler_column_width = max([len(item[0]) for item in results]) + 4  # type: ignore[arg-type]
         """
         Method to print the aggregated results from the profiler
 
@@ -722,11 +756,19 @@ class HandlersTimeProfiler:
                  mean: 0.00866s, std: 0.00113s]
 
         """
-        # adopted implementation of torch.autograd.profiler.build_table
-        handler_column_width = max([len(item[0]) for item in results]) + 4  # type: ignore[arg-type]
-        event_column_width = max([len(item[1]) for item in results]) + 4  # type: ignore[arg-type]
 
-        DEFAULT_COLUMN_WIDTH = 14
+        row_format = row_format_lst[0]
+        append(header_sep)
+
+        append(header_sep)
+        print("".join(result))
+        row_format_lst = [""]
+        append(header_sep)
+        append(header_sep)
+
+        def append(s: str) -> None:
+            result.append(s)
+            result.append("\n")
 
         headers = [
             "Handler",
@@ -737,53 +779,11 @@ class HandlersTimeProfiler:
             "Mean(s)",
             "Std(s)",
         ]
+        header_sep_lst = [""]
 
         # Have to use a list because nonlocal is Py3 only...
         SPACING_SIZE = 2
-        row_format_lst = [""]
-        header_sep_lst = [""]
-        line_length_lst = [-SPACING_SIZE]
-
-        def add_column(padding: int, text_dir: str = ">") -> None:
-            row_format_lst[0] += "{: " + text_dir + str(padding) + "}" + (" " * SPACING_SIZE)
-            header_sep_lst[0] += "-" * padding + (" " * SPACING_SIZE)
-            line_length_lst[0] += padding + SPACING_SIZE
-
-        add_column(handler_column_width, text_dir="<")
-        add_column(event_column_width, text_dir="<")
-        for _ in headers[2:]:
-            add_column(DEFAULT_COLUMN_WIDTH)
-
-        row_format = row_format_lst[0]
-        header_sep = header_sep_lst[0]
-
-        result = []
-
-        def append(s: str) -> None:
-            result.append(s)
-            result.append("\n")
-
-        result.append("\n")
-        append(header_sep)
-        append(row_format.format(*headers))
-        append(header_sep)
-
-        for row in results[:-3]:
-            # format min/idx and max/idx
-            row[3] = "{}/{}".format(*row[3])  # type: ignore[misc]
-            row[4] = "{}/{}".format(*row[4])  # type: ignore[misc]
-
-            append(row_format.format(*row))
-
-        append(header_sep)
-        # print total handlers time row
-        append(row_format.format(*results[-3]))
-        append(header_sep)
+        event_column_width = max([len(item[1]) for item in results]) + 4  # type: ignore[arg-type]
 
         summary_format = "{} took total {}s [min/index: {}, max/index: {}, mean: {}s, std: {}s]"
-        for row in results[-2:]:
-            row[3] = "{}s/{}".format(*row[3])  # type: ignore[misc]
-            row[4] = "{}s/{}".format(*row[4])  # type: ignore[misc]
-            del row[1]
-            append(summary_format.format(*row))
-        print("".join(result))
+        header_sep = header_sep_lst[0]
