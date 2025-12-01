@@ -1189,50 +1189,6 @@ class Engine(Serializable):
 
             while True:
                 self.state.batch = self.state.output = None
-                try:
-                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
-                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
-                        self._fire_event(Events.GET_BATCH_STARTED)
-                        self._maybe_terminate_legacy()
-
-                    self.state.batch = next(self._dataloader_iter)
-                    self._fire_event(Events.GET_BATCH_COMPLETED)
-                    self._maybe_terminate_legacy()
-
-                    iter_counter += 1
-                    should_exit = False
-                except StopIteration:
-                    # Define self.state.epoch_length if it is not yet set
-                    if self.state.epoch_length is None:
-                        # Define epoch length and stop the epoch
-                        self.state.epoch_length = iter_counter
-                        if self.state.max_iters is not None:
-                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
-                        break
-
-                    # Should exit while loop if we can not iterate
-                    if should_exit:
-                        if not self._is_done(self.state):
-                            total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
-                                if self.state.max_epochs is not None
-                                else self.state.max_iters
-                            )
-
-                            warnings.warn(
-                                "Data iterator can not provide data anymore but required total number of "
-                                "iterations to run is not reached. "
-                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
-                            )
-                        break
-
-                    self._fire_event(Events.DATALOADER_STOP_ITERATION)
-                    self._maybe_terminate_legacy()
-
-                    self._setup_dataloader_iter()
-                    should_exit = True
-
-                    continue
 
                 self.state.iteration += 1
                 self._fire_event(Events.ITERATION_STARTED)
