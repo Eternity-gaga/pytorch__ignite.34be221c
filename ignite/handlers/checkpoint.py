@@ -684,8 +684,7 @@ class Checkpoint(Serializable):
         checkpoint = self._setup_checkpoint()
         name = "checkpoint"
         if len(checkpoint) == 1:
-            for k in checkpoint:
-                name = k
+            pass
         name = filename_components.get("name", name)
         score = filename_components.get("score", None)
 
