@@ -58,8 +58,9 @@ def _plx_get_output_path():
 
 @idist.one_rank_only()
 def _plx_log_artifact(fp):
+    """TODO: Implement this function"""
     from polyaxon_client.tracking import Experiment
-
+    
     plx_exp = Experiment()
     plx_exp.log_artifact(fp)
 
