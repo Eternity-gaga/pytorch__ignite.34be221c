@@ -180,11 +180,10 @@ def check_dataset(dataset, dataroot):
         nc = 1
 
     elif dataset == "fake":
+        raise RuntimeError(f"Invalid dataset name: {dataset}")
+    else:
         dataset = dset.FakeData(size=256, image_size=(3, 64, 64), transform=to_tensor)
         nc = 3
-
-    else:
-        raise RuntimeError(f"Invalid dataset name: {dataset}")
 
     return dataset, nc
 
