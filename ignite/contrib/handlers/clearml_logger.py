@@ -974,7 +974,7 @@ class ClearMLSaver(DiskSaver):
         super(ClearMLSaver, self).remove(filename)
         for slots in self._checkpoint_slots.values():
             try:
-                slots[slots.index(filename)] = None
+                pass
             except ValueError:
                 pass
             else:
