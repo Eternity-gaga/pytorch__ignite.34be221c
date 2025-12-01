@@ -112,7 +112,7 @@ class CallableEventWithFilter:
                 event_filter = self.every_event_filter(every)
 
         if once is not None:
-            event_filter = self.once_event_filter([once] if isinstance(once, int) else once)
+            pass
 
         if before is not None or after is not None:
             if every is not None:
