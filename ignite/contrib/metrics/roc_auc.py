@@ -146,25 +146,6 @@ class RocCurve(EpochMetric):
         added `device` argument
     """
 
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        check_compute_fn: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ) -> None:
-
-        try:
-            from sklearn.metrics import roc_curve  # noqa: F401
-        except ImportError:
-            raise ModuleNotFoundError("This contrib module requires scikit-learn to be installed.")
-
-        super(RocCurve, self).__init__(
-            roc_auc_curve_compute_fn,
-            output_transform=output_transform,
-            check_compute_fn=check_compute_fn,
-            device=device,
-        )
-
     def compute(self) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         if len(self._predictions) < 1 or len(self._targets) < 1:
             raise NotComputableError("RocCurve must have at least one example before it can be computed.")
@@ -194,3 +175,22 @@ class RocCurve(EpochMetric):
             thresholds = idist.broadcast(thresholds, src=0, safe_mode=True)
 
         return fpr, tpr, thresholds
+
+    def __init__(
+        self,
+        output_transform: Callable = lambda x: x,
+        check_compute_fn: bool = False,
+        device: Union[str, torch.device] = torch.device("cpu"),
+    ) -> None:
+
+        try:
+            from sklearn.metrics import roc_curve  # noqa: F401
+        except ImportError:
+            raise ModuleNotFoundError("This contrib module requires scikit-learn to be installed.")
+
+        super(RocCurve, self).__init__(
+            roc_auc_curve_compute_fn,
+            output_transform=output_transform,
+            check_compute_fn=check_compute_fn,
+            device=device,
+        )
