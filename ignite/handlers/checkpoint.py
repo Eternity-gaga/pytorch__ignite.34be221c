@@ -789,22 +789,21 @@ class DiskSaver(BaseSaveHandler):
         Argument ``save_on_rank`` was added to specify the rank on which checkpoint should be saved.
     """
 
-    def __init__(
-        self,
-        dirname: Union[str, Path],
-        atomic: bool = True,
-        create_dir: bool = True,
-        require_empty: bool = True,
-        save_on_rank: int = 0,
-        **kwargs: Any,
-    ):
-        self.dirname = Path(dirname).expanduser()
-        self._atomic = atomic
-        self.save_on_rank = save_on_rank
+    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
+        path = self.dirname / filename
 
-        if idist.get_rank() == save_on_rank:
-            self._check_and_setup(self.dirname, create_dir, require_empty)
-        self.kwargs = kwargs
+        if idist.has_xla_support:
+            import torch_xla.core.xla_model as xm
+
+            # all tpu procs should enter here as internally performs sync across device
+            self._save_func(checkpoint, path, xm.save)
+        elif self.save_on_rank == idist.get_rank():
+            self._save_func(checkpoint, path, torch.save)
+
+    def remove(self, filename: str) -> None:
+        if idist.get_rank() == self.save_on_rank:
+            path = self.dirname / filename
+            path.unlink()
 
     @staticmethod
     def _check_and_setup(dirname: Path, create_dir: bool, require_empty: bool) -> None:
@@ -825,17 +824,6 @@ class DiskSaver(BaseSaveHandler):
                     ""
                 )
 
-    def __call__(self, checkpoint: Mapping, filename: str, metadata: Optional[Mapping] = None) -> None:
-        path = self.dirname / filename
-
-        if idist.has_xla_support:
-            import torch_xla.core.xla_model as xm
-
-            # all tpu procs should enter here as internally performs sync across device
-            self._save_func(checkpoint, path, xm.save)
-        elif self.save_on_rank == idist.get_rank():
-            self._save_func(checkpoint, path, torch.save)
-
     def _save_func(self, checkpoint: Mapping, path: Path, func: Callable) -> None:
         if not self._atomic:
             func(checkpoint, path, **self.kwargs)
@@ -855,10 +843,22 @@ class DiskSaver(BaseSaveHandler):
                 # append group/others read mode
                 os.chmod(path, os.stat(path).st_mode | stat.S_IRGRP | stat.S_IROTH)
 
-    def remove(self, filename: str) -> None:
-        if idist.get_rank() == self.save_on_rank:
-            path = self.dirname / filename
-            path.unlink()
+    def __init__(
+        self,
+        dirname: Union[str, Path],
+        atomic: bool = True,
+        create_dir: bool = True,
+        require_empty: bool = True,
+        save_on_rank: int = 0,
+        **kwargs: Any,
+    ):
+        self.dirname = Path(dirname).expanduser()
+        self._atomic = atomic
+        self.save_on_rank = save_on_rank
+
+        if idist.get_rank() == save_on_rank:
+            self._check_and_setup(self.dirname, create_dir, require_empty)
+        self.kwargs = kwargs
 
 
 class ModelCheckpoint(Checkpoint):
