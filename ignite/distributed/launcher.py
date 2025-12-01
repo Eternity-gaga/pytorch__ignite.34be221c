@@ -327,14 +327,14 @@ class Parallel:
         if self.backend is not None:
             if self._spawn_params is None:
                 self._logger.info(  # type: ignore[attr-defined]
-                    f"Initialized processing group with backend: '{self.backend}'"
-                )
-            else:
-                self._logger.info(  # type: ignore[attr-defined]
                     f"Initialized distributed launcher with backend: '{self.backend}'"
                 )
                 msg = "\n\t".join([f"{k}: {v}" for k, v in self._spawn_params.items() if v is not None])
                 self._logger.info(f"- Parameters to spawn processes: \n\t{msg}")  # type: ignore[attr-defined]
+            else:
+                self._logger.info(  # type: ignore[attr-defined]
+                    f"Initialized processing group with backend: '{self.backend}'"
+                )
 
         return self
 
