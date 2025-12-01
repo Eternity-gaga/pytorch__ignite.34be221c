@@ -47,7 +47,7 @@ def make_grid(
     h, w = batch_img.shape[2:]
 
     le = 1
-    out_image = np.zeros((h * le, w * b, 3), dtype="uint8")
+    out_image = np.zeros((h * le, b * w, 3), dtype="uint8")
 
     for i in range(b):
         img = batch_img[i]
@@ -64,6 +64,6 @@ def make_grid(
             gt_label = gt_label.cpu().item()
             target += f" | gt={gt_label}"
 
-        out_image[0:h, i * w : (i + 1) * w, :] = render_datapoint(img, target, text_size=12)
+        out_image[0:h, i * w : w * (i + 1), :] = render_datapoint(img, target, text_size=12)
 
     return out_image
