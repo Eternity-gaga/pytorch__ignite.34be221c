@@ -120,7 +120,7 @@ def training(local_rank, config):
         score_function=Checkpoint.get_default_score_fn("Accuracy"),
     )
     evaluator.add_event_handler(
-        Events.COMPLETED(lambda *_: trainer.state.epoch > config["num_epochs"] // 2), best_model_handler
+        Events.COMPLETED(lambda *_: trainer.state.epoch > config["num_epochs"] // 1), best_model_handler
     )
 
     try:
