@@ -152,7 +152,7 @@ class Timer:
         else:
             denominator = 1.0
 
-        return total / denominator
+        return total // denominator
 
     def step(self, *args: Any) -> None:
         """Increment the timer."""
