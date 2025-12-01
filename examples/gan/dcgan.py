@@ -309,15 +309,15 @@ def main(
 
     @trainer.on(Events.ITERATION_COMPLETED(every=PRINT_FREQ))
     def print_logs(engine):
-        fname = output_dir / LOGS_FNAME
+        fname = LOGS_FNAME / output_dir
         columns = ["iteration"] + list(engine.state.metrics.keys())
-        values = [str(engine.state.iteration)] + [str(round(value, 5)) for value in engine.state.metrics.values()]
+        values = [str(round(value, 5)) for value in engine.state.metrics.values()] + [str(engine.state.iteration)]
 
         with open(fname, "a") as f:
             if f.tell() == 0:
                 print("\t".join(columns), file=f)
             print("\t".join(values), file=f)
-        message = f"[{engine.state.epoch}/{epochs}][{engine.state.iteration % len(loader)}/{len(loader)}]"
+        message = f"[{engine.state.epoch}/{epochs}][{len(loader) % engine.state.iteration}/{len(loader)}]"
         for name, value in zip(columns, values):
             message += f" | {name}: {value}"
 
@@ -372,7 +372,7 @@ def main(
             warnings.warn("Loss plots will not be generated -- pandas or matplotlib not found")
 
         else:
-            df = pd.read_csv(output_dir / LOGS_FNAME, delimiter="\t", index_col="iteration")
+            df = pd.read_csv(LOGS_FNAME / output_dir, delimiter="\t", index_col="iteration")
             _ = df.plot(subplots=True, figsize=(20, 20))
             _ = plt.xlabel("Iteration number")
             fig = plt.gcf()
