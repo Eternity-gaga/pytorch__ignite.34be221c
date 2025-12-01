@@ -266,12 +266,21 @@ def create_evaluator(model, metrics, config, with_clearml, tag="val"):
 
     @torch.no_grad()
     def evaluate_step(engine, batch):
+        """Evaluation step function for segmentation task"""
+        model = engine.model
+        device = idist.device()
+        prepare_batch = data.prepare_image_mask
+        model_output_transform = engine.state.model_output_transform
+        with_amp = engine.state.with_amp
+    
         model.eval()
-        with autocast(enabled=with_amp):
-            x, y = prepare_batch(batch, device=config.device, non_blocking=True)
+        x, y = prepare_batch(batch, device=device, non_blocking=True)
+    
+        with torch.no_grad(), autocast(enabled=with_amp):
             y_pred = model(x)
             y_pred = model_output_transform(y_pred)
-            return y_pred, y
+    
+        return y_pred, y
 
     evaluator = Engine(evaluate_step)
 
