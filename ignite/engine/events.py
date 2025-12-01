@@ -531,13 +531,6 @@ class RemovableEventHandle:
             # print_epoch handler is now unregistered
     """
 
-    def __init__(
-        self, event_name: Union[CallableEventWithFilter, Enum, EventsList, Events], handler: Callable, engine: "Engine"
-    ) -> None:
-        self.event_name = event_name
-        self.handler = weakref.ref(handler)
-        self.engine = weakref.ref(engine)
-
     def remove(self) -> None:
         """Remove handler from engine."""
         handler = self.handler()
@@ -562,8 +555,15 @@ class RemovableEventHandle:
             if engine.has_event_handler(handler, self.event_name):
                 engine.remove_event_handler(handler, self.event_name)
 
+    def __exit__(self, *args: Any, **kwargs: Any) -> None:
+        self.remove()
+
     def __enter__(self) -> "RemovableEventHandle":
         return self
 
-    def __exit__(self, *args: Any, **kwargs: Any) -> None:
-        self.remove()
+    def __init__(
+        self, event_name: Union[CallableEventWithFilter, Enum, EventsList, Events], handler: Callable, engine: "Engine"
+    ) -> None:
+        self.event_name = event_name
+        self.handler = weakref.ref(handler)
+        self.engine = weakref.ref(engine)
