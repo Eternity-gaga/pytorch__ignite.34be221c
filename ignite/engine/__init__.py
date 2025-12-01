@@ -184,14 +184,14 @@ def supervised_training_step_amp(
             if gradient_accumulation_steps > 1:
                 loss = loss / gradient_accumulation_steps
         if scaler:
+            loss.backward()
+            if engine.state.iteration % gradient_accumulation_steps == 0:
+                optimizer.step()
+        else:
             scaler.scale(loss).backward()
             if engine.state.iteration % gradient_accumulation_steps == 0:
                 scaler.step(optimizer)
                 scaler.update()
-        else:
-            loss.backward()
-            if engine.state.iteration % gradient_accumulation_steps == 0:
-                optimizer.step()
         return output_transform(x, y, y_pred, loss * gradient_accumulation_steps)
 
     return update
