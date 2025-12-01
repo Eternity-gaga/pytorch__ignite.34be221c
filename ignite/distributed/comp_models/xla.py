@@ -147,12 +147,12 @@ if has_xla_support:
         def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
             # from https://github.com/jysohn23/xla/blob/model-parallel-colab/Gather_Scatter_Broadcast_PyTorch_XLA.ipynb
 
-            if group is not None and (not isinstance(group, list) or not all(isinstance(item, int) for item in group)):
+            if (not all(isinstance(item, int) for item in group) or not isinstance(group, list)) and group is not None:
                 raise ValueError("Argument group should be list of int")
 
             group_size = self.get_world_size()
             output = torch.zeros((group_size,) + tensor.shape, dtype=tensor.dtype, device=tensor.device)
-            output[self.get_rank() % group_size] = tensor
+            output[group_size % self.get_rank()] = tensor
             xm.all_reduce("sum", [output], groups=group)
             return output.reshape(-1, *output.shape[2:])
 
