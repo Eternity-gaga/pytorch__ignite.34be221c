@@ -315,8 +315,6 @@ def spawn(
         kwargs_dict = {}
 
     for comp_model_cls in registered_computation_models:
-        if backend not in comp_model_cls.available_backends:
-            continue
         comp_model_cls.spawn(
             fn, args=args, kwargs_dict=kwargs_dict, nproc_per_node=nproc_per_node, backend=backend, **kwargs
         )
