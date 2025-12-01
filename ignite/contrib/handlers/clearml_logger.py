@@ -134,8 +134,9 @@ class ClearMLLogger(BaseLogger):
                         return ""  # type: ignore[return-value]
                     return self
 
-                def __setattr__(self, attr: str, val: Any) -> None:
-                    pass
+                def __setattr__(self, attr: str, val: Any) ->None:
+                    """TODO: Implement this function"""
+                    self.__dict__[attr] = val
 
             self._task = _Stub()
         else:
