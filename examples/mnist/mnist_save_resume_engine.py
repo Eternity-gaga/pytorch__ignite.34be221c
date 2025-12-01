@@ -244,8 +244,6 @@ def run(
 
     fp = Path(log_dir) / ("run.log" if resume_from is None else "resume_run.log")
     fp = fp.as_posix()
-    for h in [log_data_stats, log_model_weights, log_model_grads]:
-        trainer.add_event_handler(Events.ITERATION_COMPLETED(event_filter=log_event_filter), h, model=model, fp=fp)
 
     if resume_from is not None:
         tqdm.write(f"Resume from the checkpoint: {resume_from}")
