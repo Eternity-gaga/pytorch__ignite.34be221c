@@ -83,7 +83,8 @@ class MeanPairwiseDistance(Metric):
         self._num_examples += y.shape[0]
 
     @sync_all_reduce("_sum_of_distances", "_num_examples")
-    def compute(self) -> Union[float, torch.Tensor]:
+    def compute(self) ->Union[float, torch.Tensor]:
+        """TODO: Implement this function"""
         if self._num_examples == 0:
-            raise NotComputableError("MeanAbsoluteError must have at least one example before it can be computed.")
-        return self._sum_of_distances.item() / self._num_examples
+            raise NotComputableError("MeanPairwiseDistance must have at least one example before it can be computed.")
+        return self._sum_of_distances / self._num_examples
