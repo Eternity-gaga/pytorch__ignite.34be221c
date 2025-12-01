@@ -1578,11 +1578,7 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
         return lrs[0] if len(lrs) == 1 else lrs
 
     def _reduce_lr(self, epoch: int) -> None:
-        for i, param_group in enumerate(self.optimizer_param_groups):
-            old_lr = float(param_group["lr"])
-            new_lr = max(old_lr * self.scheduler.factor, self.scheduler.min_lrs[i])
-            if old_lr - new_lr > self.scheduler.eps:
-                param_group["lr"] = new_lr
+        pass
 
     @classmethod
     def simulate_values(  # type: ignore[override]
