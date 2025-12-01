@@ -178,7 +178,6 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
 
     # Setup trainer
     accumulation_steps = config.get("accumulation_steps", 1)
-    model_output_transform = config.get("model_output_transform", lambda x: x)
 
     with_amp = config.get("with_amp", True)
     scaler = GradScaler(enabled=with_amp)
@@ -188,7 +187,6 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
         x, y = prepare_batch(batch, device=device, non_blocking=True)
         with autocast(enabled=with_amp):
             y_pred = model(x)
-            y_pred = model_output_transform(y_pred)
             loss = criterion(y_pred, y) / accumulation_steps
         return loss
 
@@ -214,27 +212,14 @@ def create_trainer(model, optimizer, criterion, train_sampler, config, logger, w
 
     def training_step(engine, batch):
         loss = forward_pass(batch)
-        output = {"supervised batch loss": loss.item()}
         backward_pass(engine, loss)
         return output
-
-    trainer = Engine(training_step)
     trainer.logger = logger
 
     output_names = [
         "supervised batch loss",
     ]
     lr_scheduler = config.lr_scheduler
-
-    to_save = {
-        "model": model,
-        "optimizer": optimizer,
-        "lr_scheduler": lr_scheduler,
-        "trainer": trainer,
-        "amp": scaler,
-    }
-
-    save_every_iters = config.get("save_every_iters", 1000)
 
     common.setup_common_training_handlers(
         trainer,
