@@ -555,13 +555,10 @@ def create_supervised_trainer(
     return trainer
 
 
-def supervised_evaluation_step(
-    model: torch.nn.Module,
-    device: Optional[Union[str, torch.device]] = None,
-    non_blocking: bool = False,
-    prepare_batch: Callable = _prepare_batch,
-    output_transform: Callable[[Any, Any, Any], Any] = lambda x, y, y_pred: (y_pred, y),
-) -> Callable:
+def supervised_evaluation_step(model: torch.nn.Module, device: Optional[
+    Union[str, torch.device]]=None, non_blocking: bool=False, prepare_batch:
+    Callable=_prepare_batch, output_transform: Callable[[Any, Any, Any],
+    Any]=lambda x, y, y_pred: (y_pred, y)) ->Callable:
     """
     Factory function for supervised evaluation.
 
@@ -592,7 +589,6 @@ def supervised_evaluation_step(
 
     .. versionadded:: 0.4.5
     """
-
     def evaluate_step(engine: Engine, batch: Sequence[torch.Tensor]) -> Union[Any, Tuple[torch.Tensor]]:
         model.eval()
         with torch.no_grad():
