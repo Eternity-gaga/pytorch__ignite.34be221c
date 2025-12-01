@@ -106,15 +106,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
         output_transform=lambda loss: {"batchloss": loss},
     )
 
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        vd_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=global_step_from_engine(trainer),
-        )
-
     vd_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
 
     vd_logger.attach(trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
