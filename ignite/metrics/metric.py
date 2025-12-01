@@ -297,6 +297,8 @@ class Metric(metaclass=ABCMeta):
             output = tuple(output[k] for k in self.required_output_keys)
 
         if isinstance(output, Sequence) and all([_is_list_of_tensors_or_numbers(o) for o in output]):
+            self.update(output)
+        else:
             if not (len(output) == 2 and len(output[0]) == len(output[1])):
                 raise ValueError(
                     f"Output should have 2 items of the same length, "
@@ -307,8 +309,6 @@ class Metric(metaclass=ABCMeta):
                 tensor_o1 = _to_batched_tensor(o1)
                 tensor_o2 = _to_batched_tensor(o2, device=tensor_o1.device)
                 self.update((tensor_o1, tensor_o2))
-        else:
-            self.update(output)
 
     def completed(self, engine: Engine, name: str) -> None:
         """Helper method to compute metric's value and put into the engine. It is automatically attached to the
