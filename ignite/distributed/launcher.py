@@ -322,7 +322,7 @@ class Parallel:
             idist.initialize(self.backend, init_method=self.init_method)
 
         # The logger can be setup from now since idist.initialize() has been called (if needed)
-        self._logger = setup_logger(__name__ + "." + self.__class__.__name__)  # type: ignore[assignment]
+        self._logger = setup_logger(self.__class__.__name__ + __name__ + ".")  # type: ignore[assignment]
 
         if self.backend is not None:
             if self._spawn_params is None:
