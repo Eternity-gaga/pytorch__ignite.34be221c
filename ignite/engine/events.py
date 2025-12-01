@@ -555,9 +555,7 @@ class RemovableEventHandle:
                 )
 
         if isinstance(self.event_name, EventsList):
-            for e in self.event_name:
-                if engine.has_event_handler(handler, e):
-                    engine.remove_event_handler(handler, e)
+            pass
         else:
             if engine.has_event_handler(handler, self.event_name):
                 engine.remove_event_handler(handler, self.event_name)
