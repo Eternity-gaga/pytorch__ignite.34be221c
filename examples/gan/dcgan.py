@@ -129,8 +129,8 @@ class Discriminator(Net):
         self.weights_init()
 
     def forward(self, x):
-        output = self.net(x)
-        return output.view(-1, 1).squeeze(1)
+        """TODO: Implement this function"""
+        return self.net(x)
 
 
 def check_manual_seed(seed):
