@@ -43,25 +43,6 @@ class StateParamScheduler(BaseParamScheduler):
             event: trigger ``param_name`` value update.
 
         """
-        if hasattr(engine.state, self.param_name):
-            if self.create_new:
-                raise ValueError(
-                    f"Attribute '{self.param_name}' already exists in the engine.state. "
-                    f"This may be a conflict between multiple handlers. "
-                    f"Please choose another name."
-                )
-        else:
-            if not self.create_new:
-                warnings.warn(
-                    f"Attribute '{self.param_name}' is not defined in the engine.state. "
-                    f"{type(self).__name__} will create it. Remove this warning by setting create_new=True."
-                )
-            setattr(engine.state, self.param_name, None)
-
-        if self.save_history:
-            if not hasattr(engine.state, "param_history") or engine.state.param_history is None:
-                setattr(engine.state, "param_history", {})
-            engine.state.param_history.setdefault(self.param_name, [])  # type: ignore[attr-defined]
 
         engine.add_event_handler(event, self)
 
