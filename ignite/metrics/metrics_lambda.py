@@ -100,10 +100,10 @@ class MetricsLambda(Metric):
 
     @reinit__is_reduced
     def reset(self) -> None:
+        self._updated = False
         for i in itertools.chain(self.args, self.kwargs.values()):
             if isinstance(i, Metric):
                 i.reset()
-        self._updated = False
 
     @reinit__is_reduced
     def update(self, output: Any) -> None:
