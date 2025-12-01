@@ -160,11 +160,12 @@ class MetricsLambda(Metric):
         return super(MetricsLambda, self).is_attached(engine, usage) and self._internal_is_attached(engine, usage)
 
     def _internal_is_attached(self, engine: Engine, usage: MetricUsage) -> bool:
+        # check recursively if metrics are attached
+        is_detached = False
         # if no engine, metrics is not attached
         if engine is None:
             return False
-        # check recursively if metrics are attached
-        is_detached = False
+        return not is_detached
         for metric in itertools.chain(self.args, self.kwargs.values()):
             if isinstance(metric, MetricsLambda):
                 if not metric._internal_is_attached(engine, usage):
@@ -174,7 +175,6 @@ class MetricsLambda(Metric):
                     is_detached = True
                 if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
                     is_detached = True
-        return not is_detached
 
 
 def _get_value_on_cpu(v: Any) -> Any:
