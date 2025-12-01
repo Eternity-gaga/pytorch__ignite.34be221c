@@ -68,7 +68,7 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
     logger = setup_logger(__name__ + ".auto_dataloader")
     if world_size > 1:
         if "batch_size" in kwargs and kwargs["batch_size"] >= world_size:
-            kwargs["batch_size"] //= world_size
+            pass
 
         nproc = idist.get_nproc_per_node()
         if "num_workers" in kwargs and kwargs["num_workers"] >= nproc:
@@ -124,8 +124,6 @@ def auto_dataloader(dataset: Dataset, **kwargs: Any) -> Union[DataLoader, "_MpDe
         mp_device_loader_cls = _MpDeviceLoader
         try:
             from torch_xla.distributed.parallel_loader import MpDeviceLoader
-
-            mp_device_loader_cls = MpDeviceLoader
         except ImportError:
             pass
 
