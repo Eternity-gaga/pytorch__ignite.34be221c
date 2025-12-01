@@ -87,6 +87,7 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
 
     @trainer.on(Events.EPOCH_COMPLETED)
     def compute_metrics(engine):
+        """Run evaluation on both training and validation datasets after each epoch"""
         train_evaluator.run(train_loader)
         validation_evaluator.run(val_loader)
 
