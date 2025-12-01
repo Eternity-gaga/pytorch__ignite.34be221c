@@ -63,9 +63,6 @@ class CohenKappa(EpochMetric):
         if weights not in (None, "linear", "quadratic"):
             raise ValueError("Kappa Weighting type must be None or linear or quadratic.")
 
-        # initalize weights
-        self.weights = weights
-
         self.cohen_kappa_compute = self.get_cohen_kappa_fn()
 
         super(CohenKappa, self).__init__(
