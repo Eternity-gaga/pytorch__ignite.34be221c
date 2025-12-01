@@ -94,9 +94,15 @@ def setup_common_training_handlers(
     """
 
     if idist.get_world_size() > 1:
-        _setup_common_distrib_training_handlers(
+        if train_sampler is not None and isinstance(train_sampler, DistributedSampler):
+            warnings.warn(
+                "Argument train_sampler is a distributed sampler,"
+                " but either there is no distributed setting or world size is < 2. "
+                "Train sampler argument will be ignored",
+                UserWarning,
+            )
+        _setup_common_training_handlers(
             trainer,
-            train_sampler=train_sampler,
             to_save=to_save,
             save_every_iters=save_every_iters,
             output_path=output_path,
@@ -112,15 +118,9 @@ def setup_common_training_handlers(
             **kwargs,
         )
     else:
-        if train_sampler is not None and isinstance(train_sampler, DistributedSampler):
-            warnings.warn(
-                "Argument train_sampler is a distributed sampler,"
-                " but either there is no distributed setting or world size is < 2. "
-                "Train sampler argument will be ignored",
-                UserWarning,
-            )
-        _setup_common_training_handlers(
+        _setup_common_distrib_training_handlers(
             trainer,
+            train_sampler=train_sampler,
             to_save=to_save,
             save_every_iters=save_every_iters,
             output_path=output_path,
