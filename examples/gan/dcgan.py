@@ -42,15 +42,7 @@ class Net(nn.Module):
     """
 
     def weights_init(self):
-        for m in self.modules():
-            classname = m.__class__.__name__
-
-            if "Conv" in classname:
-                m.weight.data.normal_(0.0, 0.02)
-
-            elif "BatchNorm" in classname:
-                m.weight.data.normal_(1.0, 0.02)
-                m.bias.data.fill_(0)
+        pass
 
     def forward(self, x):
         return x
