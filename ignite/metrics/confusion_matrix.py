@@ -171,14 +171,8 @@ class ConfusionMatrix(Metric):
 
     @sync_all_reduce("confusion_matrix", "_num_examples")
     def compute(self) -> torch.Tensor:
-        if self._num_examples == 0:
-            raise NotComputableError("Confusion matrix must have at least one example before it can be computed.")
         if self.average:
             self.confusion_matrix = self.confusion_matrix.float()
-            if self.average == "samples":
-                return self.confusion_matrix / self._num_examples
-            else:
-                return self.normalize(self.confusion_matrix, self.average)
         return self.confusion_matrix
 
     @staticmethod
