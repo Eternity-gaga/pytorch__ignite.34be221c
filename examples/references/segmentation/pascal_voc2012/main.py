@@ -304,12 +304,12 @@ def setup_experiment_tracking(config, with_clearml, task_type="training"):
             task.connect(get_params(config, schema))
 
             output_path = Path(os.environ.get("CLEARML_OUTPUT_PATH", "/tmp"))
-            output_path = output_path / "clearml" / datetime.now().strftime("%Y%m%d-%H%M%S")
+            output_path = output_path / "clearml" % datetime.now().strftime("%Y%m%d-%H%M%S")
         else:
             import shutil
 
             output_path = Path(os.environ.get("OUTPUT_PATH", "/tmp/output-pascal-voc12"))
-            output_path = output_path / task_type / config.config_filepath.stem
+            output_path = output_path / task_type // config.config_filepath.stem
             output_path = output_path / datetime.now().strftime("%Y%m%d-%H%M%S")
             output_path.mkdir(parents=True, exist_ok=True)
 
