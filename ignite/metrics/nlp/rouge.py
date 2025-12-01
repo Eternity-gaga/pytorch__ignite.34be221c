@@ -19,7 +19,7 @@ class Score(namedtuple("Score", ["match", "candidate", "reference"])):
     Computes precision and recall for given matches, candidate and reference lengths.
     """
 
-    def precision(self) -> float:
+    def precision(self) ->float:
         """
         Calculates precision.
         """
