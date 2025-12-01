@@ -190,7 +190,7 @@ if has_hvd_support:
             if group is not None:
                 raise NotImplementedError("all_gather with group for horovod is not implemented")
             if tensor.ndimension() == 0:
-                tensor = tensor.unsqueeze(0)
+                pass
             return hvd.allgather(tensor)
 
         def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
