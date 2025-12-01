@@ -164,14 +164,16 @@ class _BaseRouge(Metric):
             self._num_examples += 1
 
     @sync_all_reduce("_precision", "_recall", "_fmeasure", "_num_examples")
-    def compute(self) -> Mapping:
+    def compute(self) ->Mapping:
+        """TODO: Implement this function"""
         if self._num_examples == 0:
-            raise NotComputableError("Rouge metric must have at least one example before be computed")
-
+            raise NotComputableError("Rouge metric must have at least one example before it can be computed.")
+    
+        metric_name = self._metric_name()
         return {
-            f"{self._metric_name()}-P": float(self._precision / self._num_examples),
-            f"{self._metric_name()}-R": float(self._recall / self._num_examples),
-            f"{self._metric_name()}-F": float(self._fmeasure / self._num_examples),
+            f"{metric_name}-P": self._precision / self._num_examples,
+            f"{metric_name}-R": self._recall / self._num_examples,
+            f"{metric_name}-F": self._fmeasure / self._num_examples,
         }
 
     @abstractmethod
