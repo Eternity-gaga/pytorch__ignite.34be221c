@@ -80,39 +80,33 @@ def finish_episode(policy, optimizer, gamma):
     Training code. Calculates actor and critic loss and performs backprop.
     """
     R = 0
-    saved_actions = policy.saved_actions
-    policy_losses = []  # list to save actor (policy) loss
-    value_losses = []  # list to save critic (value) loss
-    returns = deque()  # list to save the true values
-
-    # calculate the true value using rewards returned from the environment
+    returns = []
+    # Calculate the discounted returns in reverse order
     for r in policy.rewards[::-1]:
-        # calculate the discounted value
         R = r + gamma * R
-        returns.appendleft(R)
-
+        returns.insert(0, R)
+    
     returns = torch.tensor(returns)
+    # Normalize returns to reduce variance
     returns = (returns - returns.mean()) / (returns.std() + eps)
-
-    for (log_prob, value), R in zip(saved_actions, returns):
+    
+    policy_loss = []
+    value_loss = []
+    for (log_prob, value), R in zip(policy.saved_actions, returns):
         advantage = R - value.item()
-
-        # calculate actor (policy) loss
-        policy_losses.append(-log_prob * advantage)
-
-        # calculate critic (value) loss using L1 smooth loss
-        value_losses.append(F.smooth_l1_loss(value, torch.tensor([R])))
-
-    # reset gradients
+        # Calculate policy loss (negative because we're doing gradient ascent)
+        policy_loss.append(-log_prob * advantage)
+        # Calculate value loss using MSE
+        value_loss.append(F.mse_loss(value, torch.tensor([R])))
+    
+    # Combine losses
     optimizer.zero_grad()
-
-    # sum up all the values of policy_losses and value_losses
-    loss = torch.stack(policy_losses).sum() + torch.stack(value_losses).sum()
-
-    # perform backprop
+    loss = torch.stack(policy_loss).sum() + torch.stack(value_loss).sum()
+    # Backpropagate
     loss.backward()
     optimizer.step()
-    # reset rewards and action buffer
+    
+    # Reset rewards and saved actions
     del policy.rewards[:]
     del policy.saved_actions[:]
 
