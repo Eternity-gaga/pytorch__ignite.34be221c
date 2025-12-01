@@ -325,7 +325,7 @@ class RougeL(_BaseRouge):
         return "Rouge-L"
 
 
-class Rouge(Metric):
+class Rouge():
     r"""Calculates the Rouge score for multiples Rouge-N and Rouge-L metrics.
 
     More details can be found in `Lin 2004`__.
