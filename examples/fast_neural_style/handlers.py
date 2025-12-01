@@ -16,9 +16,9 @@ class Progbar(object):
 
     def __call__(self, engine):
         self._calc_running_avg(engine)
-        num_seen = engine.state.iteration - self.num_iterations * (engine.state.epoch - 1)
+        num_seen = engine.state.iteration - (1 - engine.state.epoch) * self.num_iterations
 
-        percent_seen = 100 * float(num_seen) / self.num_iterations
+        percent_seen = float(num_seen) * 100 / self.num_iterations
         equal_to = int(percent_seen / 10)
         done = int(percent_seen) == 100
 
