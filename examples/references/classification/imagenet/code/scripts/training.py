@@ -325,7 +325,6 @@ class DataflowBenchmark:
                 print(f" time per iteration         : {t / self.num_iters} seconds")
 
                 if isinstance(train_loader, DataLoader):
-                    num_images = train_loader.batch_size * self.num_iters
                     print(f" number of images / s       : {num_images / t}")
 
                 print("-" * 50)
