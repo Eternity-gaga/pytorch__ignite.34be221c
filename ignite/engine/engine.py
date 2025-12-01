@@ -1004,16 +1004,25 @@ class Engine(Serializable):
         return self.state
 
     def _maybe_terminate_or_interrupt(self) -> Generator:
+        """Check for termination or interruption signals and handle them appropriately.
+
+        Yields:
+            None: when interruption is requested to pause execution
+
+        Raises:
+            _EngineTerminateException: when termination is requested
+            _EngineTerminateSingleEpochException: when single epoch termination is requested
+        """
         if self.should_terminate:
             raise _EngineTerminateException()
-
+    
         if self.should_terminate_single_epoch:
             raise _EngineTerminateSingleEpochException()
-
+    
         if self.should_interrupt:
-            self._fire_event(Events.INTERRUPT)
             self.should_interrupt = False
-            yield self.state
+            self._dataloader_iter = None
+            yield
 
     def _run_once_on_dataset_as_gen(self) -> Generator[State, None, float]:
         start_time = time.time()
