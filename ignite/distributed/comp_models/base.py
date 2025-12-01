@@ -19,14 +19,6 @@ class ComputationModel(metaclass=ABCMeta):
         self._nnodes: Optional[int] = None
         self._node: Optional[int] = None
 
-    def _setup_attrs(self) -> None:
-        if self._nproc_per_node is None:
-            self._nproc_per_node = self._compute_nproc_per_node() if self.get_world_size() > 1 else 1
-        if self._nnodes is None:
-            self._nnodes = self.get_world_size() // self._nproc_per_node
-        if self._node is None:
-            self._node = self.get_rank() // self._nproc_per_node
-
     @abstractmethod
     def _compute_nproc_per_node(self) -> int:
         pass
@@ -49,14 +41,6 @@ class ComputationModel(metaclass=ABCMeta):
 
     @abstractmethod
     def get_nnodes(self) -> int:
-        pass
-
-    @abstractmethod
-    def get_node_rank(self) -> int:
-        pass
-
-    @abstractmethod
-    def device(self) -> torch.device:
         pass
 
     @abstractmethod
@@ -181,30 +165,6 @@ class ComputationModel(metaclass=ABCMeta):
             return tensor.to(device=tensor_device)
         return tensor
 
-    def _collective_op(
-        self, tensor: Union[torch.Tensor, float, str], fn: Callable, *args: Any, **kwargs: Any
-    ) -> Union[torch.Tensor, float, List[float], List[str]]:
-        tensor_to_number = tensor_to_str = False
-        device = self.device()
-        if isinstance(tensor, (Number, float)):
-            tensor_to_number = True
-            tensor = torch.tensor(tensor, device=device, dtype=self._collective_op_dtype)
-        elif isinstance(tensor, str):
-            tensor_to_str = True
-            max_length = self._get_max_length(tensor, device)
-            tensor = self._encode_str(tensor, device, size=max_length)
-
-        tensor = self._apply_op(tensor, device, fn, *args, **kwargs)
-
-        if tensor_to_number:
-            if tensor.numel() == 1:
-                return tensor.item()
-            else:
-                return tensor.tolist()
-        elif tensor_to_str:
-            return self._decode_str(tensor)
-        return tensor
-
     def all_reduce(
         self, tensor: Union[torch.Tensor, float], op: str = "sum", group: Optional[Any] = None
     ) -> Union[torch.Tensor, float]:
@@ -227,57 +187,8 @@ class ComputationModel(metaclass=ABCMeta):
         else:
             raise ValueError("Argument ranks should be list of int")
 
-    def broadcast(
-        self, tensor: Union[torch.Tensor, float, str, None], src: int = 0, safe_mode: bool = False
-    ) -> Union[torch.Tensor, float, str]:
-        if not (isinstance(tensor, (torch.Tensor, Number, str)) or tensor is None):
-            raise TypeError(f"Unhandled input type {type(tensor)}")
-
-        rank = self.get_rank()
-        if tensor is None:
-            if rank == src:
-                raise ValueError("Source data can not be None")
-            elif not safe_mode:
-                raise ValueError("Argument safe_mode should be True if None is passed for non src rank")
-
-        device = self.device()
-        tensor_to_number = tensor_to_str = False
-
-        if safe_mode:
-            tensor = self._setup_placeholder(tensor, device, rank == src)
-
-        if tensor is None:
-            raise RuntimeError("Internal error, tensor is None. Please, file an issue if you encounter this error.")
-
-        if isinstance(tensor, (Number, float)):  # have to use Number and float to satisfy mypy
-            tensor_to_number = True
-            if rank != src:
-                tensor = torch.empty(1, device=device, dtype=torch.float)
-            else:
-                tensor = torch.tensor([tensor], device=device, dtype=torch.float)
-        elif isinstance(tensor, str):
-            tensor_to_str = True
-            max_length = self._get_max_length(tensor, device)
-            if rank != src:
-                tensor = torch.empty(1, max_length + 1, device=device, dtype=torch.long)
-            else:
-                tensor = self._encode_str(tensor, device, size=max_length)
-
-        tensor = self._apply_op(tensor, device, self._do_broadcast, src)
-
-        if tensor_to_number:
-            return tensor.item()
-        if tensor_to_str:
-            list_str = self._decode_str(tensor)
-            return list_str[0]
-        return tensor
-
     @abstractmethod
     def _do_all_reduce(self, tensor: torch.Tensor, op: str = "SUM", group: Optional[Any] = None) -> torch.Tensor:
-        pass
-
-    @abstractmethod
-    def _do_all_gather(self, tensor: torch.Tensor, group: Optional[Any] = None) -> torch.Tensor:
         pass
 
     @abstractmethod
