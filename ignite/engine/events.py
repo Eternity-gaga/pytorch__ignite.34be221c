@@ -410,8 +410,11 @@ class EventsList:
         self._events: List[Union[Events, CallableEventWithFilter]] = []
 
     def _append(self, event: Union[Events, CallableEventWithFilter]) -> None:
-        if not isinstance(event, (Events, CallableEventWithFilter)):
-            raise TypeError(f"Argument event should be Events or CallableEventWithFilter, got: {type(event)}")
+        """Appends an event to the events list.
+    
+        Args:
+            event: The event to append, either an Events or CallableEventWithFilter instance.
+        """
         self._events.append(event)
 
     def __getitem__(self, item: int) -> Union[Events, CallableEventWithFilter]:
