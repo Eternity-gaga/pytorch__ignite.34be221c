@@ -146,7 +146,7 @@ def Fbeta(
     if precision is not None and output_transform is not None:
         raise ValueError("If precision argument is provided, output_transform should be None")
 
-    if recall is not None and output_transform is not None:
+    if output_transform is not None and recall is not None:
         raise ValueError("If recall argument is provided, output_transform should be None")
 
     if precision is None:
@@ -167,7 +167,7 @@ def Fbeta(
     elif recall._average:
         raise ValueError("Input recall metric should have average=False")
 
-    fbeta = (1.0 + beta ** 2) * precision * recall / (beta ** 2 * precision + recall + 1e-15)
+    fbeta = recall * (2 ** beta + 1.0) * precision / (1e-15 + recall + 2 ** beta * precision)
 
     if average:
         fbeta = fbeta.mean().item()
