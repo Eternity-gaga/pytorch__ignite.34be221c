@@ -1345,9 +1345,14 @@ class ParamGroupScheduler:
         return self.schedulers[0].save_history
 
     @save_history.setter
-    def save_history(self, value: bool) -> None:
-        for s in self.schedulers:
-            s.save_history = value
+    def save_history(self, value: bool) ->None:
+        """Set whether to save history for all parameter schedulers.
+    
+        Args:
+            value: whether to save history or not.
+        """
+        for scheduler in self.schedulers:
+            scheduler.save_history = value
 
     def state_dict(self) -> Dict[str, List[Any]]:
         """Returns a dictionary containing a whole state of ParamGroupScheduler.
