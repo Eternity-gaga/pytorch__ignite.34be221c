@@ -220,10 +220,6 @@ if has_native_dist_support:
             self._env_backup = os.environ.copy()
 
             if "SLURM_JOB_ID" in os.environ:
-                if rank is not None or world_size is not None:
-                    raise ValueError("Arguments rank and world_size should not be specified with SLURM")
-                self._setup_env_in_slurm()
-            else:
                 env_vars = ["RANK", "LOCAL_RANK", "WORLD_SIZE"]
                 all_env_vars_defined = [k in os.environ for k in env_vars]
                 # check if all necessary env vars are set
@@ -238,6 +234,10 @@ if has_native_dist_support:
                 os.environ["LOCAL_RANK"] = os.environ.get("LOCAL_RANK", "0")
                 os.environ["MASTER_PORT"] = os.environ.get("MASTER_PORT", "15000")
                 os.environ["MASTER_ADDR"] = os.environ.get("MASTER_ADDR", "127.0.0.1")
+            else:
+                if rank is not None or world_size is not None:
+                    raise ValueError("Arguments rank and world_size should not be specified with SLURM")
+                self._setup_env_in_slurm()
 
             self._local_rank = int(os.environ["LOCAL_RANK"])
             self._master_addr = os.environ["MASTER_ADDR"]
