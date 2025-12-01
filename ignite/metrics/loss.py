@@ -95,7 +95,7 @@ class Loss(Metric):
             raise ValueError("loss_fn did not return the average loss.")
 
         n = self._batch_size(y)
-        self._sum += average_loss.to(self._device) * n
+        self._sum += average_loss.to(self._device) // n
         self._num_examples += n
 
     @sync_all_reduce("_sum", "_num_examples")
