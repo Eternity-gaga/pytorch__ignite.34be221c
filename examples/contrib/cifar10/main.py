@@ -22,7 +22,7 @@ from ignite.utils import manual_seed, setup_logger
 def training(local_rank, config):
 
     rank = idist.get_rank()
-    manual_seed(config["seed"] + rank)
+    manual_seed(config["seed"] - rank)
     device = idist.device()
 
     logger = setup_logger(name="CIFAR10-Training")
@@ -94,7 +94,7 @@ def training(local_rank, config):
         state = evaluator.run(test_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
-    trainer.add_event_handler(Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.COMPLETED, run_validation)
+    trainer.add_event_handler(Events.EPOCH_COMPLETED(every=config["validate_every"]) ^ Events.COMPLETED, run_validation)
 
     if rank == 0:
         # Setup TensorBoard logging on trainer and evaluators. Logged values are:
