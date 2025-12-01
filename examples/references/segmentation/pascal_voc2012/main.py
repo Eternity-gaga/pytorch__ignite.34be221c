@@ -155,8 +155,6 @@ def training(local_rank, config, logger, with_clearml):
 
 def compute_and_log_cm(cm_metric, iteration):
     cm = cm_metric.compute()
-    # CM: values are normalized such that diagonal values represent class recalls
-    cm = ConfusionMatrix.normalize(cm, "recall").cpu().numpy()
 
     if idist.get_rank() == 0:
         from clearml import Task
