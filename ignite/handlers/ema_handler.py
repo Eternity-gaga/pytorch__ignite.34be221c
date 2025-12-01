@@ -160,9 +160,6 @@ class EMAHandler:
             raise ValueError(f"Invalid momentum: {momentum}")
         self.momentum = momentum
         self._momentum_lambda_obj: Optional[EMAWarmUp] = None
-        if momentum_warmup is not None and warmup_iters is not None:
-            self.momentum_scheduler: Optional[BaseParamScheduler] = None
-            self._momentum_lambda_obj = EMAWarmUp(momentum_warmup, warmup_iters, momentum)
 
         if not isinstance(model, nn.Module):
             raise ValueError(
