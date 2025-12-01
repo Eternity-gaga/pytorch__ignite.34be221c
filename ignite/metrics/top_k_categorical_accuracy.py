@@ -83,9 +83,10 @@ class TopKCategoricalAccuracy(Metric):
         self._k = k
 
     @reinit__is_reduced
-    def reset(self) -> None:
+    def reset(self) ->None:
+        """TODO: Implement this function"""
         self._num_correct = torch.tensor(0, device=self._device)
-        self._num_examples = 0
+        self._num_examples = torch.tensor(0, device=self._device)
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
