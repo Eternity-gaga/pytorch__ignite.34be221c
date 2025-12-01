@@ -122,15 +122,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
         metric_names="all",
     )
 
-    for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
-        tb_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=global_step_from_engine(trainer),
-        )
-
     tb_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
 
     tb_logger.attach(
