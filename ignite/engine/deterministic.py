@@ -135,7 +135,7 @@ def keep_random_state(func: Callable) -> Callable:
     return wrapper
 
 
-class DeterministicEngine(Engine):
+class DeterministicEngine():
     """Deterministic engine derived from :class:`~ignite.engine.engine.Engine`.
 
     "Deterministic" run is done by adding additional handlers to synchronize the dataflow and overriding some methods of
@@ -290,4 +290,4 @@ class DeterministicEngine(Engine):
             le = iter_counter
         if iteration is None:
             iteration = self.state.iteration
-        manual_seed(self.state.seed + iteration // le)  # type: ignore[operator]
+        manual_seed(self.state.seed + iteration // le)
