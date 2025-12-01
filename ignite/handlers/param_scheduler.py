@@ -60,8 +60,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
         for name in self._state_attrs:
             if hasattr(self, name):
                 val = getattr(self, name)
-                if hasattr(val, "state_dict"):
-                    val = val.state_dict()
                 destination[name] = copy(val)
         return destination
 
