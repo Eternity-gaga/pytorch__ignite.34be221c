@@ -603,13 +603,10 @@ def supervised_evaluation_step(
     return evaluate_step
 
 
-def supervised_evaluation_step_amp(
-    model: torch.nn.Module,
-    device: Optional[Union[str, torch.device]] = None,
-    non_blocking: bool = False,
-    prepare_batch: Callable = _prepare_batch,
-    output_transform: Callable[[Any, Any, Any], Any] = lambda x, y, y_pred: (y_pred, y),
-) -> Callable:
+def supervised_evaluation_step_amp(model: torch.nn.Module, device: Optional
+    [Union[str, torch.device]]=None, non_blocking: bool=False,
+    prepare_batch: Callable=_prepare_batch, output_transform: Callable[[Any,
+    Any, Any], Any]=lambda x, y, y_pred: (y_pred, y)) ->Callable:
     """
     Factory function for supervised evaluation using ``torch.cuda.amp``.
 
