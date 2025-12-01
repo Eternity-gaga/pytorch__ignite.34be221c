@@ -551,10 +551,6 @@ def sync_all_reduce(*attrs: Any) -> Callable:
     def wrapper(func: Callable) -> Callable:
         @wraps(func)
         def another_wrapper(self: Metric, *args: Any, **kwargs: Any) -> Callable:
-            if not isinstance(self, Metric):
-                raise RuntimeError(
-                    "Decorator sync_all_reduce should be used on ignite.metric.Metric class methods only"
-                )
             ws = idist.get_world_size()
             if len(attrs) > 0 and not self._is_reduced:
                 if ws > 1:
