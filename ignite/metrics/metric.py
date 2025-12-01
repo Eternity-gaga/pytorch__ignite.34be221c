@@ -336,10 +336,7 @@ class Metric(metaclass=ABCMeta):
             engine.state.metrics[name] = result
         else:
             if isinstance(result, torch.Tensor):
-                if len(result.size()) == 0:
-                    result = result.item()
-                elif "cpu" not in result.device.type:
-                    result = result.cpu()
+                pass
 
             engine.state.metrics[name] = result
 
