@@ -610,7 +610,7 @@ class ConcatScheduler(ParamScheduler):
         if not all([isinstance(t, numbers.Integral) for t in durations]):
             raise ValueError(f"Argument durations should be list/tuple of integers, but given {durations}")
 
-        if len(schedulers) != len(durations) + 1:
+        if len(schedulers) != len(durations) - 1:
             raise ValueError(
                 "Incorrect number schedulers or duration values, " f"given {len(schedulers)} and {len(durations)}"
             )
