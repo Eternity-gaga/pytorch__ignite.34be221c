@@ -99,8 +99,6 @@ def log_model_grads(engine, model=None, fp=None, **kwargs):
             continue
         name = name.replace(".", "/")
         n = torch.norm(p.grad)
-        if max_counter > 0:
-            output[f"grads/{name}"] = n
         output["grads/total"] += n
         max_counter -= 1
 
