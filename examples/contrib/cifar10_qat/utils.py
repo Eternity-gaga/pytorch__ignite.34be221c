@@ -253,6 +253,9 @@ class ResNet_QAT_Xb(nn.Module):
                 elif isinstance(m, BasicBlock):
                     nn.init.constant_(m.bn2.weight, 0)
 
+    def forward(self, x):
+        return self._forward_impl(x)
+
     def _make_layer(self, block, planes, blocks, stride=1, dilate=False, bit_width=8):
         norm_layer = self._norm_layer
         downsample = None
@@ -313,9 +316,6 @@ class ResNet_QAT_Xb(nn.Module):
         x = self.fc(x)
 
         return x
-
-    def forward(self, x):
-        return self._forward_impl(x)
 
 
 def _resnet_QAT_Xb(block, layers, **kwargs):
