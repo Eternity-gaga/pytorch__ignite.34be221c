@@ -697,12 +697,19 @@ class ConcatScheduler(ParamScheduler):
             self.durations[self._scheduler_index] if self._scheduler_index < len(self.durations) else -1
         )
 
-    def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
-        if self._current_duration == 0:
+    def __call__(self, engine: Optional[Engine], name: Optional[str]=None) ->None:
+        """Method to handle switching between schedulers and updating parameters.
+
+        Args:
+            engine: Ignite engine that provides the event count. Can be None.
+            name: Optional name of parameter being updated. If None, uses scheduler's param_name.
+        """
+        if self._current_duration >= 0 and self.event_index >= self._current_duration:
             self._scheduler_index += 1
             self._setup_scheduler()
+    
         self._current_scheduler(engine, name)
-        self._current_duration -= 1
+        self.event_index += 1
 
     @property
     def optimizer_param_groups(self) -> List[Dict[str, Any]]:
