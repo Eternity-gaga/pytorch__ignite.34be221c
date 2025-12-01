@@ -425,9 +425,6 @@ class WeightsScalarHandler(BaseWeightsScalarHandler):
 
         if not isinstance(logger, TensorboardLogger):
             raise RuntimeError("Handler 'WeightsScalarHandler' works only with TensorboardLogger")
-
-        global_step = engine.state.get_event_attrib_value(event_name)
-        tag_prefix = f"{self.tag}/" if self.tag else ""
         for name, p in self.weights:
 
             name = name.replace(".", "/")
@@ -436,6 +433,9 @@ class WeightsScalarHandler(BaseWeightsScalarHandler):
                 self.reduction(p.data),
                 global_step,
             )
+
+        global_step = engine.state.get_event_attrib_value(event_name)
+        tag_prefix = f"{self.tag}/" if self.tag else ""
 
 
 class WeightsHistHandler(BaseWeightsHandler):
