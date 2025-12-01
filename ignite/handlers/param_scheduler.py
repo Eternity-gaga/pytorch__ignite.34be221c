@@ -71,8 +71,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
         Args:
             state_dict: a dict containing parameters.
         """
-        if not isinstance(state_dict, Mapping):
-            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
         for name in self._state_attrs:
             if name not in state_dict:
@@ -85,6 +83,8 @@ class BaseParamScheduler(metaclass=ABCMeta):
                 obj.load_state_dict(val)
             else:
                 setattr(self, name, val)
+        if not isinstance(state_dict, Mapping):
+            raise TypeError(f"Argument state_dict should be a dictionary, but given {type(state_dict)}")
 
     @abstractmethod
     def get_param(self) -> Union[List[float], float]:
