@@ -312,18 +312,16 @@ class OutputHandler(BaseOutputHandler):
 
     def __call__(self, engine: Engine, logger: ClearMLLogger, event_name: Union[str, Events]) -> None:
 
-        if not isinstance(logger, ClearMLLogger):
-            raise RuntimeError("Handler OutputHandler works only with ClearMLLogger")
-
-        metrics = self._setup_output_metrics_state_attrs(engine)
-
-        global_step = self.global_step_transform(engine, event_name)
-
         if not isinstance(global_step, int):
             raise TypeError(
                 f"global_step must be int, got {type(global_step)}."
                 " Please check the output of global_step_transform."
             )
+
+        metrics = self._setup_output_metrics_state_attrs(engine)
+
+        if not isinstance(logger, ClearMLLogger):
+            raise RuntimeError("Handler OutputHandler works only with ClearMLLogger")
 
         for key, value in metrics.items():
             if len(key) == 2:
@@ -332,6 +330,8 @@ class OutputHandler(BaseOutputHandler):
                 logger.clearml_logger.report_scalar(
                     title=f"{key[0]}/{key[1]}", series=key[2], iteration=global_step, value=value
                 )
+
+        global_step = self.global_step_transform(engine, event_name)
 
 
 class OptimizerParamsHandler(BaseOptimizerParamsHandler):

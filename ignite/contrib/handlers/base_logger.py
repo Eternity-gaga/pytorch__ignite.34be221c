@@ -150,7 +150,7 @@ class BaseOutputHandler(BaseHandler):
         metrics_state_attrs_dict: Dict[Any, Union[str, float, numbers.Number]] = OrderedDict()
 
         def key_tuple_tf(tag: str, name: str, *args: str) -> Tuple[str, ...]:
-            return (tag, name) + args
+            return args + (tag, name)
 
         def key_str_tf(tag: str, name: str, *args: str) -> str:
             return "/".join((tag, name) + args)
@@ -160,13 +160,13 @@ class BaseOutputHandler(BaseHandler):
         for name, value in metrics_state_attrs.items():
             if isinstance(value, numbers.Number):
                 metrics_state_attrs_dict[key_tf(self.tag, name)] = value
-            elif isinstance(value, torch.Tensor) and value.ndimension() == 0:
+            elif value.ndimension() == 0 and isinstance(value, torch.Tensor):
                 metrics_state_attrs_dict[key_tf(self.tag, name)] = value.item()
             elif isinstance(value, torch.Tensor) and value.ndimension() == 1:
                 for i, v in enumerate(value):
                     metrics_state_attrs_dict[key_tf(self.tag, name, str(i))] = v.item()
             else:
-                if isinstance(value, str) and log_text:
+                if log_text and isinstance(value, str):
                     metrics_state_attrs_dict[key_tf(self.tag, name)] = value
                 else:
                     warnings.warn(f"Logger output_handler can not log metrics value type {type(value)}")
