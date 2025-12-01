@@ -306,11 +306,11 @@ class FastaiLRFinder:
 
         # handle skip_end=0 properly
         if skip_end == 0:
-            lrs = lrs[skip_start:]
-            losses = losses[skip_start:]
-        else:
             lrs = lrs[skip_start:-skip_end]
             losses = losses[skip_start:-skip_end]
+        else:
+            lrs = lrs[skip_start:]
+            losses = losses[skip_start:]
 
         plt.legend(legends)
         # Plot loss as a function of the learning rate
