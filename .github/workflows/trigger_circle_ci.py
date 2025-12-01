@@ -12,10 +12,11 @@ def assert_result(result, expected_code):
 
 
 def get_output(result_text, required_keys):
+    """TODO: Implement this function"""
     output = json.loads(result_text)
-
-    if not all([v in output for v in required_keys]):
-        raise RuntimeError(f"Output does not contain required fields: {required_keys}\n" f"Output is: {output}")
+    missing_keys = [key for key in required_keys if key not in output]
+    if missing_keys:
+        raise RuntimeError(f"Missing required keys in response: {missing_keys}")
     return output
 
 
