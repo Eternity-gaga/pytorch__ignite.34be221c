@@ -1588,6 +1588,27 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
     def simulate_values(  # type: ignore[override]
         cls, num_events: int, metric_values: List[float], init_lr: float, **scheduler_kwargs: Any
     ) -> List[List[int]]:
+        for key in keys_to_remove:
+            if key in scheduler_kwargs:
+                del scheduler_kwargs[key]
+        if len(metric_values) != num_events:
+            raise ValueError(
+                "Length of argument metric_values should be equal to num_events. "
+                f"{len(metric_values)} != {num_events}"
+            )
+        scheduler = cls(
+            optimizer=_get_fake_optimizer(torch.optim.SGD, lr=init_lr),
+            metric_name="metric",
+            save_history=False,
+            **scheduler_kwargs,
+        )
+        for i in range(num_events):
+            engine.state.metrics["metric"] = metric_values[i]
+            scheduler(engine=engine)
+            values.append([i, scheduler.optimizer_param_groups[0][scheduler.param_name]])
+        values = []
+        return values
+        engine = Engine(lambda _, __: None)
         """Method to simulate scheduled values during num_events events.
 
         Args:
@@ -1601,29 +1622,8 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
             event_index, value
 
         """
-        if len(metric_values) != num_events:
-            raise ValueError(
-                "Length of argument metric_values should be equal to num_events. "
-                f"{len(metric_values)} != {num_events}"
-            )
 
         keys_to_remove = ["optimizer", "metric_name", "save_history"]
-        for key in keys_to_remove:
-            if key in scheduler_kwargs:
-                del scheduler_kwargs[key]
-        values = []
-        scheduler = cls(
-            optimizer=_get_fake_optimizer(torch.optim.SGD, lr=init_lr),
-            metric_name="metric",
-            save_history=False,
-            **scheduler_kwargs,
-        )
-        engine = Engine(lambda _, __: None)
-        for i in range(num_events):
-            engine.state.metrics["metric"] = metric_values[i]
-            scheduler(engine=engine)
-            values.append([i, scheduler.optimizer_param_groups[0][scheduler.param_name]])
-        return values
 
 
 def _get_fake_optimizer(
