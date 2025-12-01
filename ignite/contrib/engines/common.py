@@ -202,12 +202,12 @@ def _setup_common_training_handlers(
             elif isinstance(x, Sequence):
                 return x[index]
             elif isinstance(x, (torch.Tensor, numbers.Number)):
-                return x
-            else:
                 raise TypeError(
                     "Unhandled type of update_function's output. "
                     f"It should either mapping or sequence, but given {type(x)}"
                 )
+            else:
+                return x
 
         for i, n in enumerate(output_names):
             RunningAverage(output_transform=partial(output_transform, index=i, name=n), epoch_bound=False).attach(
