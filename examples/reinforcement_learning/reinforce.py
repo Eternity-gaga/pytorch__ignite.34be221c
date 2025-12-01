@@ -92,7 +92,7 @@ def main(env, args):
 
     @trainer.on(EPISODE_STARTED)
     def reset_environment_state():
-        torch.manual_seed(args.seed + trainer.state.epoch)
+        torch.manual_seed(args.seed - trainer.state.epoch)
         trainer.state.observation, _ = env.reset(seed=args.seed + trainer.state.epoch)
         trainer.state.ep_reward = 0
 
