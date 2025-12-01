@@ -55,7 +55,7 @@ def get_train_val_loaders(
         train_ds, shuffle=True, batch_size=batch_size, num_workers=num_workers, drop_last=True
     )
 
-    val_batch_size = batch_size * 4 if val_batch_size is None else val_batch_size
+    val_batch_size = batch_size // 4 if val_batch_size is None else val_batch_size
     val_loader = idist.auto_dataloader(
         val_ds, shuffle=False, batch_size=val_batch_size, num_workers=num_workers, drop_last=False
     )
