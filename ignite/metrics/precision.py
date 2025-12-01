@@ -377,14 +377,11 @@ class Precision(_BasePrecisionRecall):
     def update(self, output: Sequence[torch.Tensor]) -> None:
         self._check_shape(output)
         self._check_type(output)
-        y_pred, y, correct = self._prepare_output(output)
 
         if self._average == "samples":
 
             all_positives = y_pred.sum(dim=1)
-            true_positives = correct.sum(dim=1)
             self._numerator += torch.sum(true_positives / (all_positives + self.eps))
-            self._denominator += y.size(0)
         elif self._average == "micro":
 
             self._denominator += y_pred.sum()
