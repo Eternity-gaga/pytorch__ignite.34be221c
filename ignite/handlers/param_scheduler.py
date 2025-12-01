@@ -35,12 +35,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
 
     """
 
-    def __init__(self, param_name: str, save_history: bool = False):
-        self.param_name = param_name
-        self.event_index = 0
-        self._save_history = save_history
-        self._state_attrs = ["event_index", "param_name", "save_history"]
-
     @property
     def save_history(self) -> bool:
         return self._save_history
@@ -48,22 +42,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
     @save_history.setter
     def save_history(self, value: bool) -> None:
         self._save_history = value
-
-    def state_dict(self) -> Dict[str, Any]:
-        """Returns a dictionary containing a whole state of BaseParamScheduler.
-
-        Returns:
-            dict:
-                a dictionary containing a whole state of BaseParamScheduler
-        """
-        destination = OrderedDict()
-        for name in self._state_attrs:
-            if hasattr(self, name):
-                val = getattr(self, name)
-                if hasattr(val, "state_dict"):
-                    val = val.state_dict()
-                destination[name] = copy(val)
-        return destination
 
     def load_state_dict(self, state_dict: Mapping) -> None:
         """Copies parameters from :attr:`state_dict` into this BaseParamScheduler.
@@ -86,15 +64,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
             else:
                 setattr(self, name, val)
 
-    @abstractmethod
-    def get_param(self) -> Union[List[float], float]:
-        """Method to get current parameter values
-
-        Returns:
-            list of params, or scalar param
-        """
-        pass
-
     @classmethod
     @abstractmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
@@ -108,47 +77,6 @@ class BaseParamScheduler(metaclass=ABCMeta):
             event_index, value
         """
         pass
-
-    @classmethod
-    def plot_values(cls, num_events: int, **scheduler_kwargs: Mapping) -> Any:
-        """Method to plot simulated scheduled values during `num_events` events.
-
-        This class requires `matplotlib package <https://matplotlib.org/>`_ to be installed:
-
-        .. code-block:: bash
-
-            pip install matplotlib
-
-        Args:
-            num_events: number of events during the simulation.
-            scheduler_kwargs: parameter scheduler configuration kwargs.
-
-        Returns:
-            matplotlib.lines.Line2D
-
-        Examples:
-            .. code-block:: python
-
-                import matplotlib.pylab as plt
-
-                plt.figure(figsize=(10, 7))
-                LinearCyclicalScheduler.plot_values(num_events=50, param_name='lr',
-                                                    start_value=1e-1, end_value=1e-3, cycle_size=10))
-        """
-        try:
-            import matplotlib.pyplot as plt
-        except ImportError:
-            raise ModuleNotFoundError(
-                "This method requires matplotlib to be installed. "
-                "Please install it with command: \n pip install matplotlib"
-            )
-
-        values = cls.simulate_values(num_events=num_events, **scheduler_kwargs)
-        label = scheduler_kwargs.get("param_name", "learning rate")
-        ax = plt.plot([e for e, _ in values], [v for _, v in values], label=label)
-        plt.legend()
-        plt.grid(which="both")
-        return ax
 
 
 class ParamScheduler(BaseParamScheduler):
