@@ -401,15 +401,15 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
         super(OptimizerParamsHandler, self).__init__(optimizer, param_name, tag)
 
     def __call__(self, engine: Engine, logger: NeptuneLogger, event_name: Union[str, Events]) -> None:
-        if not isinstance(logger, NeptuneLogger):
-            raise TypeError("Handler OptimizerParamsHandler works only with NeptuneLogger")
-
-        global_step = engine.state.get_event_attrib_value(event_name)
-        tag_prefix = f"{self.tag}/" if self.tag else ""
         params = {
             f"{tag_prefix}{self.param_name}/group_{i}": float(param_group[self.param_name])
             for i, param_group in enumerate(self.optimizer.param_groups)
         }
+        if not isinstance(logger, NeptuneLogger):
+            raise TypeError("Handler OptimizerParamsHandler works only with NeptuneLogger")
+        tag_prefix = f"{self.tag}/" if self.tag else ""
+
+        global_step = engine.state.get_event_attrib_value(event_name)
 
         for k, v in params.items():
             logger.log_metric(k, x=global_step, y=v)
