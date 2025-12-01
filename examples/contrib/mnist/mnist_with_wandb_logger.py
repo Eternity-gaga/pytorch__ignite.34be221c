@@ -52,15 +52,29 @@ class Net(nn.Module):
 
 
 def get_data_loaders(train_batch_size, val_batch_size):
-    data_transform = Compose([ToTensor(), Normalize((0.1307,), (0.3081,))])
-
-    train_loader = DataLoader(
-        MNIST(download=True, root=".", transform=data_transform, train=True), batch_size=train_batch_size, shuffle=True
-    )
-
-    val_loader = DataLoader(
-        MNIST(download=False, root=".", transform=data_transform, train=False), batch_size=val_batch_size, shuffle=False
-    )
+    """Get MNIST data loaders for training and validation
+    
+    Args:
+        train_batch_size (int): batch size for training data loader
+        val_batch_size (int): batch size for validation data loader
+    
+    Returns:
+        tuple: (train_loader, val_loader) tuple of DataLoader instances
+    """
+    # Define transforms
+    transform = Compose([
+        ToTensor(),
+        Normalize((0.1307,), (0.3081,))
+    ])
+    
+    # Download and load training dataset
+    train_dataset = MNIST(root='./data', train=True, download=True, transform=transform)
+    val_dataset = MNIST(root='./data', train=False, download=True, transform=transform)
+    
+    # Create data loaders
+    train_loader = DataLoader(train_dataset, batch_size=train_batch_size, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=val_batch_size, shuffle=False)
+    
     return train_loader, val_loader
 
 
