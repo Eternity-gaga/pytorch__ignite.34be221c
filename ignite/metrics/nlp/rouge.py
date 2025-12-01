@@ -114,7 +114,7 @@ class MultiRefBestReducer(MultiRefReducer):
         return max(scores, key=lambda x: x.recall())
 
 
-class _BaseRouge(Metric):
+class _BaseRouge():
     r"""
     Rouge interface for Rouge-L and Rouge-N
     """
