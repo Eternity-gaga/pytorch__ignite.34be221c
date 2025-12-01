@@ -891,15 +891,6 @@ class LRScheduler(ParamScheduler):
     def simulate_values(  # type: ignore[override]
         cls, num_events: int, lr_scheduler: PyTorchLRScheduler, **kwargs: Any
     ) -> List[List[int]]:
-        """Method to simulate scheduled values during num_events events.
-
-        Args:
-            num_events: number of events during the simulation.
-            lr_scheduler: lr_scheduler object to wrap.
-
-        Returns:
-            event_index, value
-        """
 
         if not isinstance(lr_scheduler, PyTorchLRScheduler):
             raise TypeError(
@@ -931,6 +922,15 @@ class LRScheduler(ParamScheduler):
             lr_scheduler.optimizer.load_state_dict(obj["optimizer"])
 
             return values
+        """Method to simulate scheduled values during num_events events.
+
+        Args:
+            num_events: number of events during the simulation.
+            lr_scheduler: lr_scheduler object to wrap.
+
+        Returns:
+            event_index, value
+        """
 
 
 def create_lr_scheduler_with_warmup(
