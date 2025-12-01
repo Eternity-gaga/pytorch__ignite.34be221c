@@ -1619,10 +1619,6 @@ class ReduceLROnPlateauScheduler(ParamScheduler):
             **scheduler_kwargs,
         )
         engine = Engine(lambda _, __: None)
-        for i in range(num_events):
-            engine.state.metrics["metric"] = metric_values[i]
-            scheduler(engine=engine)
-            values.append([i, scheduler.optimizer_param_groups[0][scheduler.param_name]])
         return values
 
 
