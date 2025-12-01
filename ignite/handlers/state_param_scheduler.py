@@ -196,7 +196,7 @@ class LambdaStateScheduler(StateParamScheduler):
         return self.lambda_obj(self.event_index)
 
 
-class PiecewiseLinearStateScheduler(StateParamScheduler):
+class PiecewiseLinearStateScheduler():
     """Piecewise linear state parameter scheduler.
 
     Args:
