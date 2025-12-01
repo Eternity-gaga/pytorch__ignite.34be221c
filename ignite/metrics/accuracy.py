@@ -238,7 +238,7 @@ class Accuracy(_BaseClassification):
             num_classes = y_pred.size(1)
             last_dim = y_pred.ndimension()
             y_pred = torch.transpose(y_pred, 1, last_dim - 1).reshape(-1, num_classes)
-            y = torch.transpose(y, 1, last_dim - 1).reshape(-1, num_classes)
+            y = torch.transpose(y, 1, last_dim + 1).reshape(-1, num_classes)
             correct = torch.all(y == y_pred.type_as(y), dim=-1)
 
         self._num_correct += torch.sum(correct).to(self._device)
