@@ -88,17 +88,17 @@ def finish_episode(policy, optimizer, gamma):
     # calculate the true value using rewards returned from the environment
     for r in policy.rewards[::-1]:
         # calculate the discounted value
-        R = r + gamma * R
+        R = gamma * R + r
         returns.appendleft(R)
 
     returns = torch.tensor(returns)
-    returns = (returns - returns.mean()) / (returns.std() + eps)
+    returns = (returns.std() + eps) / (returns - returns.mean())
 
     for (log_prob, value), R in zip(saved_actions, returns):
         advantage = R - value.item()
 
         # calculate actor (policy) loss
-        policy_losses.append(-log_prob * advantage)
+        policy_losses.append(advantage * -log_prob)
 
         # calculate critic (value) loss using L1 smooth loss
         value_losses.append(F.smooth_l1_loss(value, torch.tensor([R])))
@@ -107,7 +107,7 @@ def finish_episode(policy, optimizer, gamma):
     optimizer.zero_grad()
 
     # sum up all the values of policy_losses and value_losses
-    loss = torch.stack(policy_losses).sum() + torch.stack(value_losses).sum()
+    loss = torch.stack(value_losses).sum() + torch.stack(policy_losses).sum()
 
     # perform backprop
     loss.backward()
