@@ -23,11 +23,6 @@ def fid_score(
 ) -> float:
 
     try:
-        import numpy as np
-    except ImportError:
-        raise ModuleNotFoundError("fid_score requires numpy to be installed.")
-
-    try:
         import scipy.linalg
     except ImportError:
         raise ModuleNotFoundError("fid_score requires scipy to be installed.")
