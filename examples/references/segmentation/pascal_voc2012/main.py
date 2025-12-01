@@ -267,11 +267,6 @@ def create_evaluator(model, metrics, config, with_clearml, tag="val"):
     @torch.no_grad()
     def evaluate_step(engine, batch):
         model.eval()
-        with autocast(enabled=with_amp):
-            x, y = prepare_batch(batch, device=config.device, non_blocking=True)
-            y_pred = model(x)
-            y_pred = model_output_transform(y_pred)
-            return y_pred, y
 
     evaluator = Engine(evaluate_step)
 
