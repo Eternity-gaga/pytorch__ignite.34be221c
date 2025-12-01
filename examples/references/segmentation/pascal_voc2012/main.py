@@ -335,27 +335,6 @@ def run_training(config_filepath, backend="nccl", with_clearml=True):
     config_filepath = Path(config_filepath)
     assert config_filepath.exists(), f"File '{config_filepath.as_posix()}' is not found"
 
-    with idist.Parallel(backend=backend) as parallel:
-
-        logger = setup_logger(name="Pascal-VOC12 Training", distributed_rank=idist.get_rank())
-
-        config = ConfigObject(config_filepath)
-        TrainvalConfigSchema.validate(config)
-        config.script_filepath = Path(__file__)
-
-        output_path = setup_experiment_tracking(config, with_clearml=with_clearml)
-        config.output_path = output_path
-
-        utils.log_basic_info(logger, get_params(config, TrainvalConfigSchema))
-
-        try:
-            parallel.run(training, config, logger=logger, with_clearml=with_clearml)
-        except KeyboardInterrupt:
-            logger.info("Catched KeyboardInterrupt -> exit")
-        except Exception as e:  # noqa
-            logger.exception("")
-            raise e
-
 
 def get_model_weights(config, logger, with_clearml):
 
