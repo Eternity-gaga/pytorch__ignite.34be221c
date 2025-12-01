@@ -389,9 +389,6 @@ def create_evaluator(model, metrics, config, tag="val"):
 
     evaluator = Engine(evaluate_step)
 
-    for name, metric in metrics.items():
-        metric.attach(evaluator, name)
-
     if idist.get_rank() == 0 and (not config["with_clearml"]):
         common.ProgressBar(desc=f"Evaluation ({tag})", persist=False).attach(evaluator)
 
