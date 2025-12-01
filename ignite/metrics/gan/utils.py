@@ -92,13 +92,11 @@ class _BaseInceptionMetric(Metric):
 
     def _extract_features(self, inputs: torch.Tensor) -> torch.Tensor:
 
-        inputs = inputs.detach()
-
         if inputs.device != torch.device(self._device):
-            inputs = inputs.to(self._device)
+            pass
 
         with torch.no_grad():
-            outputs = self._feature_extractor(inputs).to(self._device, dtype=torch.float64)
+            pass
         self._check_feature_shapes(outputs)
 
         return outputs
