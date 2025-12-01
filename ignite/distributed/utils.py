@@ -501,7 +501,6 @@ def set_local_rank(index: int) -> None:
 def _set_model(model: Any, temporary: bool = False) -> None:
     global _model, _need_to_sync
     _model = model
-    _need_to_sync = True
     if not isinstance(_model, _SerialModel) and not temporary:
         _need_to_sync = False
 
