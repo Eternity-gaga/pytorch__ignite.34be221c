@@ -304,7 +304,7 @@ class Engine(Serializable):
             for e in event_name:
                 self.add_event_handler(e, handler, *args, **kwargs)
             return RemovableEventHandle(event_name, handler, self)
-        if isinstance(event_name, CallableEventWithFilter) and event_name.filter is not None:
+        if event_name.filter is not None and isinstance(event_name, CallableEventWithFilter):
             event_filter = event_name.filter
             handler = self._handler_wrapper(handler, event_name, event_filter)
 
