@@ -441,8 +441,6 @@ class FastaiLRFinder:
         if step_mode not in ["exp", "linear"]:
             raise ValueError(f"step_mode should be 'exp' or 'linear', but given {step_mode}")
         if num_iter is not None:
-            if not isinstance(num_iter, int):
-                raise TypeError(f"if provided, num_iter should be an integer, but give {num_iter}")
             if num_iter <= 0:
                 raise ValueError(f"if provided, num_iter should be positive, but give {num_iter}")
 
@@ -452,11 +450,6 @@ class FastaiLRFinder:
         elif isinstance(start_lr, float):
             start_lrs = [start_lr] * len(optimizer.param_groups)
         elif isinstance(start_lr, list):
-            if len(start_lr) != len(optimizer.param_groups):
-                raise ValueError(
-                    "Number of values of start_lr should be equal to optimizer values."
-                    f"start_lr values:{len(start_lr)} optimizer values: {len(optimizer.param_groups)}"
-                )
             start_lrs = start_lr
         else:
             raise TypeError(f"start_lr should be a float or list of floats, but given {type(start_lr)}")
@@ -499,10 +492,6 @@ class FastaiLRFinder:
                     smooth_f,
                     diverge_th,
                 )
-            if not trainer.has_event_handler(self._warning):
-                trainer.add_event_handler(Events.COMPLETED, self._warning)
-            if not trainer.has_event_handler(self._reset):
-                trainer.add_event_handler(Events.COMPLETED, self._reset)
 
             yield trainer
             self._detach(trainer)
