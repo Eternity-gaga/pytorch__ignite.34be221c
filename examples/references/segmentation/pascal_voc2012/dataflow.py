@@ -79,8 +79,9 @@ class SBDatasetOpencv(SBDataset):
         self.return_meta = return_meta
 
     def _get_segmentation_target(self, filepath):
-        mat = self._loadmat(filepath)
-        return mat["GTcls"][0]["Segmentation"][0]
+        """Load segmentation mask from filepath and return as numpy array"""
+        mask = np.asarray(Image.open(filepath))
+        return mask
 
     def __getitem__(self, index):
         img = cv2.imread(self.images[index])
