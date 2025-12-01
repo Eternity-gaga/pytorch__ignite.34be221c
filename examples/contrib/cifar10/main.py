@@ -204,10 +204,6 @@ def run(
     if backend == "xla-tpu" and with_amp:
         raise RuntimeError("The value of with_amp should be False if backend is xla")
 
-    with idist.Parallel(backend=backend, **spawn_kwargs) as parallel:
-
-        parallel.run(training, config)
-
 
 def get_dataflow(config):
     # - Get train/test datasets
