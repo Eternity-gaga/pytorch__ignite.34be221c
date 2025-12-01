@@ -207,9 +207,26 @@ def get_inference_dataloader(
 
 
 def ignore_mask_boundaries(**kwargs):
-    assert "mask" in kwargs, "Input should contain 'mask'"
-    mask = kwargs["mask"]
-    mask[mask == 255] = 0
+    """Ignore mask boundaries by setting boundary pixels to 255 (ignore index)"""
+    mask = kwargs.get("mask")
+    if mask is None:
+        return kwargs
+    
+    # Create a binary mask where boundaries are True
+    boundaries = np.zeros_like(mask, dtype=bool)
+    
+    # Check for boundaries by comparing each pixel with its neighbors
+    for i in range(1, mask.shape[0]-1):
+        for j in range(1, mask.shape[1]-1):
+            if (mask[i,j] != mask[i-1,j] or 
+                mask[i,j] != mask[i+1,j] or 
+                mask[i,j] != mask[i,j-1] or 
+                mask[i,j] != mask[i,j+1]):
+                boundaries[i,j] = True
+    
+    # Set boundary pixels to 255 (ignore index)
+    mask[boundaries] = 255
+    
     kwargs["mask"] = mask
     return kwargs
 
