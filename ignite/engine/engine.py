@@ -128,6 +128,12 @@ class Engine(Serializable):
     # Flag to disable engine._internal_run as generator feature for BC
     interrupt_resume_enabled = True
 
+    def _handle_exception(self, e: BaseException) -> None:
+        if Events.EXCEPTION_RAISED in self._event_handlers:
+            self._fire_event(Events.EXCEPTION_RAISED, e)
+        else:
+            raise e
+
     def __init__(self, process_function: Callable[["Engine", Any], Any]):
         self._event_handlers: Dict[Any, List] = defaultdict(list)
         self.logger = logging.getLogger(__name__ + "." + self.__class__.__name__)
@@ -152,6 +158,48 @@ class Engine(Serializable):
 
         # generator provided by self._internal_run_as_gen
         self._internal_run_generator: Optional[Generator] = None
+
+    def state_dict(self) -> OrderedDict:
+        """Returns a dictionary containing engine's state: "epoch_length", "max_epochs" and "iteration" and
+        other state values defined by `engine.state_dict_user_keys`
+
+        .. code-block:: python
+
+            engine = Engine(...)
+            engine.state_dict_user_keys.append("alpha")
+            engine.state_dict_user_keys.append("beta")
+            ...
+
+            @engine.on(Events.STARTED)
+            def init_user_value(_):
+                 engine.state.alpha = 0.1
+                 engine.state.beta = 1.0
+
+            @engine.on(Events.COMPLETED)
+            def save_engine(_):
+                state_dict = engine.state_dict()
+                assert "alpha" in state_dict and "beta" in state_dict
+                torch.save(state_dict, "/tmp/engine.pt")
+
+        Returns:
+            OrderedDict:
+                a dictionary containing engine's state
+
+        """
+        keys: Tuple[str, ...] = self._state_dict_all_req_keys + (self._state_dict_one_of_opt_keys[0],)
+        keys += tuple(self._state_dict_user_keys)
+        return OrderedDict([(k, getattr(self.state, k)) for k in keys])
+
+    def _maybe_terminate_legacy(self) -> None:
+        if self.should_terminate:
+            raise _EngineTerminateException()
+
+        if self.should_terminate_single_epoch:
+            raise _EngineTerminateSingleEpochException()
+
+    @property
+    def state_dict_user_keys(self) -> List:
+        return self._state_dict_user_keys
 
     def register_events(
         self, *event_names: Union[List[str], List[EventEnum]], event_to_attr: Optional[dict] = None
@@ -239,18 +287,385 @@ class Engine(Serializable):
         # we need to update state attributes associated with new custom events
         self.state._update_attrs()
 
-    def _handler_wrapper(self, handler: Callable, event_name: Any, event_filter: Callable) -> Callable:
-        # signature of the following wrapper will be inspected during registering to check if engine is necessary
-        # we have to build a wrapper with relevant signature : solution is functools.wraps
-        @functools.wraps(handler)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            event = self.state.get_event_attrib_value(event_name)
-            if event_filter(self, event):
-                return handler(*args, **kwargs)
+    def terminate(self) -> None:
+        """Sends terminate signal to the engine, so that it terminates completely the run. The run is
+        terminated after the event on which ``terminate`` method was called. The following events are triggered:
 
-        # setup input handler as parent to make has_event_handler work
-        setattr(wrapper, "_parent", weakref.ref(handler))
-        return wrapper
+        - ...
+        - Terminating event
+        - :attr:`~ignite.engine.events.Events.TERMINATE`
+        - :attr:`~ignite.engine.events.Events.COMPLETED`
+
+
+        Examples:
+            .. testcode::
+
+                from ignite.engine import Engine, Events
+
+                def func(engine, batch):
+                    print(engine.state.epoch, engine.state.iteration, " | ", batch)
+
+                max_epochs = 4
+                data = range(10)
+                engine = Engine(func)
+
+                @engine.on(Events.ITERATION_COMPLETED(once=14))
+                def terminate():
+                    print(f"-> terminate at iteration: {engine.state.iteration}")
+                    engine.terminate()
+
+                print("Start engine run:")
+                state = engine.run(data, max_epochs=max_epochs)
+                print("1 Engine run is terminated at ", state.epoch, state.iteration)
+                state = engine.run(data, max_epochs=max_epochs)
+                print("2 Engine ended the run at ", state.epoch, state.iteration)
+
+            .. dropdown:: Output
+
+                .. testoutput::
+
+                    Start engine run:
+                    1 1  |  0
+                    1 2  |  1
+                    1 3  |  2
+                    1 4  |  3
+                    1 5  |  4
+                    1 6  |  5
+                    1 7  |  6
+                    1 8  |  7
+                    1 9  |  8
+                    1 10  |  9
+                    2 11  |  0
+                    2 12  |  1
+                    2 13  |  2
+                    2 14  |  3
+                    -> terminate at iteration: 14
+                    1 Engine run is terminated at  2 14
+                    3 15  |  0
+                    3 16  |  1
+                    3 17  |  2
+                    3 18  |  3
+                    3 19  |  4
+                    3 20  |  5
+                    3 21  |  6
+                    3 22  |  7
+                    3 23  |  8
+                    3 24  |  9
+                    4 25  |  0
+                    4 26  |  1
+                    4 27  |  2
+                    4 28  |  3
+                    4 29  |  4
+                    4 30  |  5
+                    4 31  |  6
+                    4 32  |  7
+                    4 33  |  8
+                    4 34  |  9
+                    2 Engine ended the run at  4 34
+
+        .. versionchanged:: 0.4.10
+            Behaviour changed, for details see https://github.com/pytorch/ignite/issues/2669
+
+        """
+        self.logger.info("Terminate signaled. Engine will stop after current iteration is finished.")
+        self.should_terminate = True
+
+    def remove_event_handler(self, handler: Callable, event_name: Any) -> None:
+        """Remove event handler `handler` from registered handlers of the engine
+
+        Args:
+            handler: the callable event handler that should be removed
+            event_name: The event the handler attached to.
+
+        """
+        if event_name not in self._event_handlers:
+            raise ValueError(f"Input event name '{event_name}' does not exist")
+
+        new_event_handlers = [
+            (h, args, kwargs)
+            for h, args, kwargs in self._event_handlers[event_name]
+            if not self._compare_handlers(handler, h)
+        ]
+        if len(new_event_handlers) == len(self._event_handlers[event_name]):
+            raise ValueError(f"Input handler '{handler}' is not found among registered event handlers")
+        self._event_handlers[event_name] = new_event_handlers
+
+    def terminate_epoch(self) -> None:
+        """Sends terminate signal to the engine, so that it terminates the current epoch. The run
+        continues from the next epoch. The following events are triggered:
+
+        - ...
+        - Event on which ``terminate_epoch`` method is called
+        - :attr:`~ignite.engine.events.Events.TERMINATE_SINGLE_EPOCH`
+        - :attr:`~ignite.engine.events.Events.EPOCH_COMPLETED`
+        - :attr:`~ignite.engine.events.Events.EPOCH_STARTED`
+        - ...
+        """
+        self.logger.info(
+            "Terminate current epoch is signaled. "
+            "Current epoch iteration will stop after current iteration is finished."
+        )
+        self.should_terminate_single_epoch = True
+
+    def _maybe_terminate_or_interrupt(self) -> Generator:
+        if self.should_terminate:
+            raise _EngineTerminateException()
+
+        if self.should_terminate_single_epoch:
+            raise _EngineTerminateSingleEpochException()
+
+        if self.should_interrupt:
+            self._fire_event(Events.INTERRUPT)
+            self.should_interrupt = False
+            yield self.state
+
+    def has_event_handler(self, handler: Callable, event_name: Optional[Any] = None) -> bool:
+        """Check if the specified event has the specified handler.
+
+        Args:
+            handler: the callable event handler.
+            event_name: The event the handler attached to. Set this
+                to ``None`` to search all events.
+        """
+        if event_name is not None:
+            if event_name not in self._event_handlers:
+                return False
+            events: Union[List[Any], Dict[Any, List]] = [event_name]
+        else:
+            events = self._event_handlers
+        for e in events:
+            for h, _, _ in self._event_handlers[e]:
+                if self._compare_handlers(handler, h):
+                    return True
+        return False
+
+    def fire_event(self, event_name: Any) -> None:
+        """Execute all the handlers associated with given event.
+
+        This method executes all handlers associated with the event
+        `event_name`. This is the method used in :meth:`~ignite.engine.engine.Engine.run` to call the
+        core events found in :class:`~ignite.engine.events.Events`.
+
+        Custom events can be fired if they have been registered before with
+        :meth:`~ignite.engine.engine.Engine.register_events`. The engine `state` attribute should be used
+        to exchange "dynamic" data among `process_function` and handlers.
+
+        This method is called automatically for core events. If no custom
+        events are used in the engine, there is no need for the user to call
+        the method.
+
+        Args:
+            event_name: event for which the handlers should be executed. Valid
+                events are from :class:`~ignite.engine.events.Events` or any `event_name` added by
+                :meth:`~ignite.engine.engine.Engine.register_events`.
+
+        """
+        self._assert_allowed_event(event_name)
+        return self._fire_event(event_name)
+
+    def _fire_event(self, event_name: Any, *event_args: Any, **event_kwargs: Any) -> None:
+        """Execute all the handlers associated with given event.
+
+        This method executes all handlers associated with the event
+        `event_name`. Optional positional and keyword arguments can be used to
+        pass arguments to **all** handlers added with this event. These
+        arguments updates arguments passed using :meth:`~ignite.engine.engine.Engine.add_event_handler`.
+
+        Args:
+            event_name: event for which the handlers should be executed. Valid
+                events are from :class:`~ignite.engine.events.Events` or any `event_name` added by
+                :meth:`~ignite.engine.engine.Engine.register_events`.
+            *event_args: optional args to be passed to all handlers.
+            **event_kwargs: optional keyword args to be passed to all handlers.
+
+        """
+        self.logger.debug(f"{self.state.epoch} | {self.state.iteration}, Firing handlers for event {event_name}")
+        self.last_event_name = event_name
+        for func, args, kwargs in self._event_handlers[event_name]:
+            kwargs.update(event_kwargs)
+            first, others = ((args[0],), args[1:]) if (args and args[0] == self) else ((), args)
+            func(*first, *(event_args + others), **kwargs)
+
+    def _run_once_on_dataset_as_gen(self) -> Generator[State, None, float]:
+        start_time = time.time()
+
+        # We need to setup iter_counter > 0 if we resume from an iteration
+        iter_counter = 0 if self._init_iter is None else self._init_iter
+        self._init_iter = None
+        should_exit = False
+        try:
+            if self._dataloader_iter is None:
+                raise RuntimeError(
+                    "Internal error, self._dataloader_iter is None. "
+                    "Please, file an issue if you encounter this error."
+                )
+
+            while True:
+                self.state.batch = self.state.output = None
+                try:
+                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
+                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
+                        self._fire_event(Events.GET_BATCH_STARTED)
+                        yield from self._maybe_terminate_or_interrupt()
+
+                    self.state.batch = next(self._dataloader_iter)
+                    self._fire_event(Events.GET_BATCH_COMPLETED)
+                    yield from self._maybe_terminate_or_interrupt()
+
+                    iter_counter += 1
+                    should_exit = False
+                except StopIteration:
+                    # Define self.state.epoch_length if it is not yet set
+                    if self.state.epoch_length is None:
+                        # Define epoch length and stop the epoch
+                        self.state.epoch_length = iter_counter
+                        if self.state.max_iters is not None:
+                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
+                        break
+
+                    # Should exit while loop if we can not iterate
+                    if should_exit:
+                        if not self._is_done(self.state):
+                            total_iters = (
+                                self.state.epoch_length * self.state.max_epochs
+                                if self.state.max_epochs is not None
+                                else self.state.max_iters
+                            )
+
+                            warnings.warn(
+                                "Data iterator can not provide data anymore but required total number of "
+                                "iterations to run is not reached. "
+                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
+                            )
+                        break
+
+                    self._fire_event(Events.DATALOADER_STOP_ITERATION)
+                    yield from self._maybe_terminate_or_interrupt()
+
+                    self._setup_dataloader_iter()
+                    should_exit = True
+
+                    continue
+
+                self.state.iteration += 1
+                self._fire_event(Events.ITERATION_STARTED)
+                yield from self._maybe_terminate_or_interrupt()
+
+                self.state.output = self._process_function(self, self.state.batch)
+                self._fire_event(Events.ITERATION_COMPLETED)
+                yield from self._maybe_terminate_or_interrupt()
+
+                if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
+                    break
+
+                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
+                    self.should_terminate = True
+                    raise _EngineTerminateException()
+
+        except _EngineTerminateSingleEpochException:
+            self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
+            self.should_terminate_single_epoch = False
+            self._setup_dataloader_iter()
+
+        except _EngineTerminateException as e:
+            # we need to reraise this exception such that it is not handled
+            # as a general exception by the code below
+            raise e
+
+        except Exception as e:
+            self.logger.error(f"Current run is terminating due to exception: {e}")
+            self._handle_exception(e)
+
+        return time.time() - start_time
+
+    def on(self, event_name: Any, *args: Any, **kwargs: Any) -> Callable:
+        """Decorator shortcut for :meth:`~ignite.engine.engine.Engine.add_event_handler`.
+
+        Args:
+            event_name: An event to attach the handler to. Valid events are from :class:`~ignite.engine.events.Events`
+                or any ``event_name`` added by :meth:`~ignite.engine.engine.Engine.register_events`.
+            args: optional args to be passed to `handler`.
+            kwargs: optional keyword args to be passed to `handler`.
+
+        Examples:
+            .. code-block:: python
+
+                engine = Engine(process_function)
+
+                @engine.on(Events.EPOCH_COMPLETED)
+                def print_epoch():
+                    print(f"Epoch: {engine.state.epoch}")
+
+                @engine.on(Events.EPOCH_COMPLETED | Events.COMPLETED)
+                def execute_something():
+                    # do some thing not related to engine
+                    pass
+        """
+
+        def decorator(f: Callable) -> Callable:
+            self.add_event_handler(event_name, f, *args, **kwargs)
+            return f
+
+        return decorator
+
+    def _internal_run_legacy(self) -> State:
+        # internal_run without generator for BC
+        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
+        self._init_timers(self.state)
+        try:
+            try:
+                start_time = time.time()
+                self._fire_event(Events.STARTED)
+                self._maybe_terminate_legacy()
+
+                while not self._is_done(self.state) and not self.should_terminate:
+                    self.state.epoch += 1
+                    handlers_start_time = time.time()
+                    self._fire_event(Events.EPOCH_STARTED)
+                    epoch_time_taken = time.time() - handlers_start_time
+                    self._maybe_terminate_legacy()
+
+                    if self._dataloader_iter is None:
+                        self._setup_engine()
+
+                    epoch_time_taken += self._run_once_on_dataset_legacy()
+
+                    # time is available for handlers but must be updated after fire
+                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
+
+                    handlers_start_time = time.time()
+                    self._fire_event(Events.EPOCH_COMPLETED)
+                    epoch_time_taken += time.time() - handlers_start_time
+                    # update time wrt handlers
+                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
+                    self._maybe_terminate_legacy()
+
+                    hours, mins, secs = _to_hours_mins_secs(epoch_time_taken)
+                    self.logger.info(
+                        f"Epoch[{self.state.epoch}] Complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}"
+                    )
+
+            except _EngineTerminateException:
+                self._fire_event(Events.TERMINATE)
+
+            time_taken = time.time() - start_time
+            # time is available for handlers but must be updated after fire
+            self.state.times[Events.COMPLETED.name] = time_taken
+            handlers_start_time = time.time()
+            self._fire_event(Events.COMPLETED)
+            time_taken += time.time() - handlers_start_time
+            # update time wrt handlers
+            self.state.times[Events.COMPLETED.name] = time_taken
+            hours, mins, secs = _to_hours_mins_secs(time_taken)
+            self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
+
+        except BaseException as e:
+            self._dataloader_iter = None
+            self.logger.error(f"Engine run is terminating due to exception: {e}")
+            self._handle_exception(e)
+
+        self._dataloader_iter = None
+        return self.state
 
     def _assert_allowed_event(self, event_name: Any) -> None:
         if event_name not in self._allowed_events:
@@ -326,128 +741,133 @@ class Engine(Serializable):
 
         return RemovableEventHandle(event_name, handler, self)
 
-    def has_event_handler(self, handler: Callable, event_name: Optional[Any] = None) -> bool:
-        """Check if the specified event has the specified handler.
-
-        Args:
-            handler: the callable event handler.
-            event_name: The event the handler attached to. Set this
-                to ``None`` to search all events.
-        """
-        if event_name is not None:
-            if event_name not in self._event_handlers:
-                return False
-            events: Union[List[Any], Dict[Any, List]] = [event_name]
+    def _setup_dataloader_iter(self) -> None:
+        if self.state.dataloader is None:
+            if self.state.epoch_length is None:
+                raise RuntimeError(
+                    "Internal error, self.state.epoch_length is None. "
+                    "Please, file an issue if you encounter this error."
+                )
+            self._dataloader_iter = _get_none_data_iter(self.state.epoch_length)
         else:
-            events = self._event_handlers
-        for e in events:
-            for h, _, _ in self._event_handlers[e]:
-                if self._compare_handlers(handler, h):
-                    return True
-        return False
+            self._dataloader_iter = iter(self.state.dataloader)
+
+    def _get_data_length(self, data: Iterable) -> Optional[int]:
+        try:
+            if hasattr(data, "__len__"):
+                return len(data)  # type: ignore[arg-type]
+        except TypeError:
+            # _InfiniteConstantSampler can raise a TypeError on DataLoader length of a IterableDataset
+            pass
+        return None
+
+    def _run_once_on_dataset_legacy(self) -> float:
+        start_time = time.time()
+
+        # We need to setup iter_counter > 0 if we resume from an iteration
+        iter_counter = 0 if self._init_iter is None else self._init_iter
+        self._init_iter = None
+        should_exit = False
+        try:
+            if self._dataloader_iter is None:
+                raise RuntimeError(
+                    "Internal error, self._dataloader_iter is None. "
+                    "Please, file an issue if you encounter this error."
+                )
+
+            while True:
+                self.state.batch = self.state.output = None
+                try:
+                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
+                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
+                        self._fire_event(Events.GET_BATCH_STARTED)
+                        self._maybe_terminate_legacy()
+
+                    self.state.batch = next(self._dataloader_iter)
+                    self._fire_event(Events.GET_BATCH_COMPLETED)
+                    self._maybe_terminate_legacy()
+
+                    iter_counter += 1
+                    should_exit = False
+                except StopIteration:
+                    # Define self.state.epoch_length if it is not yet set
+                    if self.state.epoch_length is None:
+                        # Define epoch length and stop the epoch
+                        self.state.epoch_length = iter_counter
+                        if self.state.max_iters is not None:
+                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
+                        break
+
+                    # Should exit while loop if we can not iterate
+                    if should_exit:
+                        if not self._is_done(self.state):
+                            total_iters = (
+                                self.state.epoch_length * self.state.max_epochs
+                                if self.state.max_epochs is not None
+                                else self.state.max_iters
+                            )
+
+                            warnings.warn(
+                                "Data iterator can not provide data anymore but required total number of "
+                                "iterations to run is not reached. "
+                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
+                            )
+                        break
+
+                    self._fire_event(Events.DATALOADER_STOP_ITERATION)
+                    self._maybe_terminate_legacy()
+
+                    self._setup_dataloader_iter()
+                    should_exit = True
+
+                    continue
+
+                self.state.iteration += 1
+                self._fire_event(Events.ITERATION_STARTED)
+                self._maybe_terminate_legacy()
+
+                self.state.output = self._process_function(self, self.state.batch)
+                self._fire_event(Events.ITERATION_COMPLETED)
+                self._maybe_terminate_legacy()
+
+                if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
+                    break
+
+                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
+                    self.should_terminate = True
+                    raise _EngineTerminateException()
+
+        except _EngineTerminateSingleEpochException:
+            self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
+            self.should_terminate_single_epoch = False
+            self._setup_dataloader_iter()
+
+        except _EngineTerminateException as e:
+            # we need to reraise this exception such that it is not handled
+            # as a general exception by the code below
+            raise e
+
+        except Exception as e:
+            self.logger.error(f"Current run is terminating due to exception: {e}")
+            self._handle_exception(e)
+
+        return time.time() - start_time
+
+    def _setup_engine(self) -> None:
+        self._setup_dataloader_iter()
+
+        if self._init_iter is None:
+            iteration = self.state.iteration
+            # Below we define initial counter value for _run_once_on_dataset to measure a single epoch
+            if self.state.epoch_length is not None:
+                iteration %= self.state.epoch_length
+            self._init_iter = iteration
 
     @staticmethod
     def _compare_handlers(user_handler: Callable, registered_handler: Callable) -> bool:
         if hasattr(registered_handler, "_parent"):
             registered_handler = registered_handler._parent()
         return registered_handler == user_handler
-
-    def remove_event_handler(self, handler: Callable, event_name: Any) -> None:
-        """Remove event handler `handler` from registered handlers of the engine
-
-        Args:
-            handler: the callable event handler that should be removed
-            event_name: The event the handler attached to.
-
-        """
-        if event_name not in self._event_handlers:
-            raise ValueError(f"Input event name '{event_name}' does not exist")
-
-        new_event_handlers = [
-            (h, args, kwargs)
-            for h, args, kwargs in self._event_handlers[event_name]
-            if not self._compare_handlers(handler, h)
-        ]
-        if len(new_event_handlers) == len(self._event_handlers[event_name]):
-            raise ValueError(f"Input handler '{handler}' is not found among registered event handlers")
-        self._event_handlers[event_name] = new_event_handlers
-
-    def on(self, event_name: Any, *args: Any, **kwargs: Any) -> Callable:
-        """Decorator shortcut for :meth:`~ignite.engine.engine.Engine.add_event_handler`.
-
-        Args:
-            event_name: An event to attach the handler to. Valid events are from :class:`~ignite.engine.events.Events`
-                or any ``event_name`` added by :meth:`~ignite.engine.engine.Engine.register_events`.
-            args: optional args to be passed to `handler`.
-            kwargs: optional keyword args to be passed to `handler`.
-
-        Examples:
-            .. code-block:: python
-
-                engine = Engine(process_function)
-
-                @engine.on(Events.EPOCH_COMPLETED)
-                def print_epoch():
-                    print(f"Epoch: {engine.state.epoch}")
-
-                @engine.on(Events.EPOCH_COMPLETED | Events.COMPLETED)
-                def execute_something():
-                    # do some thing not related to engine
-                    pass
-        """
-
-        def decorator(f: Callable) -> Callable:
-            self.add_event_handler(event_name, f, *args, **kwargs)
-            return f
-
-        return decorator
-
-    def _fire_event(self, event_name: Any, *event_args: Any, **event_kwargs: Any) -> None:
-        """Execute all the handlers associated with given event.
-
-        This method executes all handlers associated with the event
-        `event_name`. Optional positional and keyword arguments can be used to
-        pass arguments to **all** handlers added with this event. These
-        arguments updates arguments passed using :meth:`~ignite.engine.engine.Engine.add_event_handler`.
-
-        Args:
-            event_name: event for which the handlers should be executed. Valid
-                events are from :class:`~ignite.engine.events.Events` or any `event_name` added by
-                :meth:`~ignite.engine.engine.Engine.register_events`.
-            *event_args: optional args to be passed to all handlers.
-            **event_kwargs: optional keyword args to be passed to all handlers.
-
-        """
-        self.logger.debug(f"{self.state.epoch} | {self.state.iteration}, Firing handlers for event {event_name}")
-        self.last_event_name = event_name
-        for func, args, kwargs in self._event_handlers[event_name]:
-            kwargs.update(event_kwargs)
-            first, others = ((args[0],), args[1:]) if (args and args[0] == self) else ((), args)
-            func(*first, *(event_args + others), **kwargs)
-
-    def fire_event(self, event_name: Any) -> None:
-        """Execute all the handlers associated with given event.
-
-        This method executes all handlers associated with the event
-        `event_name`. This is the method used in :meth:`~ignite.engine.engine.Engine.run` to call the
-        core events found in :class:`~ignite.engine.events.Events`.
-
-        Custom events can be fired if they have been registered before with
-        :meth:`~ignite.engine.engine.Engine.register_events`. The engine `state` attribute should be used
-        to exchange "dynamic" data among `process_function` and handlers.
-
-        This method is called automatically for core events. If no custom
-        events are used in the engine, there is no need for the user to call
-        the method.
-
-        Args:
-            event_name: event for which the handlers should be executed. Valid
-                events are from :class:`~ignite.engine.events.Events` or any `event_name` added by
-                :meth:`~ignite.engine.engine.Engine.register_events`.
-
-        """
-        self._assert_allowed_event(event_name)
-        return self._fire_event(event_name)
 
     def interrupt(self) -> None:
         """Sends interrupt signal to the engine, so that it interrupts the run after
@@ -532,146 +952,92 @@ class Engine(Serializable):
         self.logger.info("interrupt signaled. Engine will interrupt the run after current iteration is finished.")
         self.should_interrupt = True
 
-    def terminate(self) -> None:
-        """Sends terminate signal to the engine, so that it terminates completely the run. The run is
-        terminated after the event on which ``terminate`` method was called. The following events are triggered:
+    @staticmethod
+    def _init_timers(state: State) -> None:
+        state.times[Events.EPOCH_COMPLETED.name] = 0.0
+        state.times[Events.COMPLETED.name] = 0.0
 
-        - ...
-        - Terminating event
-        - :attr:`~ignite.engine.events.Events.TERMINATE`
-        - :attr:`~ignite.engine.events.Events.COMPLETED`
-
-
-        Examples:
-            .. testcode::
-
-                from ignite.engine import Engine, Events
-
-                def func(engine, batch):
-                    print(engine.state.epoch, engine.state.iteration, " | ", batch)
-
-                max_epochs = 4
-                data = range(10)
-                engine = Engine(func)
-
-                @engine.on(Events.ITERATION_COMPLETED(once=14))
-                def terminate():
-                    print(f"-> terminate at iteration: {engine.state.iteration}")
-                    engine.terminate()
-
-                print("Start engine run:")
-                state = engine.run(data, max_epochs=max_epochs)
-                print("1 Engine run is terminated at ", state.epoch, state.iteration)
-                state = engine.run(data, max_epochs=max_epochs)
-                print("2 Engine ended the run at ", state.epoch, state.iteration)
-
-            .. dropdown:: Output
-
-                .. testoutput::
-
-                    Start engine run:
-                    1 1  |  0
-                    1 2  |  1
-                    1 3  |  2
-                    1 4  |  3
-                    1 5  |  4
-                    1 6  |  5
-                    1 7  |  6
-                    1 8  |  7
-                    1 9  |  8
-                    1 10  |  9
-                    2 11  |  0
-                    2 12  |  1
-                    2 13  |  2
-                    2 14  |  3
-                    -> terminate at iteration: 14
-                    1 Engine run is terminated at  2 14
-                    3 15  |  0
-                    3 16  |  1
-                    3 17  |  2
-                    3 18  |  3
-                    3 19  |  4
-                    3 20  |  5
-                    3 21  |  6
-                    3 22  |  7
-                    3 23  |  8
-                    3 24  |  9
-                    4 25  |  0
-                    4 26  |  1
-                    4 27  |  2
-                    4 28  |  3
-                    4 29  |  4
-                    4 30  |  5
-                    4 31  |  6
-                    4 32  |  7
-                    4 33  |  8
-                    4 34  |  9
-                    2 Engine ended the run at  4 34
-
-        .. versionchanged:: 0.4.10
-            Behaviour changed, for details see https://github.com/pytorch/ignite/issues/2669
-
-        """
-        self.logger.info("Terminate signaled. Engine will stop after current iteration is finished.")
-        self.should_terminate = True
-
-    def terminate_epoch(self) -> None:
-        """Sends terminate signal to the engine, so that it terminates the current epoch. The run
-        continues from the next epoch. The following events are triggered:
-
-        - ...
-        - Event on which ``terminate_epoch`` method is called
-        - :attr:`~ignite.engine.events.Events.TERMINATE_SINGLE_EPOCH`
-        - :attr:`~ignite.engine.events.Events.EPOCH_COMPLETED`
-        - :attr:`~ignite.engine.events.Events.EPOCH_STARTED`
-        - ...
-        """
-        self.logger.info(
-            "Terminate current epoch is signaled. "
-            "Current epoch iteration will stop after current iteration is finished."
+    @staticmethod
+    def _is_done(state: State) -> bool:
+        is_done_iters = state.max_iters is not None and state.iteration >= state.max_iters
+        is_done_count = (
+            state.epoch_length is not None
+            and state.max_epochs is not None
+            and state.iteration >= state.epoch_length * state.max_epochs
         )
-        self.should_terminate_single_epoch = True
+        is_done_epochs = state.max_epochs is not None and state.epoch >= state.max_epochs
+        return is_done_iters or is_done_count or is_done_epochs
 
-    def _handle_exception(self, e: BaseException) -> None:
-        if Events.EXCEPTION_RAISED in self._event_handlers:
-            self._fire_event(Events.EXCEPTION_RAISED, e)
-        else:
-            raise e
+    def _handler_wrapper(self, handler: Callable, event_name: Any, event_filter: Callable) -> Callable:
+        # signature of the following wrapper will be inspected during registering to check if engine is necessary
+        # we have to build a wrapper with relevant signature : solution is functools.wraps
+        @functools.wraps(handler)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            event = self.state.get_event_attrib_value(event_name)
+            if event_filter(self, event):
+                return handler(*args, **kwargs)
 
-    @property
-    def state_dict_user_keys(self) -> List:
-        return self._state_dict_user_keys
+        # setup input handler as parent to make has_event_handler work
+        setattr(wrapper, "_parent", weakref.ref(handler))
+        return wrapper
 
-    def state_dict(self) -> OrderedDict:
-        """Returns a dictionary containing engine's state: "epoch_length", "max_epochs" and "iteration" and
-        other state values defined by `engine.state_dict_user_keys`
+    def _internal_run_as_gen(self) -> Generator:
+        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
+        self._init_timers(self.state)
+        try:
+            try:
+                start_time = time.time()
+                self._fire_event(Events.STARTED)
+                yield from self._maybe_terminate_or_interrupt()
 
-        .. code-block:: python
+                while not self._is_done(self.state) and not self.should_terminate:
+                    self.state.epoch += 1
+                    handlers_start_time = time.time()
+                    self._fire_event(Events.EPOCH_STARTED)
+                    epoch_time_taken = time.time() - handlers_start_time
+                    yield from self._maybe_terminate_or_interrupt()
 
-            engine = Engine(...)
-            engine.state_dict_user_keys.append("alpha")
-            engine.state_dict_user_keys.append("beta")
-            ...
+                    if self._dataloader_iter is None:
+                        self._setup_engine()
 
-            @engine.on(Events.STARTED)
-            def init_user_value(_):
-                 engine.state.alpha = 0.1
-                 engine.state.beta = 1.0
+                    epoch_time_taken += yield from self._run_once_on_dataset_as_gen()
 
-            @engine.on(Events.COMPLETED)
-            def save_engine(_):
-                state_dict = engine.state_dict()
-                assert "alpha" in state_dict and "beta" in state_dict
-                torch.save(state_dict, "/tmp/engine.pt")
+                    # time is available for handlers but must be updated after fire
+                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
 
-        Returns:
-            OrderedDict:
-                a dictionary containing engine's state
+                    handlers_start_time = time.time()
+                    self._fire_event(Events.EPOCH_COMPLETED)
+                    epoch_time_taken += time.time() - handlers_start_time
+                    # update time wrt handlers
+                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
+                    yield from self._maybe_terminate_or_interrupt()
 
-        """
-        keys: Tuple[str, ...] = self._state_dict_all_req_keys + (self._state_dict_one_of_opt_keys[0],)
-        keys += tuple(self._state_dict_user_keys)
-        return OrderedDict([(k, getattr(self.state, k)) for k in keys])
+                    hours, mins, secs = _to_hours_mins_secs(epoch_time_taken)
+                    self.logger.info(
+                        f"Epoch[{self.state.epoch}] Complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}"
+                    )
+
+            except _EngineTerminateException:
+                self._fire_event(Events.TERMINATE)
+
+            time_taken = time.time() - start_time
+            # time is available for handlers but must be updated after fire
+            self.state.times[Events.COMPLETED.name] = time_taken
+            handlers_start_time = time.time()
+            self._fire_event(Events.COMPLETED)
+            time_taken += time.time() - handlers_start_time
+            # update time wrt handlers
+            self.state.times[Events.COMPLETED.name] = time_taken
+            hours, mins, secs = _to_hours_mins_secs(time_taken)
+            self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
+
+        except BaseException as e:
+            self._dataloader_iter = None
+            self.logger.error(f"Engine run is terminating due to exception: {e}")
+            self._handle_exception(e)
+
+        self._dataloader_iter = None
+        return self.state
 
     def load_state_dict(self, state_dict: Mapping) -> None:
         """Setups engine from `state_dict`.
@@ -723,52 +1089,14 @@ class Engine(Serializable):
                 )
             self.state.iteration = self.state.epoch_length * self.state.epoch
 
-    @staticmethod
-    def _is_done(state: State) -> bool:
-        is_done_iters = state.max_iters is not None and state.iteration >= state.max_iters
-        is_done_count = (
-            state.epoch_length is not None
-            and state.max_epochs is not None
-            and state.iteration >= state.epoch_length * state.max_epochs
-        )
-        is_done_epochs = state.max_epochs is not None and state.epoch >= state.max_epochs
-        return is_done_iters or is_done_count or is_done_epochs
-
-    def set_data(self, data: Union[Iterable, DataLoader]) -> None:
-        """Method to set data. After calling the method the next batch passed to `processing_function` is
-        from newly provided data. Please, note that epoch length is not modified.
-
-        Args:
-            data: Collection of batches allowing repeated iteration (e.g., list or `DataLoader`).
-
-        Examples:
-            User can switch data provider during the training:
-
-            .. code-block:: python
-
-                data1 = ...
-                data2 = ...
-
-                switch_iteration = 5000
-
-                def train_step(e, batch):
-                    # when iteration <= switch_iteration
-                    # batch is from data1
-                    # when iteration > switch_iteration
-                    # batch is from data2
-                    ...
-
-                trainer = Engine(train_step)
-
-                @trainer.on(Events.ITERATION_COMPLETED(once=switch_iteration))
-                def switch_dataloader():
-                    trainer.set_data(data2)
-
-                trainer.run(data1, max_epochs=100)
-
-        """
-        self.state.dataloader = data
-        self._dataloader_iter = iter(self.state.dataloader)
+    def _internal_run(self) -> State:
+        if self._internal_run_generator is None:
+            self._internal_run_generator = self._internal_run_as_gen()
+        try:
+            return next(self._internal_run_generator)
+        except StopIteration as out:
+            self._internal_run_generator = None
+            return out.value
 
     def run(
         self,
@@ -901,369 +1229,41 @@ class Engine(Serializable):
         else:
             return self._internal_run_legacy()
 
-    @staticmethod
-    def _init_timers(state: State) -> None:
-        state.times[Events.EPOCH_COMPLETED.name] = 0.0
-        state.times[Events.COMPLETED.name] = 0.0
+    def set_data(self, data: Union[Iterable, DataLoader]) -> None:
+        """Method to set data. After calling the method the next batch passed to `processing_function` is
+        from newly provided data. Please, note that epoch length is not modified.
 
-    def _get_data_length(self, data: Iterable) -> Optional[int]:
-        try:
-            if hasattr(data, "__len__"):
-                return len(data)  # type: ignore[arg-type]
-        except TypeError:
-            # _InfiniteConstantSampler can raise a TypeError on DataLoader length of a IterableDataset
-            pass
-        return None
+        Args:
+            data: Collection of batches allowing repeated iteration (e.g., list or `DataLoader`).
 
-    def _setup_dataloader_iter(self) -> None:
-        if self.state.dataloader is None:
-            if self.state.epoch_length is None:
-                raise RuntimeError(
-                    "Internal error, self.state.epoch_length is None. "
-                    "Please, file an issue if you encounter this error."
-                )
-            self._dataloader_iter = _get_none_data_iter(self.state.epoch_length)
-        else:
-            self._dataloader_iter = iter(self.state.dataloader)
+        Examples:
+            User can switch data provider during the training:
 
-    def _setup_engine(self) -> None:
-        self._setup_dataloader_iter()
+            .. code-block:: python
 
-        if self._init_iter is None:
-            iteration = self.state.iteration
-            # Below we define initial counter value for _run_once_on_dataset to measure a single epoch
-            if self.state.epoch_length is not None:
-                iteration %= self.state.epoch_length
-            self._init_iter = iteration
+                data1 = ...
+                data2 = ...
 
-    def _internal_run(self) -> State:
-        if self._internal_run_generator is None:
-            self._internal_run_generator = self._internal_run_as_gen()
-        try:
-            return next(self._internal_run_generator)
-        except StopIteration as out:
-            self._internal_run_generator = None
-            return out.value
+                switch_iteration = 5000
 
-    def _internal_run_as_gen(self) -> Generator:
-        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
-        self._init_timers(self.state)
-        try:
-            try:
-                start_time = time.time()
-                self._fire_event(Events.STARTED)
-                yield from self._maybe_terminate_or_interrupt()
+                def train_step(e, batch):
+                    # when iteration <= switch_iteration
+                    # batch is from data1
+                    # when iteration > switch_iteration
+                    # batch is from data2
+                    ...
 
-                while not self._is_done(self.state) and not self.should_terminate:
-                    self.state.epoch += 1
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_STARTED)
-                    epoch_time_taken = time.time() - handlers_start_time
-                    yield from self._maybe_terminate_or_interrupt()
+                trainer = Engine(train_step)
 
-                    if self._dataloader_iter is None:
-                        self._setup_engine()
+                @trainer.on(Events.ITERATION_COMPLETED(once=switch_iteration))
+                def switch_dataloader():
+                    trainer.set_data(data2)
 
-                    epoch_time_taken += yield from self._run_once_on_dataset_as_gen()
+                trainer.run(data1, max_epochs=100)
 
-                    # time is available for handlers but must be updated after fire
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_COMPLETED)
-                    epoch_time_taken += time.time() - handlers_start_time
-                    # update time wrt handlers
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-                    yield from self._maybe_terminate_or_interrupt()
-
-                    hours, mins, secs = _to_hours_mins_secs(epoch_time_taken)
-                    self.logger.info(
-                        f"Epoch[{self.state.epoch}] Complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}"
-                    )
-
-            except _EngineTerminateException:
-                self._fire_event(Events.TERMINATE)
-
-            time_taken = time.time() - start_time
-            # time is available for handlers but must be updated after fire
-            self.state.times[Events.COMPLETED.name] = time_taken
-            handlers_start_time = time.time()
-            self._fire_event(Events.COMPLETED)
-            time_taken += time.time() - handlers_start_time
-            # update time wrt handlers
-            self.state.times[Events.COMPLETED.name] = time_taken
-            hours, mins, secs = _to_hours_mins_secs(time_taken)
-            self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
-
-        except BaseException as e:
-            self._dataloader_iter = None
-            self.logger.error(f"Engine run is terminating due to exception: {e}")
-            self._handle_exception(e)
-
-        self._dataloader_iter = None
-        return self.state
-
-    def _maybe_terminate_or_interrupt(self) -> Generator:
-        if self.should_terminate:
-            raise _EngineTerminateException()
-
-        if self.should_terminate_single_epoch:
-            raise _EngineTerminateSingleEpochException()
-
-        if self.should_interrupt:
-            self._fire_event(Events.INTERRUPT)
-            self.should_interrupt = False
-            yield self.state
-
-    def _run_once_on_dataset_as_gen(self) -> Generator[State, None, float]:
-        start_time = time.time()
-
-        # We need to setup iter_counter > 0 if we resume from an iteration
-        iter_counter = 0 if self._init_iter is None else self._init_iter
-        self._init_iter = None
-        should_exit = False
-        try:
-            if self._dataloader_iter is None:
-                raise RuntimeError(
-                    "Internal error, self._dataloader_iter is None. "
-                    "Please, file an issue if you encounter this error."
-                )
-
-            while True:
-                self.state.batch = self.state.output = None
-                try:
-                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
-                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
-                        self._fire_event(Events.GET_BATCH_STARTED)
-                        yield from self._maybe_terminate_or_interrupt()
-
-                    self.state.batch = next(self._dataloader_iter)
-                    self._fire_event(Events.GET_BATCH_COMPLETED)
-                    yield from self._maybe_terminate_or_interrupt()
-
-                    iter_counter += 1
-                    should_exit = False
-                except StopIteration:
-                    # Define self.state.epoch_length if it is not yet set
-                    if self.state.epoch_length is None:
-                        # Define epoch length and stop the epoch
-                        self.state.epoch_length = iter_counter
-                        if self.state.max_iters is not None:
-                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
-                        break
-
-                    # Should exit while loop if we can not iterate
-                    if should_exit:
-                        if not self._is_done(self.state):
-                            total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
-                                if self.state.max_epochs is not None
-                                else self.state.max_iters
-                            )
-
-                            warnings.warn(
-                                "Data iterator can not provide data anymore but required total number of "
-                                "iterations to run is not reached. "
-                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
-                            )
-                        break
-
-                    self._fire_event(Events.DATALOADER_STOP_ITERATION)
-                    yield from self._maybe_terminate_or_interrupt()
-
-                    self._setup_dataloader_iter()
-                    should_exit = True
-
-                    continue
-
-                self.state.iteration += 1
-                self._fire_event(Events.ITERATION_STARTED)
-                yield from self._maybe_terminate_or_interrupt()
-
-                self.state.output = self._process_function(self, self.state.batch)
-                self._fire_event(Events.ITERATION_COMPLETED)
-                yield from self._maybe_terminate_or_interrupt()
-
-                if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
-                    break
-
-                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
-                    self.should_terminate = True
-                    raise _EngineTerminateException()
-
-        except _EngineTerminateSingleEpochException:
-            self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
-            self.should_terminate_single_epoch = False
-            self._setup_dataloader_iter()
-
-        except _EngineTerminateException as e:
-            # we need to reraise this exception such that it is not handled
-            # as a general exception by the code below
-            raise e
-
-        except Exception as e:
-            self.logger.error(f"Current run is terminating due to exception: {e}")
-            self._handle_exception(e)
-
-        return time.time() - start_time
-
-    def _maybe_terminate_legacy(self) -> None:
-        if self.should_terminate:
-            raise _EngineTerminateException()
-
-        if self.should_terminate_single_epoch:
-            raise _EngineTerminateSingleEpochException()
-
-    def _internal_run_legacy(self) -> State:
-        # internal_run without generator for BC
-        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
-        self._init_timers(self.state)
-        try:
-            try:
-                start_time = time.time()
-                self._fire_event(Events.STARTED)
-                self._maybe_terminate_legacy()
-
-                while not self._is_done(self.state) and not self.should_terminate:
-                    self.state.epoch += 1
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_STARTED)
-                    epoch_time_taken = time.time() - handlers_start_time
-                    self._maybe_terminate_legacy()
-
-                    if self._dataloader_iter is None:
-                        self._setup_engine()
-
-                    epoch_time_taken += self._run_once_on_dataset_legacy()
-
-                    # time is available for handlers but must be updated after fire
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-
-                    handlers_start_time = time.time()
-                    self._fire_event(Events.EPOCH_COMPLETED)
-                    epoch_time_taken += time.time() - handlers_start_time
-                    # update time wrt handlers
-                    self.state.times[Events.EPOCH_COMPLETED.name] = epoch_time_taken
-                    self._maybe_terminate_legacy()
-
-                    hours, mins, secs = _to_hours_mins_secs(epoch_time_taken)
-                    self.logger.info(
-                        f"Epoch[{self.state.epoch}] Complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}"
-                    )
-
-            except _EngineTerminateException:
-                self._fire_event(Events.TERMINATE)
-
-            time_taken = time.time() - start_time
-            # time is available for handlers but must be updated after fire
-            self.state.times[Events.COMPLETED.name] = time_taken
-            handlers_start_time = time.time()
-            self._fire_event(Events.COMPLETED)
-            time_taken += time.time() - handlers_start_time
-            # update time wrt handlers
-            self.state.times[Events.COMPLETED.name] = time_taken
-            hours, mins, secs = _to_hours_mins_secs(time_taken)
-            self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
-
-        except BaseException as e:
-            self._dataloader_iter = None
-            self.logger.error(f"Engine run is terminating due to exception: {e}")
-            self._handle_exception(e)
-
-        self._dataloader_iter = None
-        return self.state
-
-    def _run_once_on_dataset_legacy(self) -> float:
-        start_time = time.time()
-
-        # We need to setup iter_counter > 0 if we resume from an iteration
-        iter_counter = 0 if self._init_iter is None else self._init_iter
-        self._init_iter = None
-        should_exit = False
-        try:
-            if self._dataloader_iter is None:
-                raise RuntimeError(
-                    "Internal error, self._dataloader_iter is None. "
-                    "Please, file an issue if you encounter this error."
-                )
-
-            while True:
-                self.state.batch = self.state.output = None
-                try:
-                    # Avoid Events.GET_BATCH_STARTED triggered twice when data iter is restarted
-                    if self.last_event_name != Events.DATALOADER_STOP_ITERATION:
-                        self._fire_event(Events.GET_BATCH_STARTED)
-                        self._maybe_terminate_legacy()
-
-                    self.state.batch = next(self._dataloader_iter)
-                    self._fire_event(Events.GET_BATCH_COMPLETED)
-                    self._maybe_terminate_legacy()
-
-                    iter_counter += 1
-                    should_exit = False
-                except StopIteration:
-                    # Define self.state.epoch_length if it is not yet set
-                    if self.state.epoch_length is None:
-                        # Define epoch length and stop the epoch
-                        self.state.epoch_length = iter_counter
-                        if self.state.max_iters is not None:
-                            self.state.max_epochs = math.ceil(self.state.max_iters / self.state.epoch_length)
-                        break
-
-                    # Should exit while loop if we can not iterate
-                    if should_exit:
-                        if not self._is_done(self.state):
-                            total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
-                                if self.state.max_epochs is not None
-                                else self.state.max_iters
-                            )
-
-                            warnings.warn(
-                                "Data iterator can not provide data anymore but required total number of "
-                                "iterations to run is not reached. "
-                                f"Current iteration: {self.state.iteration} vs Total iterations to run : {total_iters}"
-                            )
-                        break
-
-                    self._fire_event(Events.DATALOADER_STOP_ITERATION)
-                    self._maybe_terminate_legacy()
-
-                    self._setup_dataloader_iter()
-                    should_exit = True
-
-                    continue
-
-                self.state.iteration += 1
-                self._fire_event(Events.ITERATION_STARTED)
-                self._maybe_terminate_legacy()
-
-                self.state.output = self._process_function(self, self.state.batch)
-                self._fire_event(Events.ITERATION_COMPLETED)
-                self._maybe_terminate_legacy()
-
-                if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
-                    break
-
-                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
-                    self.should_terminate = True
-                    raise _EngineTerminateException()
-
-        except _EngineTerminateSingleEpochException:
-            self._fire_event(Events.TERMINATE_SINGLE_EPOCH, iter_counter=iter_counter)
-            self.should_terminate_single_epoch = False
-            self._setup_dataloader_iter()
-
-        except _EngineTerminateException as e:
-            # we need to reraise this exception such that it is not handled
-            # as a general exception by the code below
-            raise e
-
-        except Exception as e:
-            self.logger.error(f"Current run is terminating due to exception: {e}")
-            self._handle_exception(e)
-
-        return time.time() - start_time
+        """
+        self.state.dataloader = data
+        self._dataloader_iter = iter(self.state.dataloader)
 
 
 def _get_none_data_iter(size: int) -> Iterator:
