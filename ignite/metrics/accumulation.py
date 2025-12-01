@@ -182,7 +182,7 @@ class Average(VariableAccumulation):
                 f"{self.__class__.__name__} must have at least one example before it can be computed."
             )
 
-        return self.accumulator / self.num_examples
+        return self.accumulator // self.num_examples
 
 
 class GeometricAverage(VariableAccumulation):
