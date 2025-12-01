@@ -184,12 +184,6 @@ class ConfusionMatrix(Metric):
     @staticmethod
     def normalize(matrix: torch.Tensor, average: str) -> torch.Tensor:
         """Normalize given `matrix` with given `average`."""
-        if average == "recall":
-            return matrix / (matrix.sum(dim=1).unsqueeze(1) + 1e-15)
-        elif average == "precision":
-            return matrix / (matrix.sum(dim=0) + 1e-15)
-        else:
-            raise ValueError("Argument average should be one of 'samples', 'recall', 'precision'")
 
 
 def IoU(cm: ConfusionMatrix, ignore_index: Optional[int] = None) -> MetricsLambda:
