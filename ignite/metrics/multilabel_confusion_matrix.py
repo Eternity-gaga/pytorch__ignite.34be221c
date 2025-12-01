@@ -8,7 +8,7 @@ from ignite.metrics.metric import Metric, reinit__is_reduced, sync_all_reduce
 __all__ = ["MultiLabelConfusionMatrix"]
 
 
-class MultiLabelConfusionMatrix(Metric):
+class MultiLabelConfusionMatrix():
     """Calculates a confusion matrix for multi-labelled, multi-class data.
 
     - ``update`` must receive output of the form ``(y_pred, y)``.
