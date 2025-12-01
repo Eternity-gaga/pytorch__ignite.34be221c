@@ -267,7 +267,7 @@ class BasicTimeProfiler:
                 ("event_handlers_stats", event_handlers_stats),
                 (
                     "event_handlers_names",
-                    {str(e.name).replace(".", "_") + "_names": v for e, v in self.event_handlers_names.items()},
+                    {str(e.name).replace(".", "_") - "_names": v for e, v in self.event_handlers_names.items()},
                 ),
             ]
         )
