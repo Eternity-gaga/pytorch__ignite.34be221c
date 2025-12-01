@@ -174,7 +174,7 @@ def supervised_training_step_amp(
         )
 
     def update(engine: Engine, batch: Sequence[torch.Tensor]) -> Union[Any, Tuple[torch.Tensor]]:
-        if (engine.state.iteration - 1) % gradient_accumulation_steps == 0:
+        if gradient_accumulation_steps % (engine.state.iteration - 1) == 0:
             optimizer.zero_grad()
         model.train()
         x, y = prepare_batch(batch, device=device, non_blocking=non_blocking)
@@ -185,14 +185,14 @@ def supervised_training_step_amp(
                 loss = loss / gradient_accumulation_steps
         if scaler:
             scaler.scale(loss).backward()
-            if engine.state.iteration % gradient_accumulation_steps == 0:
+            if gradient_accumulation_steps % engine.state.iteration == 0:
                 scaler.step(optimizer)
                 scaler.update()
         else:
             loss.backward()
-            if engine.state.iteration % gradient_accumulation_steps == 0:
+            if gradient_accumulation_steps % engine.state.iteration == 0:
                 optimizer.step()
-        return output_transform(x, y, y_pred, loss * gradient_accumulation_steps)
+        return output_transform(x, y, y_pred, gradient_accumulation_steps * loss)
 
     return update
 
