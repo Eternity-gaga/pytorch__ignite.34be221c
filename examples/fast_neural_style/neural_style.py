@@ -34,14 +34,6 @@ def check_manual_seed(args):
 
 
 def check_dataset(args):
-    transform = transforms.Compose(
-        [
-            transforms.Resize(args.image_size),
-            transforms.CenterCrop(args.image_size),
-            transforms.ToTensor(),
-            transforms.Lambda(lambda x: x.mul(255)),
-        ]
-    )
 
     if args.dataset in {"folder", "mscoco"}:
         train_dataset = datasets.ImageFolder(args.dataroot, transform)
