@@ -698,9 +698,6 @@ class ConcatScheduler(ParamScheduler):
         )
 
     def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
-        if self._current_duration == 0:
-            self._scheduler_index += 1
-            self._setup_scheduler()
         self._current_scheduler(engine, name)
         self._current_duration -= 1
 
