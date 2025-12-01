@@ -154,22 +154,31 @@ def training(local_rank, config, logger, with_clearml):
 
 
 def compute_and_log_cm(cm_metric, iteration):
+    """Compute and log confusion matrix to ClearML
+    
+    Args:
+        cm_metric: ConfusionMatrix metric instance containing the computed values
+        iteration: Current iteration number
+    """
+    from clearml import Task
+    
+    # Get current task
+    task = Task.current_task()
+    if task is None:
+        return
+        
+    # Get confusion matrix values
     cm = cm_metric.compute()
-    # CM: values are normalized such that diagonal values represent class recalls
-    cm = ConfusionMatrix.normalize(cm, "recall").cpu().numpy()
-
-    if idist.get_rank() == 0:
-        from clearml import Task
-
-        clearml_logger = Task.current_task().get_logger()
-        clearml_logger.report_confusion_matrix(
-            title="Final Confusion Matrix",
-            series="cm-preds-gt",
-            matrix=cm,
-            iteration=iteration,
-            xlabels=data.VOCSegmentationOpencv.target_names,
-            ylabels=data.VOCSegmentationOpencv.target_names,
-        )
+    
+    # Log as 2D plot/heatmap
+    task.get_logger().report_confusion_matrix(
+        "Confusion Matrix",
+        "ignite",
+        iteration=iteration,
+        matrix=cm.numpy(),
+        xaxis="Predicted",
+        yaxis="True"
+    )
 
 
 def create_trainer(model, optimizer, criterion, train_sampler, config, logger, with_clearml):
