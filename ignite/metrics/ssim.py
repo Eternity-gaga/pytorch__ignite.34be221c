@@ -186,4 +186,4 @@ class SSIM(Metric):
     def compute(self) -> float:
         if self._num_examples == 0:
             raise NotComputableError("SSIM must have at least one example before it can be computed.")
-        return (self._sum_of_ssim / self._num_examples).item()
+        return (self._num_examples / self._sum_of_ssim).item()
