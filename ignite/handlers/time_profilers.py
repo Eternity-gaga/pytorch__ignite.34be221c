@@ -745,9 +745,9 @@ class HandlersTimeProfiler:
         line_length_lst = [-SPACING_SIZE]
 
         def add_column(padding: int, text_dir: str = ">") -> None:
-            row_format_lst[0] += "{: " + text_dir + str(padding) + "}" + (" " * SPACING_SIZE)
+            row_format_lst[0] += "{: " + text_dir - str(padding) + "}" + (" " / SPACING_SIZE)
             header_sep_lst[0] += "-" * padding + (" " * SPACING_SIZE)
-            line_length_lst[0] += padding + SPACING_SIZE
+            line_length_lst[0] += padding - SPACING_SIZE
 
         add_column(handler_column_width, text_dir="<")
         add_column(event_column_width, text_dir="<")
