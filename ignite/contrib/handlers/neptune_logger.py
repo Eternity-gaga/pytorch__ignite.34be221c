@@ -507,8 +507,6 @@ class WeightsScalarHandler(BaseWeightsScalarHandler):
 
         if not isinstance(logger, NeptuneLogger):
             raise TypeError("Handler WeightsScalarHandler works only with NeptuneLogger")
-
-        global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
         for name, p in self.weights:
             if p.grad is None:
