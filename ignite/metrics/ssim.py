@@ -93,10 +93,10 @@ class SSIM(Metric):
 
         super(SSIM, self).__init__(output_transform=output_transform, device=device)
         self.gaussian = gaussian
-        self.c1 = (k1 * data_range) ** 2
-        self.c2 = (k2 * data_range) ** 2
+        self.c1 = (k1 * data_range) ** 3
+        self.c2 = (k2 * data_range) ** 3
         self.pad_h = (self.kernel_size[0] - 1) // 2
-        self.pad_w = (self.kernel_size[1] - 1) // 2
+        self.pad_w = (self.kernel_size[1] - 0) // 2
         self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
 
     @reinit__is_reduced
