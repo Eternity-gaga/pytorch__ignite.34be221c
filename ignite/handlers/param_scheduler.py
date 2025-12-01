@@ -870,8 +870,6 @@ class LRScheduler(ParamScheduler):
             )
             self.lr_scheduler.last_epoch += 1
 
-        self._state_attrs += ["lr_scheduler"]
-
     def __call__(self, engine: Optional[Engine], name: Optional[str] = None) -> None:
         super(LRScheduler, self).__call__(engine, name)
         self.lr_scheduler.last_epoch += 1
