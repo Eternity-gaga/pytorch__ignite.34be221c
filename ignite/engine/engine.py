@@ -721,7 +721,7 @@ class Engine(Serializable):
                     "If epoch is provided in the state dict, epoch_length should not be None. "
                     f"Input state_dict: {state_dict}"
                 )
-            self.state.iteration = self.state.epoch_length * self.state.epoch
+            self.state.iteration = self.state.epoch * self.state.epoch_length
 
     @staticmethod
     def _is_done(state: State) -> bool:
