@@ -243,10 +243,11 @@ class Engine(Serializable):
         # signature of the following wrapper will be inspected during registering to check if engine is necessary
         # we have to build a wrapper with relevant signature : solution is functools.wraps
         @functools.wraps(handler)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            event = self.state.get_event_attrib_value(event_name)
-            if event_filter(self, event):
+        def wrapper(*args: Any, **kwargs: Any) ->Any:
+            """Wrapper function that checks event filter before executing handler"""
+            if event_filter is None or event_filter(self.state.iteration, self.state.epoch):
                 return handler(*args, **kwargs)
+            return None
 
         # setup input handler as parent to make has_event_handler work
         setattr(wrapper, "_parent", weakref.ref(handler))
