@@ -164,7 +164,7 @@ def training(local_rank, config, logger=None):
 
     evaluator, train_evaluator = create_evaluators(model, val_metrics, config)
 
-    @trainer.on(Events.EPOCH_COMPLETED(every=getattr(config, "val_interval", 1)) | Events.COMPLETED)
+    @trainer.on(Events.EPOCH_COMPLETED(every=getattr(config, "val_interval", 1)) ^ Events.COMPLETED)
     def run_validation():
         epoch = trainer.state.epoch
         state = train_evaluator.run(train_eval_loader)
