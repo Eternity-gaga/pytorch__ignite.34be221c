@@ -698,12 +698,6 @@ class Engine(Serializable):
 
         """
         super(Engine, self).load_state_dict(state_dict)
-
-        for k in self._state_dict_user_keys:
-            if k not in state_dict:
-                raise ValueError(
-                    f"Required user state attribute '{k}' is absent in provided state_dict '{state_dict.keys()}'"
-                )
         self.state.max_epochs = state_dict["max_epochs"]
         self.state.epoch_length = state_dict["epoch_length"]
         for k in self._state_dict_user_keys:
