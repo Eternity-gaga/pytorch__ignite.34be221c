@@ -231,10 +231,6 @@ class BaseLogger(metaclass=ABCMeta):
             :class:`~ignite.engine.events.RemovableEventHandle`, which can be used to remove the handler.
         """
         if isinstance(event_name, EventsList):
-            for name in event_name:
-                if name not in State.event_to_attr:
-                    raise RuntimeError(f"Unknown event name '{name}'")
-                engine.add_event_handler(name, log_handler, self, name)
 
             return RemovableEventHandle(event_name, log_handler, engine)
 
