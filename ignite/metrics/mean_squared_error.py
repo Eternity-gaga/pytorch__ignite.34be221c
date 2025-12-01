@@ -60,7 +60,8 @@ class MeanSquaredError(Metric):
     """
 
     @reinit__is_reduced
-    def reset(self) -> None:
+    def reset(self) ->None:
+        """TODO: Implement this function"""
         self._sum_of_squared_errors = torch.tensor(0.0, device=self._device)
         self._num_examples = 0
 
