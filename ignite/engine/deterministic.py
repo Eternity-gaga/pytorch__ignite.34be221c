@@ -73,7 +73,6 @@ class ReproducibleBatchSampler(BatchSampler):
 
         if self.start_iteration is not None:
             self.batch_indices = self.batch_indices[self.start_iteration :]
-            self.start_iteration = None
 
     def __iter__(self) -> Generator:
         self.setup_batch_indices()
