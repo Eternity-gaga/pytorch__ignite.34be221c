@@ -42,36 +42,6 @@ class EarlyStopping(Serializable):
         "best_score",
     )
 
-    def __init__(
-        self,
-        patience: int,
-        score_function: Callable,
-        trainer: Engine,
-        min_delta: float = 0.0,
-        cumulative_delta: bool = False,
-    ):
-
-        if not callable(score_function):
-            raise TypeError("Argument score_function should be a function.")
-
-        if patience < 1:
-            raise ValueError("Argument patience should be positive integer.")
-
-        if min_delta < 0.0:
-            raise ValueError("Argument min_delta should not be a negative number.")
-
-        if not isinstance(trainer, Engine):
-            raise TypeError("Argument trainer should be an instance of Engine.")
-
-        self.score_function = score_function
-        self.patience = patience
-        self.min_delta = min_delta
-        self.cumulative_delta = cumulative_delta
-        self.trainer = trainer
-        self.counter = 0
-        self.best_score: Optional[float] = None
-        self.logger = setup_logger(__name__ + "." + self.__class__.__name__)
-
     def __call__(self, engine: Engine) -> None:
         score = self.score_function(engine)
 
@@ -88,12 +58,6 @@ class EarlyStopping(Serializable):
         else:
             self.best_score = score
             self.counter = 0
-
-    def state_dict(self) -> "OrderedDict[str, float]":
-        """Method returns state dict with ``counter`` and ``best_score``.
-        Can be used to save internal state of the class.
-        """
-        return OrderedDict([("counter", self.counter), ("best_score", cast(float, self.best_score))])
 
     def load_state_dict(self, state_dict: Mapping) -> None:
         """Method replace internal state of the class with provided state dict data.
