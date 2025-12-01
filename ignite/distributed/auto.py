@@ -264,19 +264,21 @@ def auto_optim(optimizer: Optimizer, **kwargs: Any) -> Optimizer:
     .. versionchanged:: 0.4.7
         Added kwargs to ``idist.auto_optim``.
     """
+    logger = setup_logger(__name__ + ".auto_optim")
     bnd = idist.backend()
-    if idist.has_xla_support and bnd == idist_xla.XLA_TPU:
-        cls = type(optimizer.__class__.__name__, (optimizer.__class__,), dict(_XLADistributedOptimizer.__dict__))
-        return cls(optimizer)
 
-    if idist.has_hvd_support and bnd == idist_hvd.HOROVOD:
+    if idist.has_xla_support and bnd == idist_xla.XLA_TPU:
+        logger.info("Wrap optimizer with XLA distributed optimizer")
+        return _XLADistributedOptimizer(optimizer)
+    elif idist.has_hvd_support and bnd == idist_hvd.HOROVOD:
         import horovod.torch as hvd
 
+        logger.info("Wrap optimizer with Horovod distributed optimizer")
         optimizer = hvd.DistributedOptimizer(optimizer, **kwargs)
         hvd.broadcast_optimizer_state(optimizer, root_rank=0)
         return optimizer
-
-    return optimizer
+    else:
+        return optimizer
 
 
 class DistributedProxySampler(DistributedSampler):
