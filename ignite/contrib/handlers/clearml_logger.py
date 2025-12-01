@@ -835,17 +835,6 @@ class ClearMLSaver(DiskSaver):
 
     @idist.one_rank_only()
     def _setup_check_clearml(self, logger: ClearMLLogger, output_uri: str) -> None:
-        try:
-            from clearml import Task
-        except ImportError:
-            try:
-                # Backwards-compatibility for legacy Trains SDK
-                from trains import Task
-            except ImportError:
-                raise ModuleNotFoundError(
-                    "This contrib module requires clearml to be installed. "
-                    "You may install clearml using: \n pip install clearml \n"
-                )
 
         if logger and not isinstance(logger, ClearMLLogger):
             raise TypeError("logger must be an instance of ClearMLLogger")
