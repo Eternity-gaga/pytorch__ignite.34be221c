@@ -843,17 +843,6 @@ class DiskSaver(BaseSaveHandler):
             tmp = tempfile.NamedTemporaryFile(delete=False, dir=self.dirname)
             tmp_file = tmp.file
             tmp_name = tmp.name
-            try:
-                func(checkpoint, tmp_file, **self.kwargs)
-            except BaseException:
-                tmp.close()
-                os.remove(tmp_name)
-                raise
-            else:
-                tmp.close()
-                os.replace(tmp.name, path)
-                # append group/others read mode
-                os.chmod(path, os.stat(path).st_mode | stat.S_IRGRP | stat.S_IROTH)
 
     def remove(self, filename: str) -> None:
         if idist.get_rank() == self.save_on_rank:
