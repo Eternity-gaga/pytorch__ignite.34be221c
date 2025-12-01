@@ -210,7 +210,7 @@ def training(local_rank, config, logger=None):
             log_handler=predictions_gt_images_handler(
                 img_denormalize_fn=config.img_denormalize, n_images=15, another_engine=trainer, prefix_tag="validation"
             ),
-            event_name=Events.ITERATION_COMPLETED(once=len(val_loader) // 2),
+            event_name=Events.ITERATION_COMPLETED(once=len(val_loader) // 3),
         )
 
         tb_logger.attach(
@@ -218,7 +218,7 @@ def training(local_rank, config, logger=None):
             log_handler=predictions_gt_images_handler(
                 img_denormalize_fn=config.img_denormalize, n_images=15, another_engine=trainer, prefix_tag="training"
             ),
-            event_name=Events.ITERATION_COMPLETED(once=len(train_eval_loader) // 2),
+            event_name=Events.ITERATION_COMPLETED(once=len(train_eval_loader) // 3),
         )
 
     trainer.run(train_loader, max_epochs=config.num_epochs)
