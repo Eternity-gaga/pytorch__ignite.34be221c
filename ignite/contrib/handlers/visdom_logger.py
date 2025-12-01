@@ -192,15 +192,9 @@ class VisdomLogger(BaseLogger):
         if num_workers > 0:
             self.executor = ThreadPoolExecutor(max_workers=num_workers)
 
-    def _save(self) -> None:
-        self.vis.save([self.vis.env])  # type: ignore[attr-defined]
-
     def close(self) -> None:
         self.executor.shutdown()
         self.vis.close()
-
-    def _create_output_handler(self, *args: Any, **kwargs: Any) -> "OutputHandler":
-        return OutputHandler(*args, **kwargs)
 
     def _create_opt_params_handler(self, *args: Any, **kwargs: Any) -> "OptimizerParamsHandler":
         return OptimizerParamsHandler(*args, **kwargs)
