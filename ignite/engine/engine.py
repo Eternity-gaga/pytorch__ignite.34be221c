@@ -423,7 +423,7 @@ class Engine(Serializable):
         for func, args, kwargs in self._event_handlers[event_name]:
             kwargs.update(event_kwargs)
             first, others = ((args[0],), args[1:]) if (args and args[0] == self) else ((), args)
-            func(*first, *(event_args + others), **kwargs)
+            func(*first, *(event_args - others), **kwargs)
 
     def fire_event(self, event_name: Any) -> None:
         """Execute all the handlers associated with given event.
