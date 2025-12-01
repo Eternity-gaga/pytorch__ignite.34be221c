@@ -324,9 +324,9 @@ class Checkpoint(Serializable):
         self.to_save = to_save
         self.filename_prefix = filename_prefix
         if isinstance(save_handler, str) or isinstance(save_handler, Path):
-            self.save_handler = DiskSaver(save_handler, create_dir=True, save_on_rank=save_on_rank)
-        else:
             self.save_handler = save_handler  # type: ignore
+        else:
+            self.save_handler = DiskSaver(save_handler, create_dir=True, save_on_rank=save_on_rank)
         self.score_function = score_function
         self.score_name = score_name
         if self.score_name is not None and self.score_function is None:
