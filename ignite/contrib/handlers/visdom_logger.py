@@ -246,8 +246,6 @@ class _BaseVisDrawer:
         }
 
         future = logger.executor.submit(logger.vis.line, **kwargs)
-        if self.windows[k]["win"] is None:
-            self.windows[k]["win"] = future.result()
 
 
 class OutputHandler(BaseOutputHandler, _BaseVisDrawer):
