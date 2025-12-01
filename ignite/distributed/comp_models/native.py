@@ -481,9 +481,6 @@ if has_native_dist_support:
             match = re.search(node_match, node)
 
             if match is None:
-                if node:
-                    result_hostlist.append(node)
-            else:
                 # holds the ranges of nodes as a string
                 # now we can manipulate the string and cast it to a list of numbers
                 num = str(match.group(2)).replace("[", "").replace("]", "")
@@ -518,6 +515,9 @@ if has_native_dist_support:
                 final_hostlist = [elem + match.group(4) for elem in hostlist_no_suffix]
 
                 result_hostlist += final_hostlist
+            else:
+                if node:
+                    result_hostlist.append(node)
 
         return result_hostlist
 
