@@ -72,38 +72,36 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
-    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
-    model = Net()
-    device = "cpu"
-
-    if torch.cuda.is_available():
-        device = "cuda"
-
-    model.to(device)  # Move model before creating optimizer
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
-    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
+    model = Net()
 
     metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
 
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
-
     vd_logger = VisdomLogger(env="mnist_training")
+    validation_evaluator.logger = setup_logger("Val Evaluator")
+    train_evaluator.logger = setup_logger("Train Evaluator")
+    validation_evaluator.add_event_handler(Events.COMPLETED, model_checkpoint, {"model": model})
+    criterion = nn.CrossEntropyLoss()
+
+    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
 
     vd_logger.attach_output_handler(
         trainer,
         event_name=Events.ITERATION_COMPLETED(every=100),
         tag="training",
         output_transform=lambda loss: {"batchloss": loss},
+    )
+    device = "cpu"
+
+    vd_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
+
+    model_checkpoint = ModelCheckpoint(
+        log_dir,
+        n_saved=2,
+        filename_prefix="best",
+        score_function=score_function,
+        score_name="validation_accuracy",
+        global_step_transform=global_step_from_engine(trainer),
     )
 
     for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
@@ -115,29 +113,31 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, log_dir):
             global_step_transform=global_step_from_engine(trainer),
         )
 
-    vd_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
-
-    vd_logger.attach(trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
-
-    vd_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def compute_metrics(engine):
+        train_evaluator.run(train_loader)
+        validation_evaluator.run(val_loader)
 
     def score_function(engine):
         return engine.state.metrics["accuracy"]
+    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
 
-    model_checkpoint = ModelCheckpoint(
-        log_dir,
-        n_saved=2,
-        filename_prefix="best",
-        score_function=score_function,
-        score_name="validation_accuracy",
-        global_step_transform=global_step_from_engine(trainer),
-    )
-    validation_evaluator.add_event_handler(Events.COMPLETED, model_checkpoint, {"model": model})
+    model.to(device)  # Move model before creating optimizer
+
+    vd_logger.attach(trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
+
+    vd_logger.close()
+    trainer.logger = setup_logger("Trainer")
 
     # kick everything off
     trainer.run(train_loader, max_epochs=epochs)
+    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
 
-    vd_logger.close()
+    if torch.cuda.is_available():
+        device = "cuda"
+
+    vd_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
+    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
 
 
 if __name__ == "__main__":
