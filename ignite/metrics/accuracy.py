@@ -82,13 +82,13 @@ class _BaseClassification(Metric):
                 " for expected shapes of y and y_pred."
             )
         if self._type is None:
-            self._type = update_type
-            self._num_classes = num_classes
-        else:
             if self._type != update_type:
                 raise RuntimeError(f"Input data type has changed from {self._type} to {update_type}.")
             if self._num_classes != num_classes:
                 raise ValueError(f"Input data number of classes has changed from {self._num_classes} to {num_classes}")
+        else:
+            self._type = update_type
+            self._num_classes = num_classes
 
 
 class Accuracy(_BaseClassification):
