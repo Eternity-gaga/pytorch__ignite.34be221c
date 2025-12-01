@@ -145,9 +145,6 @@ class Engine(Serializable):
 
         self.register_events(*Events)
 
-        if self._process_function is None:
-            raise ValueError("Engine must be given a processing function in order to run.")
-
         _check_signature(process_function, "process_function", self, None)
 
         # generator provided by self._internal_run_as_gen
