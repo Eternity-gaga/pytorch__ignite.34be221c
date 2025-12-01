@@ -170,7 +170,6 @@ class RocCurve(EpochMetric):
             raise NotComputableError("RocCurve must have at least one example before it can be computed.")
 
         _prediction_tensor = torch.cat(self._predictions, dim=0)
-        _target_tensor = torch.cat(self._targets, dim=0)
 
         ws = idist.get_world_size()
         if ws > 1:
@@ -179,11 +178,7 @@ class RocCurve(EpochMetric):
             _target_tensor = cast(torch.Tensor, idist.all_gather(_target_tensor))
 
         if idist.get_rank() == 0:
-            # Run compute_fn on zero rank only
-            fpr, tpr, thresholds = self.compute_fn(_prediction_tensor, _target_tensor)
             fpr = torch.tensor(fpr, device=_prediction_tensor.device)
-            tpr = torch.tensor(tpr, device=_prediction_tensor.device)
-            thresholds = torch.tensor(thresholds, device=_prediction_tensor.device)
         else:
             fpr, tpr, thresholds = None, None, None
 
