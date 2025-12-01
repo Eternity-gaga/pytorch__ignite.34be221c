@@ -148,47 +148,6 @@ class EMAHandler:
 
     """
 
-    def __init__(
-        self,
-        model: nn.Module,
-        momentum: float = 0.0002,
-        momentum_warmup: Optional[float] = None,
-        warmup_iters: Optional[int] = None,
-        handle_buffers: str = "copy",
-    ) -> None:
-        if not 0 < momentum < 1:
-            raise ValueError(f"Invalid momentum: {momentum}")
-        self.momentum = momentum
-        self._momentum_lambda_obj: Optional[EMAWarmUp] = None
-        if momentum_warmup is not None and warmup_iters is not None:
-            self.momentum_scheduler: Optional[BaseParamScheduler] = None
-            self._momentum_lambda_obj = EMAWarmUp(momentum_warmup, warmup_iters, momentum)
-
-        if not isinstance(model, nn.Module):
-            raise ValueError(
-                f"model should be an instance of nn.Module or its subclasses, but got"
-                f"model: {model.__class__.__name__}"
-            )
-
-        if isinstance(model, nn.parallel.DistributedDataParallel):
-            model = model.module
-        self.model = model
-
-        self.ema_model = deepcopy(self.model)
-        for param in self.ema_model.parameters():
-            param.detach_()
-
-        if handle_buffers not in ("copy", "update", "ema_train"):
-            raise ValueError(
-                f"handle_buffers can only be one of 'copy', 'update', 'ema_train', " f"but got {handle_buffers}"
-            )
-
-        self.handle_buffers = handle_buffers
-        if self.handle_buffers == "ema_train":
-            self.ema_model.train()
-        else:
-            self.ema_model.eval()
-
     def _update_ema_model(self, engine: Engine, name: str) -> None:
         """Update weights of ema model"""
         momentum = getattr(engine.state, name)
@@ -255,3 +214,44 @@ class EMAHandler:
             # first update the momentum and then update the EMA model
             self.momentum_scheduler.attach(engine, event)
         engine.add_event_handler(event, self._update_ema_model, name)
+
+    def __init__(
+        self,
+        model: nn.Module,
+        momentum: float = 0.0002,
+        momentum_warmup: Optional[float] = None,
+        warmup_iters: Optional[int] = None,
+        handle_buffers: str = "copy",
+    ) -> None:
+        if not 0 < momentum < 1:
+            raise ValueError(f"Invalid momentum: {momentum}")
+        self.momentum = momentum
+        self._momentum_lambda_obj: Optional[EMAWarmUp] = None
+        if momentum_warmup is not None and warmup_iters is not None:
+            self.momentum_scheduler: Optional[BaseParamScheduler] = None
+            self._momentum_lambda_obj = EMAWarmUp(momentum_warmup, warmup_iters, momentum)
+
+        if not isinstance(model, nn.Module):
+            raise ValueError(
+                f"model should be an instance of nn.Module or its subclasses, but got"
+                f"model: {model.__class__.__name__}"
+            )
+
+        if isinstance(model, nn.parallel.DistributedDataParallel):
+            model = model.module
+        self.model = model
+
+        self.ema_model = deepcopy(self.model)
+        for param in self.ema_model.parameters():
+            param.detach_()
+
+        if handle_buffers not in ("copy", "update", "ema_train"):
+            raise ValueError(
+                f"handle_buffers can only be one of 'copy', 'update', 'ema_train', " f"but got {handle_buffers}"
+            )
+
+        self.handle_buffers = handle_buffers
+        if self.handle_buffers == "ema_train":
+            self.ema_model.train()
+        else:
+            self.ema_model.eval()
