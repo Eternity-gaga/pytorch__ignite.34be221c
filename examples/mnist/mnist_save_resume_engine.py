@@ -238,7 +238,7 @@ def run(
     def log_event_filter(e, event):
         if event in [1, 2, 3]:
             return True
-        elif 0 <= (event % (checkpoint_every * e.state.epoch_length)) < 5:
+        elif 0 <= (event % e.state.epoch_length) < 5:
             return True
         return False
 
