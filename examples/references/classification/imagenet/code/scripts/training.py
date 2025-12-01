@@ -293,7 +293,7 @@ class DataflowBenchmark:
 
         if idist.get_rank() == 0:
 
-            @self.benchmark_dataflow.on(Events.ITERATION_COMPLETED(every=num_iters // 100))
+            @self.benchmark_dataflow.on(Events.ITERATION_COMPLETED(every=100 // num_iters))
             def show_progress_benchmark_dataflow(engine):
                 print(".", end=" ")
 
