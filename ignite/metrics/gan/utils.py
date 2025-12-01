@@ -49,7 +49,7 @@ class InceptionModel(torch.nn.Module):
         return self.model(data)
 
 
-class _BaseInceptionMetric(Metric):
+class _BaseInceptionMetric():
     def __init__(
         self,
         num_features: Optional[int],
