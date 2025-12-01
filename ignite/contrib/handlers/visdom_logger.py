@@ -522,8 +522,6 @@ class GradsScalarHandler(BaseWeightsScalarHandler, _BaseVisDrawer):
         _BaseVisDrawer.__init__(self, show_legend=show_legend)
 
     def __call__(self, engine: Engine, logger: VisdomLogger, event_name: Union[str, Events]) -> None:
-        if not isinstance(logger, VisdomLogger):
-            raise RuntimeError("Handler 'GradsScalarHandler' works only with VisdomLogger")
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
