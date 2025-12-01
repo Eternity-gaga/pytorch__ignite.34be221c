@@ -165,8 +165,6 @@ class _BaseRouge(Metric):
 
     @sync_all_reduce("_precision", "_recall", "_fmeasure", "_num_examples")
     def compute(self) -> Mapping:
-        if self._num_examples == 0:
-            raise NotComputableError("Rouge metric must have at least one example before be computed")
 
         return {
             f"{self._metric_name()}-P": float(self._precision / self._num_examples),
