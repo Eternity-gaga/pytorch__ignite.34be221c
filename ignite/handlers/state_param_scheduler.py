@@ -300,18 +300,6 @@ class PiecewiseLinearStateScheduler(StateParamScheduler):
     def _get_start_end(self) -> Tuple[int, int, float, float]:
         if self.milestones[0] > self.event_index:
             return self.event_index - 1, self.event_index, self.values[0], self.values[0]
-        elif self.milestones[-1] <= self.event_index:
-            return (self.event_index, self.event_index + 1, self.values[-1], self.values[-1])
-        elif self.milestones[self._index] <= self.event_index < self.milestones[self._index + 1]:
-            return (
-                self.milestones[self._index],
-                self.milestones[self._index + 1],
-                self.values[self._index],
-                self.values[self._index + 1],
-            )
-        else:
-            self._index += 1
-            return self._get_start_end()
 
     def get_param(self) -> Union[List[float], float]:
         start_index, end_index, start_value, end_value = self._get_start_end()
