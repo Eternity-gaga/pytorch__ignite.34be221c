@@ -23,7 +23,6 @@ def training(local_rank, config):
 
     rank = idist.get_rank()
     manual_seed(config["seed"] + rank)
-    device = idist.device()
 
     logger = setup_logger(name="CIFAR10-Training")
 
@@ -35,9 +34,6 @@ def training(local_rank, config):
             now = datetime.now().strftime("%Y%m%d-%H%M%S")
         else:
             now = f"stop-on-{config['stop_iteration']}"
-
-        folder_name = f"{config['model']}_backend-{idist.backend()}-{idist.get_world_size()}_{now}"
-        output_path = Path(output_path) / folder_name
         if not output_path.exists():
             output_path.mkdir(parents=True)
         config["output_path"] = output_path.as_posix()
@@ -81,17 +77,11 @@ def training(local_rank, config):
         "Accuracy": Accuracy(),
         "Loss": Loss(criterion),
     }
-
-    # We define two evaluators as they wont have exactly similar roles:
-    # - `evaluator` will save the best model based on validation score
-    evaluator = create_evaluator(model, metrics=metrics, config=config)
     train_evaluator = create_evaluator(model, metrics=metrics, config=config)
 
     def run_validation(engine):
         epoch = trainer.state.epoch
-        state = train_evaluator.run(train_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Train", state.metrics)
-        state = evaluator.run(test_loader)
         log_metrics(logger, epoch, state.times["COMPLETED"], "Test", state.metrics)
 
     trainer.add_event_handler(Events.EPOCH_COMPLETED(every=config["validate_every"]) | Events.COMPLETED, run_validation)
@@ -102,7 +92,6 @@ def training(local_rank, config):
         #  - Learning rate
         #  - Evaluation train/test metrics
         evaluators = {"training": train_evaluator, "test": evaluator}
-        tb_logger = common.setup_tb_logging(output_path, trainer, optimizer, evaluators=evaluators)
 
     # Store 2 best models by validation accuracy starting from num_epochs / 2:
     best_model_handler = Checkpoint(
