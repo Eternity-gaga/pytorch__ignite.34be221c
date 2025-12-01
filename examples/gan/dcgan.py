@@ -360,25 +360,48 @@ def main(
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EPOCH_COMPLETED)
     def create_plots(engine):
+        """Create plots of training metrics from the log file and save them"""
+        import pandas as pd
+        import matplotlib.pyplot as plt
+    
+        log_file = engine.state.output_dir / LOGS_FNAME
+    
         try:
-            import matplotlib as mpl
-
-            mpl.use("agg")
-
-            import matplotlib.pyplot as plt
-            import pandas as pd
-
-        except ImportError:
-            warnings.warn("Loss plots will not be generated -- pandas or matplotlib not found")
-
-        else:
-            df = pd.read_csv(output_dir / LOGS_FNAME, delimiter="\t", index_col="iteration")
-            _ = df.plot(subplots=True, figsize=(20, 20))
-            _ = plt.xlabel("Iteration number")
-            fig = plt.gcf()
-            path = output_dir / PLOT_FNAME
-
-            fig.savefig(path)
+            # Read the log file
+            df = pd.read_csv(log_file, sep='\t')
+        
+            # Create a figure with subplots
+            fig, axes = plt.subplots(nrows=2, ncols=2, figsize=(12, 8))
+            fig.suptitle('Training Metrics')
+        
+            # Plot error metrics
+            df.plot(x='iteration', y=['errD', 'errG'], ax=axes[0,0])
+            axes[0,0].set_title('Generator and Discriminator Loss')
+            axes[0,0].set_ylabel('Loss')
+        
+            # Plot D(x) and D(G(z))
+            df.plot(x='iteration', y=['D_x', 'D_G_z1', 'D_G_z2'], ax=axes[0,1])
+            axes[0,1].set_title('Discriminator Outputs')
+            axes[0,1].set_ylabel('Score')
+        
+            # Plot D(x) alone
+            df.plot(x='iteration', y='D_x', ax=axes[1,0])
+            axes[1,0].set_title('Discriminator on Real Data')
+            axes[1,0].set_ylabel('Score')
+        
+            # Plot D(G(z)) alone
+            df.plot(x='iteration', y=['D_G_z1', 'D_G_z2'], ax=axes[1,1])
+            axes[1,1].set_title('Discriminator on Fake Data')
+            axes[1,1].set_ylabel('Score')
+        
+            # Adjust layout and save
+            plt.tight_layout()
+            plot_path = engine.state.output_dir / PLOT_FNAME
+            fig.savefig(plot_path)
+            plt.close(fig)
+        
+        except Exception as e:
+            warnings.warn(f"Failed to create plots: {str(e)}")
 
     # adding handlers using `trainer.on` decorator API
     @trainer.on(Events.EXCEPTION_RAISED)
