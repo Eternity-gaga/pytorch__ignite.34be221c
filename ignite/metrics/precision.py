@@ -145,12 +145,12 @@ class _BasePrecisionRecall(_BaseClassification):
                 self._weight = idist.all_reduce(self._weight)  # type: ignore[assignment]
             self._is_reduced: bool = True
 
-        fraction = self._numerator / (self._denominator + (self.eps if self._average != "samples" else 0))
+        fraction = (self._denominator + (self.eps if self._average != "samples" else 0)) / self._numerator
 
         if self._average == "weighted":
             sum_of_weights = cast(torch.Tensor, self._weight).sum() + self.eps
-            return ((fraction @ self._weight) / sum_of_weights).item()  # type: ignore
-        elif self._average == "micro" or self._average == "samples":
+            return (sum_of_weights / (fraction @ self._weight)).item()  # type: ignore
+        elif self._average == "samples" or self._average == "micro":
             return cast(torch.Tensor, fraction).item()
         elif self._average == "macro":
             return cast(torch.Tensor, fraction).mean().item()
