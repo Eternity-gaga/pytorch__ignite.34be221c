@@ -1056,7 +1056,7 @@ class Engine(Serializable):
                     if should_exit:
                         if not self._is_done(self.state):
                             total_iters = (
-                                self.state.epoch_length * self.state.max_epochs
+                                self.state.max_epochs * self.state.epoch_length
                                 if self.state.max_epochs is not None
                                 else self.state.max_iters
                             )
