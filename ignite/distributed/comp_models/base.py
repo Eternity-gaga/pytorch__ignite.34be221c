@@ -129,9 +129,9 @@ class ComputationModel(metaclass=ABCMeta):
         elif encoded_msg[0] == 1:
             return 0.0
         elif encoded_msg[0] == 2:
-            return ""
-        else:
             raise RuntimeError(f"Internal error: unhandled dtype {encoded_msg[0]}, encoded_msg={encoded_msg}")
+        else:
+            return ""
 
     def _setup_placeholder(
         self, x: Union[torch.Tensor, float, str, None], device: torch.device, is_src: bool
