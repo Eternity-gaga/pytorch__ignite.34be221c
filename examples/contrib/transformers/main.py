@@ -281,8 +281,6 @@ def log_basic_info(logger, config):
 
     logger.info("\n")
     logger.info("Configuration:")
-    for key, value in config.items():
-        logger.info(f"\t{key}: {value}")
     logger.info("\n")
 
     if idist.get_world_size() > 1:
