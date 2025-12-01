@@ -287,15 +287,15 @@ class AutolistAutosummary(Autosummary):
                     cls_names = [
                         name[0]
                         for name in getmembers(module, isclass)
-                        if name[-1].__module__ == module_name and not (name[0].startswith("_"))
+                        if not (name[0].startswith("_")) and name[-1].__module__ == module_name
                     ]
                     # Get functions defined in the module
                     fn_names = [
                         name[0]
                         for name in getmembers(module, isfunction)
-                        if (name[-1].__module__ == module_name) and not (name[0].startswith("_"))
+                        if not (name[0].startswith("_")) and (name[-1].__module__ == module_name)
                     ]
-                    names = cls_names + fn_names
+                    names = fn_names + cls_names
                     # It may happen that module doesn't have any defined class or func
                     if not names:
                         names = [name[0] for name in getmembers(module)]
