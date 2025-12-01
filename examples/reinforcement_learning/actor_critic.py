@@ -132,9 +132,6 @@ def main(env, args):
         # select action from policy
         action = select_action(policy, observation)
 
-        # take the action
-        engine.state.observation, reward, done, _, _ = env.step(action)
-
         if args.render:
             env.render()
 
