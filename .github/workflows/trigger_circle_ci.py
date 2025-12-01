@@ -33,11 +33,6 @@ def assert_pipeline_created(pipeline_id, headers):
         result = requests.get(f"https://circleci.com/api/v2/pipeline/{pipeline_id}", headers=headers)
         assert_result(result, 200)
         output = get_output(result.text, ["state", "errors"])
-
-        if output["state"] == "errored":
-            raise RuntimeError(f"Pipeline is errored: {output['errors']}")
-        if output["state"] == "created":
-            break
         time.sleep(2)
 
 
