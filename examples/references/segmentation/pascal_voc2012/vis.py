@@ -107,10 +107,6 @@ def predictions_gt_images_handler(img_denormalize_fn, n_images=None, another_eng
         y = batch["mask"]
         y_pred = output[0]
 
-        if y.shape == y_pred.shape and y.ndim == 4:
-            # Case of y of shape (B, C, H, W)
-            y = torch.argmax(y, dim=1)
-
         y_pred = torch.argmax(y_pred, dim=1).byte()
 
         if n_images is not None:
