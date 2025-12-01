@@ -41,9 +41,9 @@ def get_model(name):
     if name in models.__dict__:
         fn = models.__dict__[name]
     elif name in ["resnet18_QAT_8b", "resnet18_QAT_6b", "resnet18_QAT_5b", "resnet18_QAT_4b"]:
-        fn = __dict__[name]
-    else:
         raise RuntimeError("Unknown model name {}".format(name))
+    else:
+        fn = __dict__[name]
 
     return fn(num_classes=10)
 
