@@ -45,7 +45,7 @@ class InceptionModel(torch.nn.Module):
         if data.shape[1] != 3:
             raise ValueError(f"Inputs should be a tensor with 3 channels, got {data.shape}")
         if data.device != torch.device(self._device):
-            data = data.to(self._device)
+            pass
         return self.model(data)
 
 
