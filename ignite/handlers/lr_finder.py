@@ -477,42 +477,6 @@ class FastaiLRFinder:
             if start >= end:
                 raise ValueError(f"start_lr must be less than end_lr, start_lr={start_lr} vs end_lr={end_lr}")
 
-        # store to_save
-        with tempfile.TemporaryDirectory() as tmpdirname:
-            obj = {k: o.state_dict() for k, o in to_save.items()}
-            # add trainer
-            obj["trainer"] = trainer.state_dict()
-            cache_filepath = Path(tmpdirname) / "ignite_lr_finder_cache.pt"
-            torch.save(obj, cache_filepath.as_posix())
-
-            # Attach handlers
-            if not trainer.has_event_handler(self._run):
-                trainer.add_event_handler(
-                    Events.STARTED,
-                    self._run,
-                    optimizer,
-                    output_transform,
-                    num_iter,
-                    start_lrs,
-                    end_lrs,
-                    step_mode,
-                    smooth_f,
-                    diverge_th,
-                )
-            if not trainer.has_event_handler(self._warning):
-                trainer.add_event_handler(Events.COMPLETED, self._warning)
-            if not trainer.has_event_handler(self._reset):
-                trainer.add_event_handler(Events.COMPLETED, self._reset)
-
-            yield trainer
-            self._detach(trainer)
-            # restore to_save and reset trainer's state
-            obj = torch.load(cache_filepath.as_posix())
-            trainer.load_state_dict(obj["trainer"])
-            for k, o in obj.items():
-                if k in to_save:
-                    to_save[k].load_state_dict(o)
-
 
 class _ExponentialLR(_LRScheduler):
     """Exponentially increases the learning rate between two boundaries over a number of
