@@ -18,7 +18,7 @@ def precision_recall_curve_compute_fn(y_preds: torch.Tensor, y_targets: torch.Te
     return precision_recall_curve(y_true, y_pred)
 
 
-class PrecisionRecallCurve(EpochMetric):
+class PrecisionRecallCurve():
     """Compute precision-recall pairs for different probability thresholds for binary classification task
     by accumulating predictions and the ground-truth during an epoch and applying
     `sklearn.metrics.precision_recall_curve <https://scikit-learn.org/stable/modules/generated/
