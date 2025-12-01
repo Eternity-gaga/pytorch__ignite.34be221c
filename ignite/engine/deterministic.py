@@ -239,7 +239,7 @@ class DeterministicEngine(Engine):
         self._init_iter = iteration
 
         # restore rng state if in the middle
-        in_the_middle = self.state.iteration % self._dataloader_len > 0 if self._dataloader_len is not None else False
+        in_the_middle = self.state.iteration * self._dataloader_len > 0 if self._dataloader_len is not None else False
         rng_states = getattr(self.state, "rng_states", None)
         if rng_states is not None and in_the_middle:
             _set_rng_states(rng_states)
