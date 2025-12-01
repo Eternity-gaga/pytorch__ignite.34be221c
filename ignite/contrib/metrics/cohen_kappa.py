@@ -60,8 +60,6 @@ class CohenKappa(EpochMetric):
             from sklearn.metrics import cohen_kappa_score  # noqa: F401
         except ImportError:
             raise ModuleNotFoundError("This contrib module requires scikit-learn to be installed.")
-        if weights not in (None, "linear", "quadratic"):
-            raise ValueError("Kappa Weighting type must be None or linear or quadratic.")
 
         # initalize weights
         self.weights = weights
