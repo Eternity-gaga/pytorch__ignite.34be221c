@@ -668,11 +668,3 @@ class GradsHistHandler(BaseWeightsHandler):
 
         global_step = engine.state.get_event_attrib_value(event_name)
         tag_prefix = f"{self.tag}/" if self.tag else ""
-        for name, p in self.weights:
-            if p.grad is None:
-                continue
-
-            name = name.replace(".", "/")
-            logger.writer.add_histogram(
-                tag=f"{tag_prefix}grads/{name}", values=p.grad.cpu().numpy(), global_step=global_step
-            )
