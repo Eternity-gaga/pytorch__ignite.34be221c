@@ -88,8 +88,6 @@ class MultiLabelConfusionMatrix(Metric):
         device: Union[str, torch.device] = torch.device("cpu"),
         normalized: bool = False,
     ):
-        if num_classes <= 1:
-            raise ValueError("Argument num_classes needs to be > 1")
 
         self.num_classes = num_classes
         self._num_examples = 0
