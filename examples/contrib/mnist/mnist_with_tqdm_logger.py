@@ -54,8 +54,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, display_gpu_info
         device = "cuda"
 
     model.to(device)  # Move model before creating optimizer
-    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    trainer = create_supervised_trainer(model, optimizer, F.nll_loss, device=device)
     evaluator = create_supervised_evaluator(
         model, metrics={"accuracy": Accuracy(), "nll": Loss(F.nll_loss)}, device=device
     )
@@ -84,7 +82,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum, display_gpu_info
     def log_validation_results(engine):
         evaluator.run(val_loader)
         metrics = evaluator.state.metrics
-        avg_accuracy = metrics["accuracy"]
         avg_nll = metrics["nll"]
         pbar.log_message(
             f"Validation Results - Epoch: {engine.state.epoch} Avg accuracy: {avg_accuracy:.2f} Avg loss: {avg_nll:.2f}"
