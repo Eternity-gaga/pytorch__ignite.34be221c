@@ -106,9 +106,6 @@ def finish_episode(policy, optimizer, gamma):
     # reset gradients
     optimizer.zero_grad()
 
-    # sum up all the values of policy_losses and value_losses
-    loss = torch.stack(policy_losses).sum() + torch.stack(value_losses).sum()
-
     # perform backprop
     loss.backward()
     optimizer.step()
