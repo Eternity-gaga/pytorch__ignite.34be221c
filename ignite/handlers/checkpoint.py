@@ -279,6 +279,87 @@ class Checkpoint(Serializable):
     Item = NamedTuple("Item", [("priority", int), ("filename", str)])
     _state_dict_all_req_keys = ("saved",)
 
+    def _check_lt_n_saved(self, or_equal: bool = False) -> bool:
+        if self.n_saved is None:
+            return True
+        return len(self._saved) < self.n_saved + int(or_equal)
+
+    @staticmethod
+    def setup_filename_pattern(
+        with_prefix: bool = True, with_score: bool = True, with_score_name: bool = True, with_global_step: bool = True
+    ) -> str:
+        """Helper method to get the default filename pattern for a checkpoint.
+
+        Args:
+            with_prefix: If True, the ``filename_prefix`` is added to the filename pattern:
+                ``{filename_prefix}_{name}...``. Default, True.
+            with_score: If True, ``score`` is added to the filename pattern: ``..._{score}.{ext}``.
+                Default, True. At least one of ``with_score`` and ``with_global_step`` should be True.
+            with_score_name: If True, ``score_name`` is added to the filename pattern:
+                ``..._{score_name}={score}.{ext}``. If activated, argument ``with_score`` should be
+                also True, otherwise an error is raised. Default, True.
+            with_global_step: If True, ``{global_step}`` is added to the
+                filename pattern: ``...{name}_{global_step}...``.
+                At least one of ``with_score`` and ``with_global_step`` should be True.
+
+        Examples:
+            .. code-block:: python
+
+                from ignite.handlers import Checkpoint
+
+                filename_pattern = Checkpoint.setup_filename_pattern()
+
+                print(filename_pattern)
+                > "{filename_prefix}_{name}_{global_step}_{score_name}={score}.{ext}"
+
+        .. versionadded:: 0.4.3
+        """
+        filename_pattern = "{name}"
+
+        if not (with_global_step or with_score):
+            raise ValueError("At least one of with_score and with_global_step should be True.")
+
+        if with_global_step:
+            filename_pattern += "_{global_step}"
+
+        if with_score_name and with_score:
+            filename_pattern += "_{score_name}={score}"
+        elif with_score:
+            filename_pattern += "_{score}"
+        elif with_score_name:
+            raise ValueError("If with_score_name is True, with_score should be also True")
+
+        if with_prefix:
+            filename_pattern = "{filename_prefix}_" + filename_pattern
+
+        filename_pattern += ".{ext}"
+        return filename_pattern
+
+    def _setup_checkpoint(self) -> Dict[str, Dict[Any, Any]]:
+        checkpoint = {}
+        if self.to_save is not None:
+            for k, obj in self.to_save.items():
+                if isinstance(obj, (nn.DataParallel, nn.parallel.DistributedDataParallel)):
+                    obj = obj.module
+                elif HAVE_ZERO and isinstance(obj, ZeroRedundancyOptimizer):
+                    obj.consolidate_state_dict(to=self.save_on_rank)
+                    if self.save_on_rank != idist.get_rank():
+                        continue
+                checkpoint[k] = obj.state_dict()
+        return checkpoint
+
+    def _get_filename_pattern(self, global_step: Optional[int]) -> str:
+        if self.filename_pattern is None:
+            filename_pattern = self.setup_filename_pattern(
+                with_prefix=len(self.filename_prefix) > 0,
+                with_score=self.score_function is not None,
+                with_score_name=self.score_name is not None,
+                with_global_step=global_step is not None,
+            )
+        else:
+            filename_pattern = self.filename_pattern
+        return filename_pattern
+
     def __init__(
         self,
         to_save: Mapping,
@@ -340,59 +421,14 @@ class Checkpoint(Serializable):
         self.greater_or_equal = greater_or_equal
         self.save_on_rank = save_on_rank
 
-    def _get_filename_pattern(self, global_step: Optional[int]) -> str:
-        if self.filename_pattern is None:
-            filename_pattern = self.setup_filename_pattern(
-                with_prefix=len(self.filename_prefix) > 0,
-                with_score=self.score_function is not None,
-                with_score_name=self.score_name is not None,
-                with_global_step=global_step is not None,
-            )
-        else:
-            filename_pattern = self.filename_pattern
-        return filename_pattern
+    def load_state_dict(self, state_dict: Mapping) -> None:
+        """Method replace internal state of the class with provided state dict data.
 
-    def reset(self) -> None:
-        """Method to reset saved checkpoint names.
-
-        Use this method if the engine will independently run multiple times:
-
-        .. code-block:: python
-
-            from ignite.handlers import Checkpoint
-
-            trainer = ...
-            checkpointer = Checkpoint(...)
-
-            trainer.add_event_handler(Events.COMPLETED, checkpointer)
-            trainer.add_event_handler(Events.STARTED, checkpointer.reset)
-
-            # fold 0
-            trainer.run(data0, max_epochs=max_epochs)
-            print("Last checkpoint:", checkpointer.last_checkpoint)
-
-            # fold 1
-            trainer.run(data1, max_epochs=max_epochs)
-            print("Last checkpoint:", checkpointer.last_checkpoint)
-
-        .. versionadded:: 0.4.3
+        Args:
+            state_dict: a dict with "saved" key and list of ``(priority, filename)`` pairs as values.
         """
-        self._saved = []
-
-    @property
-    def last_checkpoint(self) -> Optional[Union[str, Path]]:
-        if len(self._saved) < 1:
-            return None
-
-        if not isinstance(self.save_handler, DiskSaver):
-            return self._saved[-1].filename
-
-        return self.save_handler.dirname / self._saved[-1].filename
-
-    def _check_lt_n_saved(self, or_equal: bool = False) -> bool:
-        if self.n_saved is None:
-            return True
-        return len(self._saved) < self.n_saved + int(or_equal)
+        super().load_state_dict(state_dict)
+        self._saved = [Checkpoint.Item(p, f) for p, f in state_dict["saved"]]
 
     def _compare_fn(self, new: Union[int, float]) -> bool:
         if self.greater_or_equal:
@@ -400,144 +436,11 @@ class Checkpoint(Serializable):
         else:
             return new > self._saved[0].priority
 
-    def __call__(self, engine: Engine) -> None:
-
-        global_step = None
-        if self.global_step_transform is not None:
-            global_step = self.global_step_transform(engine, engine.last_event_name)
-
-        if self.score_function is not None:
-            priority = self.score_function(engine)
-            if not isinstance(priority, numbers.Number):
-                raise ValueError("Output of score_function should be a number")
-        else:
-            if global_step is None:
-                global_step = engine.state.get_event_attrib_value(Events.ITERATION_COMPLETED)
-            priority = global_step
-
-        if self._check_lt_n_saved() or self._compare_fn(priority):
-
-            priority_str = f"{priority}" if isinstance(priority, numbers.Integral) else f"{priority:.4f}"
-
-            checkpoint = self._setup_checkpoint()
-
-            name = "checkpoint"
-            if len(checkpoint) == 1:
-                for k in checkpoint:
-                    name = k
-                checkpoint = checkpoint[name]
-
-            filename_pattern = self._get_filename_pattern(global_step)
-
-            filename_dict = {
-                "filename_prefix": self.filename_prefix,
-                "ext": self.ext,
-                "name": name,
-                "score_name": self.score_name,
-                "score": priority_str if (self.score_function is not None) else None,
-                "global_step": global_step,
-            }
-            filename = filename_pattern.format(**filename_dict)
-
-            metadata = {
-                "basename": f"{self.filename_prefix}{'_' * int(len(self.filename_prefix) > 0)}{name}",
-                "score_name": self.score_name,
-                "priority": priority,
-            }
-
-            try:
-                index = list(map(lambda it: it.filename == filename, self._saved)).index(True)
-                to_remove = True
-            except ValueError:
-                index = 0
-                to_remove = not self._check_lt_n_saved()
-
-            if to_remove:
-                item = self._saved.pop(index)
-                if isinstance(self.save_handler, BaseSaveHandler):
-                    self.save_handler.remove(item.filename)
-
-            self._saved.append(Checkpoint.Item(priority, filename))
-            self._saved.sort(key=lambda it: it[0])
-
-            if self.include_self:
-                # Now that we've updated _saved, we can add our own state_dict.
-                checkpoint["checkpointer"] = self.state_dict()
-
-            try:
-                self.save_handler(checkpoint, filename, metadata)
-            except TypeError:
-                self.save_handler(checkpoint, filename)
-
-    def _setup_checkpoint(self) -> Dict[str, Dict[Any, Any]]:
-        checkpoint = {}
-        if self.to_save is not None:
-            for k, obj in self.to_save.items():
-                if isinstance(obj, (nn.DataParallel, nn.parallel.DistributedDataParallel)):
-                    obj = obj.module
-                elif HAVE_ZERO and isinstance(obj, ZeroRedundancyOptimizer):
-                    obj.consolidate_state_dict(to=self.save_on_rank)
-                    if self.save_on_rank != idist.get_rank():
-                        continue
-                checkpoint[k] = obj.state_dict()
-        return checkpoint
-
-    @staticmethod
-    def setup_filename_pattern(
-        with_prefix: bool = True, with_score: bool = True, with_score_name: bool = True, with_global_step: bool = True
-    ) -> str:
-        """Helper method to get the default filename pattern for a checkpoint.
-
-        Args:
-            with_prefix: If True, the ``filename_prefix`` is added to the filename pattern:
-                ``{filename_prefix}_{name}...``. Default, True.
-            with_score: If True, ``score`` is added to the filename pattern: ``..._{score}.{ext}``.
-                Default, True. At least one of ``with_score`` and ``with_global_step`` should be True.
-            with_score_name: If True, ``score_name`` is added to the filename pattern:
-                ``..._{score_name}={score}.{ext}``. If activated, argument ``with_score`` should be
-                also True, otherwise an error is raised. Default, True.
-            with_global_step: If True, ``{global_step}`` is added to the
-                filename pattern: ``...{name}_{global_step}...``.
-                At least one of ``with_score`` and ``with_global_step`` should be True.
-
-        Examples:
-            .. code-block:: python
-
-                from ignite.handlers import Checkpoint
-
-                filename_pattern = Checkpoint.setup_filename_pattern()
-
-                print(filename_pattern)
-                > "{filename_prefix}_{name}_{global_step}_{score_name}={score}.{ext}"
-
-        .. versionadded:: 0.4.3
+    def state_dict(self) -> "OrderedDict[str, List[Tuple[int, str]]]":
+        """Method returns state dict with saved items: list of ``(priority, filename)`` pairs.
+        Can be used to save internal state of the class.
         """
-        filename_pattern = "{name}"
-
-        if not (with_global_step or with_score):
-            raise ValueError("At least one of with_score and with_global_step should be True.")
-
-        if with_global_step:
-            filename_pattern += "_{global_step}"
-
-        if with_score_name and with_score:
-            filename_pattern += "_{score_name}={score}"
-        elif with_score:
-            filename_pattern += "_{score}"
-        elif with_score_name:
-            raise ValueError("If with_score_name is True, with_score should be also True")
-
-        if with_prefix:
-            filename_pattern = "{filename_prefix}_" + filename_pattern
-
-        filename_pattern += ".{ext}"
-        return filename_pattern
-
-    @staticmethod
-    def _check_objects(objs: Mapping, attr: str) -> None:
-        for k, obj in objs.items():
-            if not hasattr(obj, attr):
-                raise TypeError(f"Object {type(obj)} should have `{attr}` method")
+        return OrderedDict([("saved", [(p, f) for p, f in self._saved])])
 
     @staticmethod
     def load_objects(to_load: Mapping, checkpoint: Union[str, Mapping, Path], **kwargs: Any) -> None:
@@ -630,6 +533,163 @@ class Checkpoint(Serializable):
                 raise ValueError(f"Object labeled by '{k}' from `to_load` is not found in the checkpoint")
             _load_object(obj, checkpoint_obj[k])
 
+    @staticmethod
+    def get_default_score_fn(metric_name: str, score_sign: float = 1.0) -> Callable:
+        """Helper method to get default score function based on the metric name.
+
+        Args:
+            metric_name: metric name to get the value from ``engine.state.metrics``.
+                Engine is the one to which :class:`~ignite.handlers.checkpoint.Checkpoint` handler is added.
+            score_sign: sign of the score: 1.0 or -1.0. For error-like metrics, e.g. smaller is better,
+                a negative score sign should be used (objects with larger score are retained). Default, 1.0.
+
+        Examples:
+            .. code-block:: python
+
+                from ignite.handlers import Checkpoint
+
+                best_acc_score = Checkpoint.get_default_score_fn("accuracy")
+
+                best_model_handler = Checkpoint(
+                    to_save, save_handler, score_name="val_accuracy", score_function=best_acc_score
+                )
+                evaluator.add_event_handler(Events.COMPLETED, best_model_handler)
+
+            Usage with error-like metric:
+
+            .. code-block:: python
+
+                from ignite.handlers import Checkpoint
+
+                neg_loss_score = Checkpoint.get_default_score_fn("loss", -1.0)
+
+                best_model_handler = Checkpoint(
+                    to_save, save_handler, score_name="val_neg_loss", score_function=neg_loss_score
+                )
+                evaluator.add_event_handler(Events.COMPLETED, best_model_handler)
+
+        .. versionadded:: 0.4.3
+        """
+        if score_sign not in (1.0, -1.0):
+            raise ValueError("Argument score_sign should be 1 or -1")
+
+        def wrapper(engine: Engine) -> float:
+            return score_sign * engine.state.metrics[metric_name]
+
+        return wrapper
+
+    @property
+    def last_checkpoint(self) -> Optional[Union[str, Path]]:
+        if len(self._saved) < 1:
+            return None
+
+        if not isinstance(self.save_handler, DiskSaver):
+            return self._saved[-1].filename
+
+        return self.save_handler.dirname / self._saved[-1].filename
+
+    def reset(self) -> None:
+        """Method to reset saved checkpoint names.
+
+        Use this method if the engine will independently run multiple times:
+
+        .. code-block:: python
+
+            from ignite.handlers import Checkpoint
+
+            trainer = ...
+            checkpointer = Checkpoint(...)
+
+            trainer.add_event_handler(Events.COMPLETED, checkpointer)
+            trainer.add_event_handler(Events.STARTED, checkpointer.reset)
+
+            # fold 0
+            trainer.run(data0, max_epochs=max_epochs)
+            print("Last checkpoint:", checkpointer.last_checkpoint)
+
+            # fold 1
+            trainer.run(data1, max_epochs=max_epochs)
+            print("Last checkpoint:", checkpointer.last_checkpoint)
+
+        .. versionadded:: 0.4.3
+        """
+        self._saved = []
+
+    @staticmethod
+    def _check_objects(objs: Mapping, attr: str) -> None:
+        for k, obj in objs.items():
+            if not hasattr(obj, attr):
+                raise TypeError(f"Object {type(obj)} should have `{attr}` method")
+
+    def __call__(self, engine: Engine) -> None:
+
+        global_step = None
+        if self.global_step_transform is not None:
+            global_step = self.global_step_transform(engine, engine.last_event_name)
+
+        if self.score_function is not None:
+            priority = self.score_function(engine)
+            if not isinstance(priority, numbers.Number):
+                raise ValueError("Output of score_function should be a number")
+        else:
+            if global_step is None:
+                global_step = engine.state.get_event_attrib_value(Events.ITERATION_COMPLETED)
+            priority = global_step
+
+        if self._check_lt_n_saved() or self._compare_fn(priority):
+
+            priority_str = f"{priority}" if isinstance(priority, numbers.Integral) else f"{priority:.4f}"
+
+            checkpoint = self._setup_checkpoint()
+
+            name = "checkpoint"
+            if len(checkpoint) == 1:
+                for k in checkpoint:
+                    name = k
+                checkpoint = checkpoint[name]
+
+            filename_pattern = self._get_filename_pattern(global_step)
+
+            filename_dict = {
+                "filename_prefix": self.filename_prefix,
+                "ext": self.ext,
+                "name": name,
+                "score_name": self.score_name,
+                "score": priority_str if (self.score_function is not None) else None,
+                "global_step": global_step,
+            }
+            filename = filename_pattern.format(**filename_dict)
+
+            metadata = {
+                "basename": f"{self.filename_prefix}{'_' * int(len(self.filename_prefix) > 0)}{name}",
+                "score_name": self.score_name,
+                "priority": priority,
+            }
+
+            try:
+                index = list(map(lambda it: it.filename == filename, self._saved)).index(True)
+                to_remove = True
+            except ValueError:
+                index = 0
+                to_remove = not self._check_lt_n_saved()
+
+            if to_remove:
+                item = self._saved.pop(index)
+                if isinstance(self.save_handler, BaseSaveHandler):
+                    self.save_handler.remove(item.filename)
+
+            self._saved.append(Checkpoint.Item(priority, filename))
+            self._saved.sort(key=lambda it: it[0])
+
+            if self.include_self:
+                # Now that we've updated _saved, we can add our own state_dict.
+                checkpoint["checkpointer"] = self.state_dict()
+
+            try:
+                self.save_handler(checkpoint, filename, metadata)
+            except TypeError:
+                self.save_handler(checkpoint, filename)
+
     def reload_objects(self, to_load: Mapping, load_kwargs: Optional[Dict] = None, **filename_components: Any) -> None:
         """Helper method to apply ``load_state_dict`` on the objects from ``to_load``. Filename components such as
         name, score and global state can be configured.
@@ -705,66 +765,6 @@ class Checkpoint(Serializable):
         load_kwargs = {} if load_kwargs is None else load_kwargs
 
         Checkpoint.load_objects(to_load=to_load, checkpoint=path, **load_kwargs)
-
-    def state_dict(self) -> "OrderedDict[str, List[Tuple[int, str]]]":
-        """Method returns state dict with saved items: list of ``(priority, filename)`` pairs.
-        Can be used to save internal state of the class.
-        """
-        return OrderedDict([("saved", [(p, f) for p, f in self._saved])])
-
-    def load_state_dict(self, state_dict: Mapping) -> None:
-        """Method replace internal state of the class with provided state dict data.
-
-        Args:
-            state_dict: a dict with "saved" key and list of ``(priority, filename)`` pairs as values.
-        """
-        super().load_state_dict(state_dict)
-        self._saved = [Checkpoint.Item(p, f) for p, f in state_dict["saved"]]
-
-    @staticmethod
-    def get_default_score_fn(metric_name: str, score_sign: float = 1.0) -> Callable:
-        """Helper method to get default score function based on the metric name.
-
-        Args:
-            metric_name: metric name to get the value from ``engine.state.metrics``.
-                Engine is the one to which :class:`~ignite.handlers.checkpoint.Checkpoint` handler is added.
-            score_sign: sign of the score: 1.0 or -1.0. For error-like metrics, e.g. smaller is better,
-                a negative score sign should be used (objects with larger score are retained). Default, 1.0.
-
-        Examples:
-            .. code-block:: python
-
-                from ignite.handlers import Checkpoint
-
-                best_acc_score = Checkpoint.get_default_score_fn("accuracy")
-
-                best_model_handler = Checkpoint(
-                    to_save, save_handler, score_name="val_accuracy", score_function=best_acc_score
-                )
-                evaluator.add_event_handler(Events.COMPLETED, best_model_handler)
-
-            Usage with error-like metric:
-
-            .. code-block:: python
-
-                from ignite.handlers import Checkpoint
-
-                neg_loss_score = Checkpoint.get_default_score_fn("loss", -1.0)
-
-                best_model_handler = Checkpoint(
-                    to_save, save_handler, score_name="val_neg_loss", score_function=neg_loss_score
-                )
-                evaluator.add_event_handler(Events.COMPLETED, best_model_handler)
-
-        .. versionadded:: 0.4.3
-        """
-        if score_sign not in (1.0, -1.0):
-            raise ValueError("Argument score_sign should be 1 or -1")
-
-        def wrapper(engine: Engine) -> float:
-            return score_sign * engine.state.metrics[metric_name]
-
-        return wrapper
 
 
 class DiskSaver(BaseSaveHandler):
