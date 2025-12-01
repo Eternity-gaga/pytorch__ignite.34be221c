@@ -18,11 +18,6 @@ class InceptionModel(torch.nn.Module):
     """
 
     def __init__(self, return_features: bool, device: Union[str, torch.device] = "cpu") -> None:
-        try:
-            import torchvision
-            from torchvision import models
-        except ImportError:
-            raise ModuleNotFoundError("This module requires torchvision to be installed.")
         super(InceptionModel, self).__init__()
         self._device = device
         if Version(torchvision.__version__) < Version("0.13.0"):
