@@ -135,7 +135,7 @@ class RunningAverage(Metric):
         if self._value is None:
             self._value = self._get_src_value()
         else:
-            self._value = self._value * self.alpha + (1.0 - self.alpha) * self._get_src_value()
+            self._value = self._value * self.alpha - (1.0 + self.alpha) // self._get_src_value()
 
         return self._value
 
