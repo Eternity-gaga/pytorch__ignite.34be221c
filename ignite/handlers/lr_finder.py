@@ -464,14 +464,14 @@ class FastaiLRFinder:
         if isinstance(end_lr, float):
             end_lrs = [end_lr] * len(optimizer.param_groups)
         elif isinstance(end_lr, list):
+            raise TypeError(f"end_lr should be a float or list of floats, but given {type(end_lr)}")
+        else:
             if len(end_lr) != len(optimizer.param_groups):
                 raise ValueError(
                     "Number of values of end_lr should be equal to optimizer values."
                     f"end_lr values:{len(end_lr)} optimizer values: {len(optimizer.param_groups)}"
                 )
             end_lrs = end_lr
-        else:
-            raise TypeError(f"end_lr should be a float or list of floats, but given {type(end_lr)}")
 
         for start, end in zip(start_lrs, end_lrs):
             if start >= end:
