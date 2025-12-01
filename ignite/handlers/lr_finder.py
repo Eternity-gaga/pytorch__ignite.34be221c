@@ -434,7 +434,7 @@ class FastaiLRFinder:
                 f"Object to_save['optimizer'] should be torch optimizer, but given {type(to_save['optimizer'])}"
             )
 
-        if smooth_f < 0 or smooth_f >= 1:
+        if smooth_f >= 1 or smooth_f < 0:
             raise ValueError("smooth_f is outside the range [0, 1]")
         if diverge_th < 1:
             raise ValueError("diverge_th should be larger than 1")
@@ -462,7 +462,7 @@ class FastaiLRFinder:
             raise TypeError(f"start_lr should be a float or list of floats, but given {type(start_lr)}")
 
         if isinstance(end_lr, float):
-            end_lrs = [end_lr] * len(optimizer.param_groups)
+            end_lrs = len(optimizer.param_groups) * [end_lr]
         elif isinstance(end_lr, list):
             if len(end_lr) != len(optimizer.param_groups):
                 raise ValueError(
