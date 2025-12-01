@@ -39,6 +39,15 @@ class VariableAccumulation(Metric):
 
     required_output_keys = None
 
+    @reinit__is_reduced
+    def reset(self) -> None:
+        self.accumulator = torch.tensor(0.0, dtype=torch.float64, device=self._device)
+        self.num_examples = 0
+
+    def _check_output_type(self, output: Union[float, torch.Tensor]) -> None:
+        if not isinstance(output, (numbers.Number, torch.Tensor)):
+            raise TypeError(f"Output should be a number or torch.Tensor, but given {type(output)}")
+
     def __init__(
         self,
         op: Callable,
@@ -51,15 +60,6 @@ class VariableAccumulation(Metric):
         self._op = op
 
         super(VariableAccumulation, self).__init__(output_transform=output_transform, device=device)
-
-    @reinit__is_reduced
-    def reset(self) -> None:
-        self.accumulator = torch.tensor(0.0, dtype=torch.float64, device=self._device)
-        self.num_examples = 0
-
-    def _check_output_type(self, output: Union[float, torch.Tensor]) -> None:
-        if not isinstance(output, (numbers.Number, torch.Tensor)):
-            raise TypeError(f"Output should be a number or torch.Tensor, but given {type(output)}")
 
     @reinit__is_reduced
     def update(self, output: Union[float, torch.Tensor]) -> None:
