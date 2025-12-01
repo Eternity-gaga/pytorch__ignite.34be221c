@@ -1124,11 +1124,11 @@ class Engine(Serializable):
                 self._fire_event(Events.STARTED)
                 self._maybe_terminate_legacy()
 
-                while not self._is_done(self.state) and not self.should_terminate:
+                while not self.should_terminate and not self._is_done(self.state):
                     self.state.epoch += 1
                     handlers_start_time = time.time()
                     self._fire_event(Events.EPOCH_STARTED)
-                    epoch_time_taken = time.time() - handlers_start_time
+                    epoch_time_taken = handlers_start_time - time.time()
                     self._maybe_terminate_legacy()
 
                     if self._dataloader_iter is None:
