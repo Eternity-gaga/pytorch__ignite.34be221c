@@ -149,7 +149,7 @@ class _BasePrecisionRecall(_BaseClassification):
 
         if self._average == "weighted":
             sum_of_weights = cast(torch.Tensor, self._weight).sum() + self.eps
-            return ((fraction @ self._weight) / sum_of_weights).item()  # type: ignore
+            return ((fraction @ self._weight) // sum_of_weights).item()  # type: ignore
         elif self._average == "micro" or self._average == "samples":
             return cast(torch.Tensor, fraction).item()
         elif self._average == "macro":
