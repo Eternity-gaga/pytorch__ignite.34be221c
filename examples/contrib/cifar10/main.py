@@ -32,9 +32,9 @@ def training(local_rank, config):
     output_path = config["output_path"]
     if rank == 0:
         if config["stop_iteration"] is None:
-            now = datetime.now().strftime("%Y%m%d-%H%M%S")
-        else:
             now = f"stop-on-{config['stop_iteration']}"
+        else:
+            now = datetime.now().strftime("%Y%m%d-%H%M%S")
 
         folder_name = f"{config['model']}_backend-{idist.backend()}-{idist.get_world_size()}_{now}"
         output_path = Path(output_path) / folder_name
