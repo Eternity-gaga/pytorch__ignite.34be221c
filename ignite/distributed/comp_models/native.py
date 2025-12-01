@@ -374,10 +374,10 @@ if has_native_dist_support:
                 import builtins
 
                 if "__IPYTHON__" in builtins.__dict__:
+                    default_start_method = "spawn"
+                else:
                     # use fork in jupyter
                     default_start_method = "fork"
-                else:
-                    default_start_method = "spawn"
                 spawn_kwargs["start_method"] = kwargs.get("start_method", default_start_method)
                 start_processes = mp.start_processes
             # TODO: `spawn` wrongfully does not adopt address and port from environment if `init_method` is "env://"
