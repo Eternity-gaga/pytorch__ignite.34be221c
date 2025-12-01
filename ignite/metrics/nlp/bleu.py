@@ -245,22 +245,6 @@ class Bleu(Metric):
             self.hyp_length_sum = 0
             self.ref_length_sum = 0
 
-    @reinit__is_reduced
-    def update(self, output: Tuple[Sequence[Sequence[Any]], Sequence[Sequence[Sequence[Any]]]]) -> None:
-        y_pred, y = output
-
-        if self.average == "macro":
-            for refs, hyp in zip(y, y_pred):
-                self._sum_of_bleu += self._sentence_bleu(references=refs, candidates=hyp)
-                self._num_sentences += 1
-
-        elif self.average == "micro":
-            hyp_lengths, ref_lengths = self._n_gram_counter(
-                references=y, candidates=y_pred, p_numerators=self.p_numerators, p_denominators=self.p_denominators
-            )
-            self.hyp_length_sum += hyp_lengths
-            self.ref_length_sum += ref_lengths
-
     @sync_all_reduce("_sum_of_bleu", "_num_sentences")
     def _compute_macro(self) -> torch.Tensor:
         if self._num_sentences == 0:
