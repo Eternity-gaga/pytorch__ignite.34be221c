@@ -575,12 +575,19 @@ def initialize(backend: str, **kwargs: Any) -> None:
         _set_model(comp_model_cls(backend, **kwargs))
 
 
-def finalize() -> None:
+def finalize() ->None:
     """Finalizes distributed configuration. For example, in case of native pytorch distributed configuration,
     it calls ``dist.destroy_process_group()``.
     """
-    _model.finalize()
-    _set_model(_SerialModel())
+    global _model, _need_to_sync
+    
+    if _need_to_sync and isinstance(_model, _SerialModel):
+        sync(temporary=True)
+        
+    if not isinstance(_model, _SerialModel):
+        _model.finalize()
+        _model = _SerialModel()
+        _need_to_sync = True
 
 
 def show_config() -> None:
