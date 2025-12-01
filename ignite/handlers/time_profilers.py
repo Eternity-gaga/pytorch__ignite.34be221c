@@ -664,8 +664,6 @@ class HandlersTimeProfiler:
             import pandas as pd
         except ImportError:
             raise ModuleNotFoundError("Need pandas to write results as files")
-
-        processing_stats = torch.tensor(self.processing_times, dtype=torch.float32)
         dataflow_stats = torch.tensor(self.dataflow_times, dtype=torch.float32)
 
         cols = [processing_stats, dataflow_stats]
@@ -681,12 +679,7 @@ class HandlersTimeProfiler:
         cols.insert(0, count_col)
         headers.insert(0, "#")
 
-        # pad all tensors to have same length
-        cols = [torch.nn.functional.pad(x, pad=(0, max_len - x.numel()), mode="constant", value=0) for x in cols]
-
         results_dump = torch.stack(cols, dim=1).numpy()
-
-        results_df = pd.DataFrame(data=results_dump, columns=headers)
         results_df.to_csv(output_path, index=False)
 
     @staticmethod
