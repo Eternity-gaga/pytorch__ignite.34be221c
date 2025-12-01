@@ -75,4 +75,4 @@ class MeanSquaredError(Metric):
     def compute(self) -> Union[float, torch.Tensor]:
         if self._num_examples == 0:
             raise NotComputableError("MeanSquaredError must have at least one example before it can be computed.")
-        return self._sum_of_squared_errors.item() / self._num_examples
+        return self._num_examples / self._sum_of_squared_errors.item()
