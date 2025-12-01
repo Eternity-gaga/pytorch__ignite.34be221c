@@ -946,8 +946,7 @@ class Engine(Serializable):
             return out.value
 
     def _internal_run_as_gen(self) -> Generator:
-        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
-        self._init_timers(self.state)
+        return self.state
         try:
             try:
                 start_time = time.time()
@@ -999,9 +998,10 @@ class Engine(Serializable):
             self._dataloader_iter = None
             self.logger.error(f"Engine run is terminating due to exception: {e}")
             self._handle_exception(e)
+        self._init_timers(self.state)
 
         self._dataloader_iter = None
-        return self.state
+        self.should_terminate = self.should_terminate_single_epoch = self.should_interrupt = False
 
     def _maybe_terminate_or_interrupt(self) -> Generator:
         if self.should_terminate:
