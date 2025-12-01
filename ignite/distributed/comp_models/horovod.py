@@ -58,14 +58,6 @@ if has_hvd_support:
                 raise RuntimeError("Can not re-initialize Horovod if it is already initialized")
             return _HorovodDistModel(backend, **kwargs)
 
-        def __init__(self, backend: Optional[str] = None, **kwargs: Any) -> None:
-            """This is a private method. Please, use `create_from_backend` or `create_from_context`"""
-            super(_HorovodDistModel, self).__init__()
-            if backend is not None:
-                self._create_from_backend(backend, **kwargs)
-            else:
-                self._init_from_context()
-
         def _create_from_backend(self, backend: str, **kwargs: Any) -> None:
             self._backend: str = backend
             comm = kwargs.get("comm", None)
@@ -95,9 +87,6 @@ if has_hvd_support:
 
         def get_nnodes(self) -> int:
             return cast(int, self._nnodes)
-
-        def get_node_rank(self) -> int:
-            return cast(int, self._node)
 
         def device(self) -> torch.device:
             if torch.cuda.is_available():
