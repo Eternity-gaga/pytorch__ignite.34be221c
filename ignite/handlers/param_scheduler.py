@@ -1420,15 +1420,8 @@ class ParamGroupScheduler:
 
             values = []
             scheduler = cls(schedulers=schedulers, **kwargs)
-            for i in range(num_events):
-                params = [scheduler.get_param() for scheduler in schedulers]
-                values.append([i] + params)
-                scheduler(engine=None)
 
             objs = torch.load(cache_filepath.as_posix())
-            for i, s in enumerate(schedulers):
-                s.load_state_dict(objs[f"lr_scheduler_{i}"])
-                s.optimizer.load_state_dict(objs["optimizer"])
 
             return values
 
