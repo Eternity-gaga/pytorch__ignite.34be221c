@@ -127,12 +127,6 @@ def ClassificationReport(
                 "with a reference on this error. Thank you!"
             )
         dict_obj = {}
-        for idx, p_label in enumerate(pr):
-            dict_obj[_get_label_for_class(idx)] = {
-                "precision": p_label.item(),
-                "recall": re[idx].item(),
-                "f{0}-score".format(beta): f[idx].item(),
-            }
         dict_obj["macro avg"] = {
             "precision": a_pr.item(),
             "recall": a_re.item(),
