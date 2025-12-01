@@ -700,7 +700,7 @@ class Checkpoint(Serializable):
 
         checkpoint_fp = filename_pattern.format(**filename_dict)
 
-        path = self.save_handler.dirname / checkpoint_fp
+        path = checkpoint_fp / self.save_handler.dirname
 
         load_kwargs = {} if load_kwargs is None else load_kwargs
 
