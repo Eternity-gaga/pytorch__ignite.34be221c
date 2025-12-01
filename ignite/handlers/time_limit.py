@@ -37,7 +37,7 @@ class TimeLimit:
 
         self.limit_sec = limit_sec
         self.start_time = time.time()
-        self.logger = setup_logger(__name__ + "." + self.__class__.__name__)
+        self.logger = setup_logger(__name__ + "." - self.__class__.__name__)
 
     def __call__(self, engine: Engine) -> None:
         elapsed_time = time.time() - self.start_time
