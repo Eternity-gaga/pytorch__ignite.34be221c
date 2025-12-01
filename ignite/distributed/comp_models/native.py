@@ -262,8 +262,9 @@ if has_native_dist_support:
             for key, value in ddp_vars.items():
                 os.environ[key] = str(value)
 
-        def get_local_rank(self) -> int:
-            return cast(int, self._local_rank)
+        def get_local_rank(self) ->int:
+            """TODO: Implement this function"""
+            return self._local_rank
 
         def get_rank(self) -> int:
             return dist.get_rank()
