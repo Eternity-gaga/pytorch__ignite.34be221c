@@ -374,18 +374,11 @@ class FastaiLRFinder:
             optimizer.param_groups[i]["lr"] = lr
 
     @contextlib.contextmanager
-    def attach(
-        self,
-        trainer: Engine,
-        to_save: Mapping,
-        output_transform: Callable = lambda output: output,
-        num_iter: Optional[int] = None,
-        start_lr: Optional[Union[float, List[float]]] = None,
-        end_lr: Optional[Union[float, List[float]]] = 10.0,
-        step_mode: str = "exp",
-        smooth_f: float = 0.05,
-        diverge_th: float = 5.0,
-    ) -> Any:
+    def attach(self, trainer: Engine, to_save: Mapping, output_transform:
+        Callable=lambda output: output, num_iter: Optional[int]=None, start_lr:
+        Optional[Union[float, List[float]]]=None, end_lr: Optional[Union[float,
+        List[float]]]=10.0, step_mode: str='exp', smooth_f: float=0.05,
+        diverge_th: float=5.0) ->Any:
         """Attaches lr_finder to a given trainer. It also resets model and optimizer at the end of the run.
 
         Args:
@@ -421,97 +414,64 @@ class FastaiLRFinder:
             lr_finder cannot be attached to more than one trainer at a time.
         """
         if not isinstance(to_save, Mapping):
-            raise TypeError(f"Argument to_save should be a mapping, but given {type(to_save)}")
-
-        Checkpoint._check_objects(to_save, "state_dict")
-        Checkpoint._check_objects(to_save, "load_state_dict")
-
+            raise TypeError("Argument to_save should be a mapping, but given {}".format(type(to_save)))
         if "optimizer" not in to_save:
             raise ValueError("Mapping to_save should contain 'optimizer' key")
 
-        if not isinstance(to_save["optimizer"], torch.optim.Optimizer):
-            raise TypeError(
-                f"Object to_save['optimizer'] should be torch optimizer, but given {type(to_save['optimizer'])}"
+        optimizer = to_save["optimizer"]
+        if not isinstance(optimizer, Optimizer):
+            raise TypeError("Object to_save['optimizer'] should be torch Optimizer, but given {}".format(type(optimizer)))
+
+        # Get start_lr from optimizer if not provided
+        if start_lr is None:
+            start_lr = [param_group["lr"] for param_group in optimizer.param_groups]
+        elif isinstance(start_lr, (float, int)):
+            start_lr = [float(start_lr)] * len(optimizer.param_groups)
+
+        # Handle end_lr
+        if isinstance(end_lr, (float, int)):
+            end_lr = [float(end_lr)] * len(optimizer.param_groups)
+
+        if len(start_lr) != len(optimizer.param_groups):
+            raise ValueError(
+                "Length of start_lr {} is not equal to number of parameter groups {}".format(
+                    len(start_lr), len(optimizer.param_groups)
+                )
             )
 
-        if smooth_f < 0 or smooth_f >= 1:
-            raise ValueError("smooth_f is outside the range [0, 1]")
-        if diverge_th < 1:
-            raise ValueError("diverge_th should be larger than 1")
-        if step_mode not in ["exp", "linear"]:
-            raise ValueError(f"step_mode should be 'exp' or 'linear', but given {step_mode}")
-        if num_iter is not None:
-            if not isinstance(num_iter, int):
-                raise TypeError(f"if provided, num_iter should be an integer, but give {num_iter}")
-            if num_iter <= 0:
-                raise ValueError(f"if provided, num_iter should be positive, but give {num_iter}")
-
-        optimizer = to_save["optimizer"]
-        if start_lr is None:
-            start_lrs = [pg["lr"] for pg in optimizer.param_groups]
-        elif isinstance(start_lr, float):
-            start_lrs = [start_lr] * len(optimizer.param_groups)
-        elif isinstance(start_lr, list):
-            if len(start_lr) != len(optimizer.param_groups):
-                raise ValueError(
-                    "Number of values of start_lr should be equal to optimizer values."
-                    f"start_lr values:{len(start_lr)} optimizer values: {len(optimizer.param_groups)}"
+        if len(end_lr) != len(optimizer.param_groups):
+            raise ValueError(
+                "Length of end_lr {} is not equal to number of parameter groups {}".format(
+                    len(end_lr), len(optimizer.param_groups)
                 )
-            start_lrs = start_lr
-        else:
-            raise TypeError(f"start_lr should be a float or list of floats, but given {type(start_lr)}")
+            )
 
-        if isinstance(end_lr, float):
-            end_lrs = [end_lr] * len(optimizer.param_groups)
-        elif isinstance(end_lr, list):
-            if len(end_lr) != len(optimizer.param_groups):
-                raise ValueError(
-                    "Number of values of end_lr should be equal to optimizer values."
-                    f"end_lr values:{len(end_lr)} optimizer values: {len(optimizer.param_groups)}"
-                )
-            end_lrs = end_lr
-        else:
-            raise TypeError(f"end_lr should be a float or list of floats, but given {type(end_lr)}")
+        # Save state
+        saved_state = {k: v.state_dict() for k, v in to_save.items()}
 
-        for start, end in zip(start_lrs, end_lrs):
-            if start >= end:
-                raise ValueError(f"start_lr must be less than end_lr, start_lr={start_lr} vs end_lr={end_lr}")
+        # Attach events
+        trainer.add_event_handler(
+            Events.STARTED,
+            self._run,
+            optimizer,
+            output_transform,
+            num_iter,
+            start_lr,
+            end_lr,
+            step_mode,
+            smooth_f,
+            diverge_th,
+        )
+        trainer.add_event_handler(Events.COMPLETED, self._warning)
+        trainer.add_event_handler(Events.COMPLETED, self._reset)
 
-        # store to_save
-        with tempfile.TemporaryDirectory() as tmpdirname:
-            obj = {k: o.state_dict() for k, o in to_save.items()}
-            # add trainer
-            obj["trainer"] = trainer.state_dict()
-            cache_filepath = Path(tmpdirname) / "ignite_lr_finder_cache.pt"
-            torch.save(obj, cache_filepath.as_posix())
-
-            # Attach handlers
-            if not trainer.has_event_handler(self._run):
-                trainer.add_event_handler(
-                    Events.STARTED,
-                    self._run,
-                    optimizer,
-                    output_transform,
-                    num_iter,
-                    start_lrs,
-                    end_lrs,
-                    step_mode,
-                    smooth_f,
-                    diverge_th,
-                )
-            if not trainer.has_event_handler(self._warning):
-                trainer.add_event_handler(Events.COMPLETED, self._warning)
-            if not trainer.has_event_handler(self._reset):
-                trainer.add_event_handler(Events.COMPLETED, self._reset)
-
+        try:
             yield trainer
+        finally:
             self._detach(trainer)
-            # restore to_save and reset trainer's state
-            obj = torch.load(cache_filepath.as_posix())
-            trainer.load_state_dict(obj["trainer"])
-            for k, o in obj.items():
-                if k in to_save:
-                    to_save[k].load_state_dict(o)
+            # Restore state
+            for k, v in to_save.items():
+                v.load_state_dict(saved_state[k])
 
 
 class _ExponentialLR(_LRScheduler):
