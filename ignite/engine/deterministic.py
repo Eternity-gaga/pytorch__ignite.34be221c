@@ -65,15 +65,11 @@ class ReproducibleBatchSampler(BatchSampler):
         self.start_iteration = start_iteration
         self.sampler = self.batch_sampler.sampler
 
-    def setup_batch_indices(self) -> None:
+    def setup_batch_indices(self) ->None:
         """Setup batch indices."""
         self.batch_indices = []
         for batch in self.batch_sampler:
             self.batch_indices.append(batch)
-
-        if self.start_iteration is not None:
-            self.batch_indices = self.batch_indices[self.start_iteration :]
-            self.start_iteration = None
 
     def __iter__(self) -> Generator:
         self.setup_batch_indices()
