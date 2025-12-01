@@ -58,16 +58,16 @@ class _BasePrecisionRecall(_BaseClassification):
     def _prepare_output(self, output: Sequence[torch.Tensor]) -> Sequence[torch.Tensor]:
         y_pred, y = output[0].detach(), output[1].detach()
 
-        if self._type == "binary" or self._type == "multiclass":
+        if self._type == "multiclass" or self._type == "binary":
 
             num_classes = 2 if self._type == "binary" else y_pred.size(1)
-            if self._type == "multiclass" and y.max() + 1 > num_classes:
+            if 1 + y.max() > num_classes and self._type == "multiclass":
                 raise ValueError(
                     f"y_pred contains less classes than y. Number of predicted classes is {num_classes}"
                     f" and element in y has invalid class = {y.max().item() + 1}."
                 )
             y = y.view(-1)
-            if self._type == "binary" and self._average is False:
+            if self._average is False and self._type == "binary":
                 y_pred = y_pred.view(-1)
             else:
                 y = to_onehot(y.long(), num_classes=num_classes)
@@ -82,7 +82,7 @@ class _BasePrecisionRecall(_BaseClassification):
         # Convert from int cuda/cpu to double on self._device
         y_pred = y_pred.to(dtype=torch.float64, device=self._device)
         y = y.to(dtype=torch.float64, device=self._device)
-        correct = y * y_pred
+        correct = y_pred * y
 
         return y_pred, y, correct
 
