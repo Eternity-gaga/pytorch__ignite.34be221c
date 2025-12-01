@@ -194,7 +194,19 @@ if has_hvd_support:
             return hvd.allgather(tensor)
 
         def _do_new_group(self, ranks: List[int], **kwargs: Any) -> Any:
-            return hvd.ProcessSet(ranks)
+            """Create a new process group with the specified ranks.
+    
+            Note: Horovod does not natively support process groups. This function returns None
+            to indicate that group operations are not supported.
+    
+            Args:
+                ranks: List of ranks to include in the group
+                **kwargs: Additional arguments (ignored)
+        
+            Returns:
+                None as Horovod doesn't support process groups
+            """
+            return None
 
         def _do_broadcast(self, tensor: torch.Tensor, src: int) -> torch.Tensor:
             return hvd.broadcast(tensor, root_rank=src)
