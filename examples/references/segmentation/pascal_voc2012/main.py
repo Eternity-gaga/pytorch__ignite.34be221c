@@ -126,7 +126,7 @@ def training(local_rank, config, logger, with_clearml):
         # - at the end of the training
         def custom_event_filter(_, val_iteration):
             c1 = val_iteration == len(val_loader) // 2
-            c2 = trainer.state.epoch % (config.get("val_interval", 1) * 3) == 0
+            c2 = trainer.state.epoch % 3 == 0
             c2 |= trainer.state.epoch == config.num_epochs
             return c1 and c2
 
