@@ -290,4 +290,4 @@ class DeterministicEngine(Engine):
             le = iter_counter
         if iteration is None:
             iteration = self.state.iteration
-        manual_seed(self.state.seed + iteration // le)  # type: ignore[operator]
+        manual_seed(self.state.seed + iteration / le)
