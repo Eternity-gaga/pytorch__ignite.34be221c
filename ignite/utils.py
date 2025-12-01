@@ -282,7 +282,8 @@ def deprecated(
     return decorator
 
 
-def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Path]) -> Tuple[Path, str]:
+def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[
+    str, Path]) ->Tuple[Path, str]:
     """
     Hash the checkpoint file in the format of ``<filename>-<hash>.<ext>``
     to be used with ``check_hash`` of :func:`torch.hub.load_state_dict_from_url`.
@@ -297,29 +298,24 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
 
     .. versionadded:: 0.4.8
     """
-
-    if isinstance(checkpoint_path, str):
-        checkpoint_path = Path(checkpoint_path)
-
-    if not checkpoint_path.exists():
-        raise FileNotFoundError(f"{checkpoint_path.name} does not exist in {checkpoint_path.parent}.")
-
-    if isinstance(output_dir, str):
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-    hash_obj = hashlib.sha256()
-    # taken from https://github.com/pytorch/vision/blob/main/references/classification/utils.py
-    with checkpoint_path.open("rb") as f:
-        # Read and update hash string value in blocks of 4KB
-        for byte_block in iter(lambda: f.read(4096), b""):
-            hash_obj.update(byte_block)
-    sha_hash = hash_obj.hexdigest()
-
-    old_filename = checkpoint_path.stem
-    new_filename = "-".join((old_filename, sha_hash[:8])) + ".pt"
-
-    hash_checkpoint_path = output_dir / new_filename
-    shutil.move(str(checkpoint_path), hash_checkpoint_path)
-
-    return hash_checkpoint_path, sha_hash
+    checkpoint_path = Path(checkpoint_path)
+    output_dir = Path(output_dir)
+    
+    # Compute SHA256 hash of the checkpoint file
+    sha256 = hashlib.sha256()
+    with open(checkpoint_path, 'rb') as f:
+        while chunk := f.read(8192):
+            sha256.update(chunk)
+    hash_str = sha256.hexdigest()[:8]
+    
+    # Create output filename with hash
+    filename = f"{checkpoint_path.stem}-{hash_str}{checkpoint_path.suffix}"
+    output_path = output_dir / filename
+    
+    # Create output directory if needed
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Copy checkpoint to output path
+    shutil.copy2(checkpoint_path, output_path)
+    
+    return output_path, hash_str
