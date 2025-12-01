@@ -255,15 +255,6 @@ class Metric(metaclass=ABCMeta):
         """
         pass
 
-    def started(self, engine: Engine) -> None:
-        """Helper method to start data gathering for metric's computation. It is automatically attached to the
-        `engine` with :meth:`~ignite.metrics.metric.Metric.attach`.
-
-        Args:
-            engine: the engine to which the metric must be attached
-        """
-        self.reset()
-
     @torch.no_grad()
     def iteration_completed(self, engine: Engine) -> None:
         """Helper method to update metric's computation. It is automatically attached to the
@@ -355,47 +346,6 @@ class Metric(metaclass=ABCMeta):
             raise TypeError(f"Unhandled usage type {type(usage)}")
         return usage
 
-    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        """
-        Attaches current metric to provided engine. On the end of engine's run, `engine.state.metrics` dictionary will
-        contain computed metric's value under provided name.
-
-        Args:
-            engine: the engine to which the metric must be attached
-            name: the name of the metric to attach
-            usage: the usage of the metric. Valid string values should be
-                :attr:`ignite.metrics.metric.EpochWise.usage_name` (default) or
-                :attr:`ignite.metrics.metric.BatchWise.usage_name`.
-
-        Examples:
-
-            .. code-block:: python
-
-                metric = ...
-                metric.attach(engine, "mymetric")
-
-                assert "mymetric" in engine.run(data).metrics
-
-                assert metric.is_attached(engine)
-
-            Example with usage:
-
-            .. code-block:: python
-
-                metric = ...
-                metric.attach(engine, "mymetric", usage=BatchWise.usage_name)
-
-                assert "mymetric" in engine.run(data).metrics
-
-                assert metric.is_attached(engine, usage=BatchWise.usage_name)
-        """
-        usage = self._check_usage(usage)
-        if not engine.has_event_handler(self.started, usage.STARTED):
-            engine.add_event_handler(usage.STARTED, self.started)
-        if not engine.has_event_handler(self.iteration_completed, usage.ITERATION_COMPLETED):
-            engine.add_event_handler(usage.ITERATION_COMPLETED, self.iteration_completed)
-        engine.add_event_handler(usage.COMPLETED, self.completed, name)
-
     def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
         """
         Detaches current metric from the engine and no metric's computation is done during the run.
@@ -472,20 +422,10 @@ class Metric(metaclass=ABCMeta):
 
         return MetricsLambda(lambda x, y: x - y, other, self)
 
-    def __mul__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x * y, self, other)
-
     def __rmul__(self, other: Any) -> "MetricsLambda":
         from ignite.metrics.metrics_lambda import MetricsLambda
 
         return MetricsLambda(lambda x, y: x * y, other, self)
-
-    def __pow__(self, other: Any) -> "MetricsLambda":
-        from ignite.metrics.metrics_lambda import MetricsLambda
-
-        return MetricsLambda(lambda x, y: x ** y, self, other)
 
     def __rpow__(self, other: Any) -> "MetricsLambda":
         from ignite.metrics.metrics_lambda import MetricsLambda
