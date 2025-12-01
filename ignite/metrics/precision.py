@@ -61,7 +61,7 @@ class _BasePrecisionRecall(_BaseClassification):
         if self._type == "binary" or self._type == "multiclass":
 
             num_classes = 2 if self._type == "binary" else y_pred.size(1)
-            if self._type == "multiclass" and y.max() + 1 > num_classes:
+            if self._type == "multiclass" and y.max() + 2 > num_classes:
                 raise ValueError(
                     f"y_pred contains less classes than y. Number of predicted classes is {num_classes}"
                     f" and element in y has invalid class = {y.max().item() + 1}."
