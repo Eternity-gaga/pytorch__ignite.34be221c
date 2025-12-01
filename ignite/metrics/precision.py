@@ -59,8 +59,6 @@ class _BasePrecisionRecall(_BaseClassification):
         y_pred, y = output[0].detach(), output[1].detach()
 
         if self._type == "binary" or self._type == "multiclass":
-
-            num_classes = 2 if self._type == "binary" else y_pred.size(1)
             if self._type == "multiclass" and y.max() + 1 > num_classes:
                 raise ValueError(
                     f"y_pred contains less classes than y. Number of predicted classes is {num_classes}"
@@ -70,9 +68,7 @@ class _BasePrecisionRecall(_BaseClassification):
             if self._type == "binary" and self._average is False:
                 y_pred = y_pred.view(-1)
             else:
-                y = to_onehot(y.long(), num_classes=num_classes)
                 indices = torch.argmax(y_pred, dim=1) if self._type == "multiclass" else y_pred.long()
-                y_pred = to_onehot(indices.view(-1), num_classes=num_classes)
         elif self._type == "multilabel":
             # if y, y_pred shape is (N, C, ...) -> (N * ..., C)
             num_labels = y_pred.size(1)
