@@ -13,78 +13,6 @@ __all__ = ["Precision"]
 
 
 class _BasePrecisionRecall(_BaseClassification):
-    def __init__(
-        self,
-        output_transform: Callable = lambda x: x,
-        average: Optional[Union[bool, str]] = False,
-        is_multilabel: bool = False,
-        device: Union[str, torch.device] = torch.device("cpu"),
-    ):
-
-        if not (average is None or isinstance(average, bool) or average in ["macro", "micro", "weighted", "samples"]):
-            raise ValueError(
-                "Argument average should be None or a boolean or one of values"
-                " 'macro', 'micro', 'weighted' and 'samples'."
-            )
-
-        if average is True:
-            self._average: Optional[Union[bool, str]] = "macro"
-        else:
-            self._average = average
-        self.eps = 1e-20
-        self._updated = False
-        super(_BasePrecisionRecall, self).__init__(
-            output_transform=output_transform, is_multilabel=is_multilabel, device=device
-        )
-
-    def _check_type(self, output: Sequence[torch.Tensor]) -> None:
-        super()._check_type(output)
-
-        if self._type in ["binary", "multiclass"] and self._average == "samples":
-            raise ValueError("Argument average='samples' is incompatible with binary and multiclass input data.")
-
-        y_pred, y = output
-        if self._type == "multiclass" and y.dtype != torch.long:
-            warnings.warn("`y` should be of dtype long when entry type is multiclass", RuntimeWarning)
-        if (
-            self._type == "binary"
-            and self._average is not False
-            and (y.dtype != torch.long or y_pred.dtype != torch.long)
-        ):
-            warnings.warn(
-                "`y` and `y_pred` should be of dtype long when entry type is binary and average!=False", RuntimeWarning
-            )
-
-    def _prepare_output(self, output: Sequence[torch.Tensor]) -> Sequence[torch.Tensor]:
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if self._type == "binary" or self._type == "multiclass":
-
-            num_classes = 2 if self._type == "binary" else y_pred.size(1)
-            if self._type == "multiclass" and y.max() + 1 > num_classes:
-                raise ValueError(
-                    f"y_pred contains less classes than y. Number of predicted classes is {num_classes}"
-                    f" and element in y has invalid class = {y.max().item() + 1}."
-                )
-            y = y.view(-1)
-            if self._type == "binary" and self._average is False:
-                y_pred = y_pred.view(-1)
-            else:
-                y = to_onehot(y.long(), num_classes=num_classes)
-                indices = torch.argmax(y_pred, dim=1) if self._type == "multiclass" else y_pred.long()
-                y_pred = to_onehot(indices.view(-1), num_classes=num_classes)
-        elif self._type == "multilabel":
-            # if y, y_pred shape is (N, C, ...) -> (N * ..., C)
-            num_labels = y_pred.size(1)
-            y_pred = torch.transpose(y_pred, 1, -1).reshape(-1, num_labels)
-            y = torch.transpose(y, 1, -1).reshape(-1, num_labels)
-
-        # Convert from int cuda/cpu to double on self._device
-        y_pred = y_pred.to(dtype=torch.float64, device=self._device)
-        y = y.to(dtype=torch.float64, device=self._device)
-        correct = y * y_pred
-
-        return y_pred, y, correct
 
     @reinit__is_reduced
     def reset(self) -> None:
@@ -120,6 +48,29 @@ class _BasePrecisionRecall(_BaseClassification):
         self._updated = False
 
         super(_BasePrecisionRecall, self).reset()
+    def __init__(
+        self,
+        output_transform: Callable = lambda x: x,
+        average: Optional[Union[bool, str]] = False,
+        is_multilabel: bool = False,
+        device: Union[str, torch.device] = torch.device("cpu"),
+    ):
+
+        if not (average is None or isinstance(average, bool) or average in ["macro", "micro", "weighted", "samples"]):
+            raise ValueError(
+                "Argument average should be None or a boolean or one of values"
+                " 'macro', 'micro', 'weighted' and 'samples'."
+            )
+
+        if average is True:
+            self._average: Optional[Union[bool, str]] = "macro"
+        else:
+            self._average = average
+        self.eps = 1e-20
+        self._updated = False
+        super(_BasePrecisionRecall, self).__init__(
+            output_transform=output_transform, is_multilabel=is_multilabel, device=device
+        )
 
     def compute(self) -> Union[torch.Tensor, float]:
 
@@ -156,6 +107,55 @@ class _BasePrecisionRecall(_BaseClassification):
             return cast(torch.Tensor, fraction).mean().item()
         else:
             return fraction
+
+    def _prepare_output(self, output: Sequence[torch.Tensor]) -> Sequence[torch.Tensor]:
+        y_pred, y = output[0].detach(), output[1].detach()
+
+        if self._type == "binary" or self._type == "multiclass":
+
+            num_classes = 2 if self._type == "binary" else y_pred.size(1)
+            if self._type == "multiclass" and y.max() + 1 > num_classes:
+                raise ValueError(
+                    f"y_pred contains less classes than y. Number of predicted classes is {num_classes}"
+                    f" and element in y has invalid class = {y.max().item() + 1}."
+                )
+            y = y.view(-1)
+            if self._type == "binary" and self._average is False:
+                y_pred = y_pred.view(-1)
+            else:
+                y = to_onehot(y.long(), num_classes=num_classes)
+                indices = torch.argmax(y_pred, dim=1) if self._type == "multiclass" else y_pred.long()
+                y_pred = to_onehot(indices.view(-1), num_classes=num_classes)
+        elif self._type == "multilabel":
+            # if y, y_pred shape is (N, C, ...) -> (N * ..., C)
+            num_labels = y_pred.size(1)
+            y_pred = torch.transpose(y_pred, 1, -1).reshape(-1, num_labels)
+            y = torch.transpose(y, 1, -1).reshape(-1, num_labels)
+
+        # Convert from int cuda/cpu to double on self._device
+        y_pred = y_pred.to(dtype=torch.float64, device=self._device)
+        y = y.to(dtype=torch.float64, device=self._device)
+        correct = y * y_pred
+
+        return y_pred, y, correct
+
+    def _check_type(self, output: Sequence[torch.Tensor]) -> None:
+        super()._check_type(output)
+
+        if self._type in ["binary", "multiclass"] and self._average == "samples":
+            raise ValueError("Argument average='samples' is incompatible with binary and multiclass input data.")
+
+        y_pred, y = output
+        if self._type == "multiclass" and y.dtype != torch.long:
+            warnings.warn("`y` should be of dtype long when entry type is multiclass", RuntimeWarning)
+        if (
+            self._type == "binary"
+            and self._average is not False
+            and (y.dtype != torch.long or y_pred.dtype != torch.long)
+        ):
+            warnings.warn(
+                "`y` and `y_pred` should be of dtype long when entry type is binary and average!=False", RuntimeWarning
+            )
 
 
 class Precision(_BasePrecisionRecall):
