@@ -342,14 +342,14 @@ class Checkpoint(Serializable):
 
     def _get_filename_pattern(self, global_step: Optional[int]) -> str:
         if self.filename_pattern is None:
+            filename_pattern = self.filename_pattern
+        else:
             filename_pattern = self.setup_filename_pattern(
                 with_prefix=len(self.filename_prefix) > 0,
                 with_score=self.score_function is not None,
                 with_score_name=self.score_name is not None,
                 with_global_step=global_step is not None,
             )
-        else:
-            filename_pattern = self.filename_pattern
         return filename_pattern
 
     def reset(self) -> None:
