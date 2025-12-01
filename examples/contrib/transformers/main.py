@@ -133,33 +133,14 @@ def training(local_rank, config):
         tb_logger.close()
 
 
-def run(
-    seed=543,
-    data_dir="/tmp/data",
-    output_dir="/tmp/output-imdb/",
-    model="bert-base-uncased",
-    model_dir="/tmp/model",
-    tokenizer_dir="/tmp/tokenizer",
-    num_classes=1,
-    dropout=0.3,
-    n_fc=768,
-    max_length=256,
-    batch_size=32,
-    weight_decay=0.01,
-    num_workers=4,
-    num_epochs=3,
-    learning_rate=5e-5,
-    num_warmup_epochs=0,
-    validate_every=1,
-    checkpoint_every=1000,
-    backend=None,
-    resume_from=None,
-    log_every_iters=15,
-    nproc_per_node=None,
-    with_clearml=False,
-    with_amp=False,
-    **spawn_kwargs,
-):
+def run(seed=543, data_dir='/tmp/data', output_dir='/tmp/output-imdb/',
+    model='bert-base-uncased', model_dir='/tmp/model', tokenizer_dir=
+    '/tmp/tokenizer', num_classes=1, dropout=0.3, n_fc=768, max_length=256,
+    batch_size=32, weight_decay=0.01, num_workers=4, num_epochs=3,
+    learning_rate=5e-05, num_warmup_epochs=0, validate_every=1,
+    checkpoint_every=1000, backend=None, resume_from=None, log_every_iters=
+    15, nproc_per_node=None, with_clearml=False, with_amp=False, **spawn_kwargs
+    ):
     """Main entry to fintune a transformer model on the IMDB dataset for sentiment classification.
     Args:
         seed (int): random state seed to set. Default, 543.
@@ -192,22 +173,33 @@ def run(
         with_amp (bool): if True, enables native automatic mixed precision. Default, False.
         **spawn_kwargs: Other kwargs to spawn run in child processes: master_addr, master_port, node_rank, nnodes
     """
-    # check to see if the num_epochs is greater than or equal to num_warmup_epochs
-    if num_warmup_epochs >= num_epochs:
-        raise ValueError(
-            "num_epochs cannot be less than or equal to num_warmup_epochs, please increase num_epochs or decrease "
-            "num_warmup_epochs"
-        )
+    # Create config dictionary from parameters
+    config = {
+        "seed": seed,
+        "data_dir": data_dir,
+        "output_dir": output_dir,
+        "model": model,
+        "model_dir": model_dir,
+        "tokenizer_dir": tokenizer_dir,
+        "num_classes": num_classes,
+        "dropout": dropout,
+        "n_fc": n_fc,
+        "max_length": max_length,
+        "batch_size": batch_size,
+        "weight_decay": weight_decay,
+        "num_workers": num_workers,
+        "num_epochs": num_epochs,
+        "learning_rate": learning_rate,
+        "num_warmup_epochs": num_warmup_epochs,
+        "validate_every": validate_every,
+        "checkpoint_every": checkpoint_every,
+        "resume_from": resume_from,
+        "log_every_iters": log_every_iters,
+        "with_clearml": with_clearml,
+        "with_amp": with_amp,
+    }
 
-    # catch all local parameters
-    config = locals()
-    config.update(config["spawn_kwargs"])
-    del config["spawn_kwargs"]
-
-    spawn_kwargs["nproc_per_node"] = nproc_per_node
-
-    with idist.Parallel(backend=backend, **spawn_kwargs) as parallel:
-
+    with idist.Parallel(backend=backend, nproc_per_node=nproc_per_node, **spawn_kwargs) as parallel:
         parallel.run(training, config)
 
 
