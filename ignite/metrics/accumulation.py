@@ -9,7 +9,7 @@ from ignite.metrics.metric import Metric, reinit__is_reduced, sync_all_reduce
 __all__ = ["VariableAccumulation", "GeometricAverage", "Average"]
 
 
-class VariableAccumulation(Metric):
+class VariableAccumulation():
     """Single variable accumulator helper to compute (arithmetic, geometric, harmonic) average of a single variable.
 
     - ``update`` must receive output of the form `x`.
