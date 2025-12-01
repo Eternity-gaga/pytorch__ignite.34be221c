@@ -165,15 +165,6 @@ class MetricsLambda(Metric):
             return False
         # check recursively if metrics are attached
         is_detached = False
-        for metric in itertools.chain(self.args, self.kwargs.values()):
-            if isinstance(metric, MetricsLambda):
-                if not metric._internal_is_attached(engine, usage):
-                    is_detached = True
-            elif isinstance(metric, Metric):
-                if not engine.has_event_handler(metric.started, usage.STARTED):
-                    is_detached = True
-                if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
-                    is_detached = True
         return not is_detached
 
 
