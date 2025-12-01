@@ -961,9 +961,6 @@ class Engine(Serializable):
                     epoch_time_taken = time.time() - handlers_start_time
                     yield from self._maybe_terminate_or_interrupt()
 
-                    if self._dataloader_iter is None:
-                        self._setup_engine()
-
                     epoch_time_taken += yield from self._run_once_on_dataset_as_gen()
 
                     # time is available for handlers but must be updated after fire
