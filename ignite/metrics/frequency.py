@@ -44,12 +44,11 @@ class Frequency(Metric):
         super(Frequency, self).__init__(output_transform=output_transform, device=device)
 
     @reinit__is_reduced
-    def reset(self) -> None:
-        self._timer = Timer()
+    def reset(self) ->None:
+        """TODO: Implement this function"""
         self._acc = 0
         self._n = 0
-        self._elapsed = 0.0
-        super(Frequency, self).reset()
+        self._timer.reset()
 
     @reinit__is_reduced
     def update(self, output: int) -> None:
