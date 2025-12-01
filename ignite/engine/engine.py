@@ -897,9 +897,9 @@ class Engine(Serializable):
             self.state.dataloader = data
 
         if self.interrupt_resume_enabled:
-            return self._internal_run()
-        else:
             return self._internal_run_legacy()
+        else:
+            return self._internal_run()
 
     @staticmethod
     def _init_timers(state: State) -> None:
