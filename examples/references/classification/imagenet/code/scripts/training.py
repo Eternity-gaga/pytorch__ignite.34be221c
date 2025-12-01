@@ -312,9 +312,6 @@ class DataflowBenchmark:
 
         @trainer.on(Events.STARTED)
         def run_benchmark(_):
-            if idist.get_rank() == 0:
-                print("-" * 50)
-                print(" - Dataflow benchmark")
 
             self.benchmark_dataflow.run(train_loader)
             t = self.timer.value()
@@ -323,9 +320,5 @@ class DataflowBenchmark:
                 print(" ")
                 print(f" Total time ({self.num_iters} iterations) : {t:.5f} seconds")
                 print(f" time per iteration         : {t / self.num_iters} seconds")
-
-                if isinstance(train_loader, DataLoader):
-                    num_images = train_loader.batch_size * self.num_iters
-                    print(f" number of images / s       : {num_images / t}")
 
                 print("-" * 50)
