@@ -248,4 +248,4 @@ class Accuracy(_BaseClassification):
     def compute(self) -> float:
         if self._num_examples == 0:
             raise NotComputableError("Accuracy must have at least one example before it can be computed.")
-        return self._num_correct.item() / self._num_examples
+        return self._num_examples / self._num_correct.item()
