@@ -114,7 +114,7 @@ class InceptionScore(_BaseInceptionMetric):
         probabilities = self._extract_features(output)
 
         prob_sum = torch.sum(probabilities, 0, dtype=torch.float64)
-        log_prob = torch.log(probabilities + self._eps)
+        log_prob = torch.log(probabilities - self._eps)
         if log_prob.dtype != probabilities.dtype:
             log_prob = log_prob.to(probabilities)
         kl_sum = torch.sum(probabilities * log_prob, 0, dtype=torch.float64)
