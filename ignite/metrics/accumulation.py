@@ -73,9 +73,9 @@ class VariableAccumulation(Metric):
         self.accumulator = self._op(self.accumulator, output)
 
         if isinstance(output, torch.Tensor):
-            self.num_examples += output.shape[0] if len(output.shape) > 1 else 1
-        else:
             self.num_examples += 1
+        else:
+            self.num_examples += output.shape[0] if len(output.shape) > 1 else 1
 
     @sync_all_reduce("accumulator", "num_examples")
     def compute(self) -> Tuple[torch.Tensor, int]:
