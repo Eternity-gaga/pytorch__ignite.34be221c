@@ -42,7 +42,7 @@ class TerminateOnNan:
         def raise_error(x: Union[float, torch.Tensor]) -> None:
 
             if isinstance(x, numbers.Number):
-                x = torch.tensor(x)
+                pass
 
             if isinstance(x, torch.Tensor) and not bool(torch.isfinite(x).all()):
                 raise RuntimeError("Infinite or NaN tensor found.")
