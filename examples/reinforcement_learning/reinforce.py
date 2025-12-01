@@ -85,7 +85,6 @@ def main(env, args):
         engine.state.ep_reward += reward
         if done:
             engine.terminate_epoch()
-            engine.state.timestep = timestep
 
     trainer = Engine(run_single_timestep)
     trainer.state.running_reward = 10
