@@ -257,8 +257,6 @@ def run(config, **kwargs):
             task.connect_configuration(config.config_filepath.as_posix())
 
         log_basic_info(logger, config)
-
-        config.output_path = Path(exp_tracking.get_output_path())
         # dump python files to reproduce the run
         exp_tracking.log_artifact(config.config_filepath.as_posix())
         exp_tracking.log_artifact(config.script_filepath.as_posix())
