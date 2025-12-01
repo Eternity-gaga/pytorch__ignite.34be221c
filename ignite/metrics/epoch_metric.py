@@ -68,6 +68,20 @@ class EpochMetric(Metric):
         To disable the warning, set ``check_compute_fn=False``.
     """
 
+    def _check_type(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+        y_pred, y = output
+        if len(self._predictions) < 1:
+            return
+        dtype_preds = self._predictions[-1].dtype
+        if dtype_preds != y_pred.dtype:
+            raise ValueError(
+                f"Incoherent types between input y_pred and stored predictions: {dtype_preds} vs {y_pred.dtype}"
+            )
+
+        dtype_targets = self._targets[-1].dtype
+        if dtype_targets != y.dtype:
+            raise ValueError(f"Incoherent types between input y and stored targets: {dtype_targets} vs {y.dtype}")
+
     def __init__(
         self,
         compute_fn: Callable,
@@ -84,11 +98,6 @@ class EpochMetric(Metric):
 
         super(EpochMetric, self).__init__(output_transform=output_transform, device=device)
 
-    @reinit__is_reduced
-    def reset(self) -> None:
-        self._predictions: List[torch.Tensor] = []
-        self._targets: List[torch.Tensor] = []
-
     def _check_shape(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
         y_pred, y = output
         if y_pred.ndimension() not in (1, 2):
@@ -97,44 +106,10 @@ class EpochMetric(Metric):
         if y.ndimension() not in (1, 2):
             raise ValueError("Targets should be of shape (batch_size, n_targets) or (batch_size, ).")
 
-    def _check_type(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-        y_pred, y = output
-        if len(self._predictions) < 1:
-            return
-        dtype_preds = self._predictions[-1].dtype
-        if dtype_preds != y_pred.dtype:
-            raise ValueError(
-                f"Incoherent types between input y_pred and stored predictions: {dtype_preds} vs {y_pred.dtype}"
-            )
-
-        dtype_targets = self._targets[-1].dtype
-        if dtype_targets != y.dtype:
-            raise ValueError(f"Incoherent types between input y and stored targets: {dtype_targets} vs {y.dtype}")
-
     @reinit__is_reduced
-    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-        self._check_shape(output)
-        y_pred, y = output[0].detach(), output[1].detach()
-
-        if y_pred.ndimension() == 2 and y_pred.shape[1] == 1:
-            y_pred = y_pred.squeeze(dim=-1)
-
-        if y.ndimension() == 2 and y.shape[1] == 1:
-            y = y.squeeze(dim=-1)
-
-        y_pred = y_pred.clone().to(self._device)
-        y = y.clone().to(self._device)
-
-        self._check_type((y_pred, y))
-        self._predictions.append(y_pred)
-        self._targets.append(y)
-
-        # Check once the signature and execution of compute_fn
-        if len(self._predictions) == 1 and self._check_compute_fn:
-            try:
-                self.compute_fn(self._predictions[0], self._targets[0])
-            except Exception as e:
-                warnings.warn(f"Probably, there can be a problem with `compute_fn`:\n {e}.", EpochMetricWarning)
+    def reset(self) -> None:
+        self._predictions: List[torch.Tensor] = []
+        self._targets: List[torch.Tensor] = []
 
     def compute(self) -> Any:
         if len(self._predictions) < 1 or len(self._targets) < 1:
@@ -161,6 +136,31 @@ class EpochMetric(Metric):
             result = cast(float, idist.broadcast(result, src=0))
 
         return result
+
+    @reinit__is_reduced
+    def update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
+        self._check_shape(output)
+        y_pred, y = output[0].detach(), output[1].detach()
+
+        if y_pred.ndimension() == 2 and y_pred.shape[1] == 1:
+            y_pred = y_pred.squeeze(dim=-1)
+
+        if y.ndimension() == 2 and y.shape[1] == 1:
+            y = y.squeeze(dim=-1)
+
+        y_pred = y_pred.clone().to(self._device)
+        y = y.clone().to(self._device)
+
+        self._check_type((y_pred, y))
+        self._predictions.append(y_pred)
+        self._targets.append(y)
+
+        # Check once the signature and execution of compute_fn
+        if len(self._predictions) == 1 and self._check_compute_fn:
+            try:
+                self.compute_fn(self._predictions[0], self._targets[0])
+            except Exception as e:
+                warnings.warn(f"Probably, there can be a problem with `compute_fn`:\n {e}.", EpochMetricWarning)
 
 
 class EpochMetricWarning(UserWarning):
