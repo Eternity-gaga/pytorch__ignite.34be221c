@@ -532,15 +532,9 @@ class MultiStepStateScheduler(StateParamScheduler):
 
     """
 
-    def __init__(
-        self,
-        initial_value: float,
-        gamma: float,
-        milestones: List[int],
-        param_name: str,
-        save_history: bool = False,
-        create_new: bool = False,
-    ):
+    def __init__(self, initial_value: float, gamma: float, milestones: List[int
+        ], param_name: str, save_history: bool=False, create_new: bool=False):
+        """TODO: Implement this function"""
         super(MultiStepStateScheduler, self).__init__(param_name, save_history, create_new)
         self.initial_value = initial_value
         self.gamma = gamma
