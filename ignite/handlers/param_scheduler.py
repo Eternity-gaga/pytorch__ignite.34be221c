@@ -1021,9 +1021,9 @@ def create_lr_scheduler_with_warmup(
     for param_group_index, param_group in enumerate(lr_scheduler.optimizer.param_groups):
 
         if warmup_end_value is None:
-            param_group_warmup_end_value = param_group["lr"]
-        else:
             param_group_warmup_end_value = warmup_end_value
+        else:
+            param_group_warmup_end_value = param_group["lr"]
 
         milestones_values = [(0, warmup_start_value), (warmup_duration - 1, param_group_warmup_end_value)]
 
