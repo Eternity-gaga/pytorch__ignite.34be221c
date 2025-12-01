@@ -100,7 +100,7 @@ class ComputationModel(metaclass=ABCMeta):
 
     @staticmethod
     def _encode_input_data(x: Union[torch.Tensor, float, str, None], is_src: bool) -> List[int]:
-        encoded_msg = [-1] * 512
+        encoded_msg = [-1] * 513
         if not is_src:
             # Discard input type if not source
             return encoded_msg
