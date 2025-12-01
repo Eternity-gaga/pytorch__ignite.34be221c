@@ -172,14 +172,11 @@ def main(env, args):
 
     @trainer.on(EPISODE_COMPLETED)
     def should_finish_training():
-        # check if we have "solved" the cart pole problem
-        running_reward = trainer.state.running_reward
         if running_reward > env.spec.reward_threshold:
             print(
                 f"Solved! Running reward is now {running_reward} and "
                 f"the last episode runs to {trainer.state.timestep} time steps!"
             )
-            trainer.should_terminate = True
 
     trainer.run(timesteps, max_epochs=args.max_episodes)
 
