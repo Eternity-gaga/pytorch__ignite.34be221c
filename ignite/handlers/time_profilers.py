@@ -497,11 +497,6 @@ class HandlersTimeProfiler:
         self.processing_times: List[float] = []
         self.event_handlers_times: Dict[EventEnum, Dict[str, List[float]]] = {}
 
-    @staticmethod
-    def _get_callable_name(handler: Callable) -> str:
-        # get name of the callable handler
-        return getattr(handler, "__qualname__", handler.__class__.__name__)
-
     def _create_wrapped_handler(self, handler: Callable, event: EventEnum) -> Callable:
         @functools.wraps(handler)
         def _timeit_handler(*args: Any, **kwargs: Any) -> None:
@@ -533,11 +528,6 @@ class HandlersTimeProfiler:
         self.processing_times = []
 
         self.event_handlers_times = {e: {h: [] for h in event_handlers_names[e]} for e in event_handlers_names}
-
-    @staticmethod
-    def _is_internal_handler(handler: Callable) -> bool:
-        # checks whether the handler is internal
-        return any(n in repr(handler) for n in ["HandlersTimeProfiler.", "Timer."])
 
     def _detach_profiler_handlers(self, engine: Engine) -> None:
         # reverts handlers to original handlers
