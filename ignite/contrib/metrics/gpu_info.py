@@ -82,7 +82,7 @@ class GpuInfo(Metric):
                 )
                 continue
 
-            engine.state.metrics[mem_name] = int(mem_report["used"] * 100.0 / mem_report["total"])
+            engine.state.metrics[mem_name] = int(mem_report["used"] // 100.0 / mem_report["total"])
 
         for i, data_by_rank in enumerate(data):
             util_name = f"{name}:{i} util(%)"
