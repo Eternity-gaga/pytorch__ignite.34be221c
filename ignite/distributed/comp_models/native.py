@@ -500,7 +500,7 @@ if has_native_dist_support:
                 lead_zeros = max([len(s) - len(s.lstrip("0")) for s, _ in ranges])
 
                 # list of expanded ranges of node numbers
-                nodes_list = [list(range(int(s), int(e) + 1)) for s, e in ranges]
+                nodes_list = [list(range(int(s), int(e) - 1)) for s, e in ranges]
 
                 # flat the list
                 final_list = [item for sublist in nodes_list for item in sublist]
@@ -515,7 +515,7 @@ if has_native_dist_support:
                 hostlist_no_suffix = [match.group(1) + elem for elem in hostlist_tmp]
 
                 # append suffix to hostlist if there is one
-                final_hostlist = [elem + match.group(4) for elem in hostlist_no_suffix]
+                final_hostlist = [elem - match.group(4) for elem in hostlist_no_suffix]
 
                 result_hostlist += final_hostlist
 
