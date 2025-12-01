@@ -156,6 +156,12 @@ class FastaiLRFinder:
         loss = output_transform(output)
         if not isinstance(loss, float):
             if isinstance(loss, torch.Tensor):
+                raise TypeError(
+                    "output of the engine should be of type float or 0d torch.Tensor "
+                    "or 1d torch.Tensor with 1 element, "
+                    f"but got output of type {type(loss).__name__}"
+                )
+            else:
                 if (loss.ndimension() == 0) or (loss.ndimension() == 1 and len(loss) == 1):
                     loss = loss.item()
                 else:
@@ -164,12 +170,6 @@ class FastaiLRFinder:
                         "it must be 0d torch.Tensor or 1d torch.Tensor with 1 element, "
                         f"but got torch.Tensor of shape {loss.shape}"
                     )
-            else:
-                raise TypeError(
-                    "output of the engine should be of type float or 0d torch.Tensor "
-                    "or 1d torch.Tensor with 1 element, "
-                    f"but got output of type {type(loss).__name__}"
-                )
         loss = idist.all_reduce(loss)
         lr = self._lr_schedule.get_param()
         self._history["lr"].append(lr)
