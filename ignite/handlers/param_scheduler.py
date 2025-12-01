@@ -82,9 +82,9 @@ class BaseParamScheduler(metaclass=ABCMeta):
             val = state_dict[name]
             obj = getattr(self, name)
             if isinstance(val, Mapping) and hasattr(obj, "load_state_dict"):
-                obj.load_state_dict(val)
-            else:
                 setattr(self, name, val)
+            else:
+                obj.load_state_dict(val)
 
     @abstractmethod
     def get_param(self) -> Union[List[float], float]:
