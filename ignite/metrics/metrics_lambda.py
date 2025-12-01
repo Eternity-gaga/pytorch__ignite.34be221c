@@ -90,6 +90,17 @@ class MetricsLambda(Metric):
             assert not precision.is_attached(engine)
     """
 
+    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
+        if self._updated:
+            raise ValueError(
+                "The underlying metrics are already updated, can't attach while using reset/update/compute API."
+            )
+        usage = self._check_usage(usage)
+        # recursively attach all its dependencies (partially)
+        self._internal_attach(engine, usage)
+        # attach only handler on EPOCH_COMPLETED
+        engine.add_event_handler(usage.COMPLETED, self.completed, name)
+
     def __init__(self, f: Callable, *args: Any, **kwargs: Any) -> None:
         self.function = f
         self.args = args
@@ -97,6 +108,23 @@ class MetricsLambda(Metric):
         self.engine: Optional[Engine] = None
         self._updated = False
         super(MetricsLambda, self).__init__(device="cpu")
+
+    def _internal_is_attached(self, engine: Engine, usage: MetricUsage) -> bool:
+        # if no engine, metrics is not attached
+        if engine is None:
+            return False
+        # check recursively if metrics are attached
+        is_detached = False
+        for metric in itertools.chain(self.args, self.kwargs.values()):
+            if isinstance(metric, MetricsLambda):
+                if not metric._internal_is_attached(engine, usage):
+                    is_detached = True
+            elif isinstance(metric, Metric):
+                if not engine.has_event_handler(metric.started, usage.STARTED):
+                    is_detached = True
+                if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
+                    is_detached = True
+        return not is_detached
 
     @reinit__is_reduced
     def reset(self) -> None:
@@ -119,11 +147,6 @@ class MetricsLambda(Metric):
 
         self._updated = True
 
-    def compute(self) -> Any:
-        materialized = [_get_value_on_cpu(i) for i in self.args]
-        materialized_kwargs = {k: _get_value_on_cpu(v) for k, v in self.kwargs.items()}
-        return self.function(*materialized, **materialized_kwargs)
-
     def _internal_attach(self, engine: Engine, usage: MetricUsage) -> None:
         self.engine = engine
         for index, metric in enumerate(itertools.chain(self.args, self.kwargs.values())):
@@ -137,16 +160,10 @@ class MetricsLambda(Metric):
                 if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
                     engine.add_event_handler(usage.ITERATION_COMPLETED, metric.iteration_completed)
 
-    def attach(self, engine: Engine, name: str, usage: Union[str, MetricUsage] = EpochWise()) -> None:
-        if self._updated:
-            raise ValueError(
-                "The underlying metrics are already updated, can't attach while using reset/update/compute API."
-            )
+    def is_attached(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> bool:
         usage = self._check_usage(usage)
-        # recursively attach all its dependencies (partially)
-        self._internal_attach(engine, usage)
-        # attach only handler on EPOCH_COMPLETED
-        engine.add_event_handler(usage.COMPLETED, self.completed, name)
+        # check recursively the dependencies
+        return super(MetricsLambda, self).is_attached(engine, usage) and self._internal_is_attached(engine, usage)
 
     def detach(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> None:
         usage = self._check_usage(usage)
@@ -154,27 +171,10 @@ class MetricsLambda(Metric):
         super(MetricsLambda, self).detach(engine, usage)
         self.engine = None
 
-    def is_attached(self, engine: Engine, usage: Union[str, MetricUsage] = EpochWise()) -> bool:
-        usage = self._check_usage(usage)
-        # check recursively the dependencies
-        return super(MetricsLambda, self).is_attached(engine, usage) and self._internal_is_attached(engine, usage)
-
-    def _internal_is_attached(self, engine: Engine, usage: MetricUsage) -> bool:
-        # if no engine, metrics is not attached
-        if engine is None:
-            return False
-        # check recursively if metrics are attached
-        is_detached = False
-        for metric in itertools.chain(self.args, self.kwargs.values()):
-            if isinstance(metric, MetricsLambda):
-                if not metric._internal_is_attached(engine, usage):
-                    is_detached = True
-            elif isinstance(metric, Metric):
-                if not engine.has_event_handler(metric.started, usage.STARTED):
-                    is_detached = True
-                if not engine.has_event_handler(metric.iteration_completed, usage.ITERATION_COMPLETED):
-                    is_detached = True
-        return not is_detached
+    def compute(self) -> Any:
+        materialized = [_get_value_on_cpu(i) for i in self.args]
+        materialized_kwargs = {k: _get_value_on_cpu(v) for k, v in self.kwargs.items()}
+        return self.function(*materialized, **materialized_kwargs)
 
 
 def _get_value_on_cpu(v: Any) -> Any:
