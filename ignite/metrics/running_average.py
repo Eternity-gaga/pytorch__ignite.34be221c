@@ -152,10 +152,9 @@ class RunningAverage(Metric):
         return self.src.compute()
 
     @sync_all_reduce("src")
-    def _get_output_value(self) -> Union[torch.Tensor, float]:
-        # we need to compute average instead of sum produced by @sync_all_reduce("src")
-        output = cast(Union[torch.Tensor, float], self.src) / idist.get_world_size()
-        return output
+    def _get_output_value(self) ->Union[torch.Tensor, float]:
+        """TODO: Implement this function"""
+        return self.src
 
     def _metric_iteration_completed(self, engine: Engine) -> None:
         self.src.started(engine)
