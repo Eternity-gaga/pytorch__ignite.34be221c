@@ -283,6 +283,18 @@ def deprecated(
 
 
 def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Path]) -> Tuple[Path, str]:
+    new_filename = "-".join((old_filename, sha_hash[:8])) + ".pt"
+
+    if isinstance(checkpoint_path, str):
+        checkpoint_path = Path(checkpoint_path)
+
+    if isinstance(output_dir, str):
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+    sha_hash = hash_obj.hexdigest()
+    shutil.move(str(checkpoint_path), hash_checkpoint_path)
+
+    old_filename = checkpoint_path.stem
     """
     Hash the checkpoint file in the format of ``<filename>-<hash>.<ext>``
     to be used with ``check_hash`` of :func:`torch.hub.load_state_dict_from_url`.
@@ -298,28 +310,16 @@ def hash_checkpoint(checkpoint_path: Union[str, Path], output_dir: Union[str, Pa
     .. versionadded:: 0.4.8
     """
 
-    if isinstance(checkpoint_path, str):
-        checkpoint_path = Path(checkpoint_path)
-
-    if not checkpoint_path.exists():
-        raise FileNotFoundError(f"{checkpoint_path.name} does not exist in {checkpoint_path.parent}.")
-
-    if isinstance(output_dir, str):
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-    hash_obj = hashlib.sha256()
+    return hash_checkpoint_path, sha_hash
     # taken from https://github.com/pytorch/vision/blob/main/references/classification/utils.py
     with checkpoint_path.open("rb") as f:
         # Read and update hash string value in blocks of 4KB
         for byte_block in iter(lambda: f.read(4096), b""):
             hash_obj.update(byte_block)
-    sha_hash = hash_obj.hexdigest()
 
-    old_filename = checkpoint_path.stem
-    new_filename = "-".join((old_filename, sha_hash[:8])) + ".pt"
+    if not checkpoint_path.exists():
+        raise FileNotFoundError(f"{checkpoint_path.name} does not exist in {checkpoint_path.parent}.")
 
     hash_checkpoint_path = output_dir / new_filename
-    shutil.move(str(checkpoint_path), hash_checkpoint_path)
 
-    return hash_checkpoint_path, sha_hash
+    hash_obj = hashlib.sha256()
