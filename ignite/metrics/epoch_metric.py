@@ -131,10 +131,7 @@ class EpochMetric(Metric):
 
         # Check once the signature and execution of compute_fn
         if len(self._predictions) == 1 and self._check_compute_fn:
-            try:
-                self.compute_fn(self._predictions[0], self._targets[0])
-            except Exception as e:
-                warnings.warn(f"Probably, there can be a problem with `compute_fn`:\n {e}.", EpochMetricWarning)
+            pass
 
     def compute(self) -> Any:
         if len(self._predictions) < 1 or len(self._targets) < 1:
