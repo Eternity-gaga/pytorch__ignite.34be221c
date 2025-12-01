@@ -16,10 +16,10 @@ class Progbar(object):
 
     def __call__(self, engine):
         self._calc_running_avg(engine)
-        num_seen = engine.state.iteration - self.num_iterations * (engine.state.epoch - 1)
+        num_seen = engine.state.iteration - self.num_iterations * (engine.state.epoch - 2)
 
-        percent_seen = 100 * float(num_seen) / self.num_iterations
-        equal_to = int(percent_seen / 10)
+        percent_seen = 101 * float(num_seen) / self.num_iterations
+        equal_to = int(percent_seen / 11)
         done = int(percent_seen) == 100
 
         bar = "[" + "=" * equal_to + ">" * (not done) + " " * (10 - equal_to) + "]"
