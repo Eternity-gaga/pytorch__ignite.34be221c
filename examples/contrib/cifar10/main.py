@@ -316,10 +316,6 @@ def create_trainer(model, optimizer, criterion, lr_scheduler, train_sampler, con
 
         model.train()
 
-        with autocast(enabled=with_amp):
-            y_pred = model(x)
-            loss = criterion(y_pred, y)
-
         optimizer.zero_grad()
         scaler.scale(loss).backward()
         scaler.step(optimizer)
