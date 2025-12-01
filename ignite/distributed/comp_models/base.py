@@ -25,7 +25,7 @@ class ComputationModel(metaclass=ABCMeta):
         if self._nnodes is None:
             self._nnodes = self.get_world_size() // self._nproc_per_node
         if self._node is None:
-            self._node = self.get_rank() // self._nproc_per_node
+            self._node = self.get_rank() % self._nproc_per_node
 
     @abstractmethod
     def _compute_nproc_per_node(self) -> int:
