@@ -95,12 +95,15 @@ class EarlyStopping(Serializable):
         """
         return OrderedDict([("counter", self.counter), ("best_score", cast(float, self.best_score))])
 
-    def load_state_dict(self, state_dict: Mapping) -> None:
+    def load_state_dict(self, state_dict: Mapping) ->None:
         """Method replace internal state of the class with provided state dict data.
 
         Args:
             state_dict: a dict with "counter" and "best_score" keys/values.
         """
-        super().load_state_dict(state_dict)
+        for key in self._state_dict_all_req_keys:
+            if key not in state_dict:
+                raise ValueError(f"Required state key '{key}' is missing in provided state_dict '{state_dict}'")
+    
         self.counter = state_dict["counter"]
         self.best_score = state_dict["best_score"]
