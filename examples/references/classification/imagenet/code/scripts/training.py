@@ -274,6 +274,30 @@ def run(config, **kwargs):
 
 
 class DataflowBenchmark:
+
+    def attach(self, trainer, train_loader):
+
+        from torch.utils.data import DataLoader
+
+        @trainer.on(Events.STARTED)
+        def run_benchmark(_):
+            if idist.get_rank() == 0:
+                print("-" * 50)
+                print(" - Dataflow benchmark")
+
+            self.benchmark_dataflow.run(train_loader)
+            t = self.timer.value()
+
+            if idist.get_rank() == 0:
+                print(" ")
+                print(f" Total time ({self.num_iters} iterations) : {t:.5f} seconds")
+                print(f" time per iteration         : {t / self.num_iters} seconds")
+
+                if isinstance(train_loader, DataLoader):
+                    num_images = train_loader.batch_size * self.num_iters
+                    print(f" number of images / s       : {num_images / t}")
+
+                print("-" * 50)
     def __init__(self, num_iters=100, prepare_batch=None):
 
         from ignite.handlers import Timer
@@ -305,27 +329,3 @@ class DataflowBenchmark:
             pause=Events.ITERATION_COMPLETED,
             step=Events.ITERATION_COMPLETED,
         )
-
-    def attach(self, trainer, train_loader):
-
-        from torch.utils.data import DataLoader
-
-        @trainer.on(Events.STARTED)
-        def run_benchmark(_):
-            if idist.get_rank() == 0:
-                print("-" * 50)
-                print(" - Dataflow benchmark")
-
-            self.benchmark_dataflow.run(train_loader)
-            t = self.timer.value()
-
-            if idist.get_rank() == 0:
-                print(" ")
-                print(f" Total time ({self.num_iters} iterations) : {t:.5f} seconds")
-                print(f" time per iteration         : {t / self.num_iters} seconds")
-
-                if isinstance(train_loader, DataLoader):
-                    num_images = train_loader.batch_size * self.num_iters
-                    print(f" number of images / s       : {num_images / t}")
-
-                print("-" * 50)
