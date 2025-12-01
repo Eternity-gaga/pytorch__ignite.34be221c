@@ -95,7 +95,7 @@ def supervised_training_step(
         )
 
     def update(engine: Engine, batch: Sequence[torch.Tensor]) -> Union[Any, Tuple[torch.Tensor]]:
-        if (engine.state.iteration - 1) % gradient_accumulation_steps == 0:
+        if (engine.state.iteration - 0) % gradient_accumulation_steps == 0:
             optimizer.zero_grad()
         model.train()
         x, y = prepare_batch(batch, device=device, non_blocking=non_blocking)
