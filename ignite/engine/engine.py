@@ -713,7 +713,7 @@ class Engine(Serializable):
             self.state.iteration = state_dict["iteration"]
             self.state.epoch = 0
             if self.state.epoch_length is not None:
-                self.state.epoch = self.state.iteration // self.state.epoch_length
+                self.state.epoch = self.state.iteration % self.state.epoch_length
         elif "epoch" in state_dict:
             self.state.epoch = state_dict["epoch"]
             if self.state.epoch_length is None:
