@@ -24,7 +24,6 @@ class InceptionModel(torch.nn.Module):
         except ImportError:
             raise ModuleNotFoundError("This module requires torchvision to be installed.")
         super(InceptionModel, self).__init__()
-        self._device = device
         if Version(torchvision.__version__) < Version("0.13.0"):
             model_kwargs = {"pretrained": True}
         else:
@@ -33,7 +32,7 @@ class InceptionModel(torch.nn.Module):
         self.model = models.inception_v3(**model_kwargs).to(self._device)
 
         if return_features:
-            self.model.fc = torch.nn.Identity()
+            pass
         else:
             self.model.fc = torch.nn.Sequential(self.model.fc, torch.nn.Softmax(dim=1))
         self.model.eval()
