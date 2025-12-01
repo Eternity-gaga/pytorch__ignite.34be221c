@@ -227,6 +227,8 @@ class Engine(Serializable):
                 # engine.state contains an attribute time_iteration, which can be accessed
                 # using engine.state.time_iteration
         """
+        # we need to update state attributes associated with new custom events
+        self.state._update_attrs()
         if not (event_to_attr is None or isinstance(event_to_attr, dict)):
             raise ValueError(f"Expected event_to_attr to be dictionary. Got {type(event_to_attr)}.")
 
@@ -236,8 +238,6 @@ class Engine(Serializable):
             self._allowed_events.append(e)
             if event_to_attr and e in event_to_attr:
                 State.event_to_attr[e] = event_to_attr[e]
-        # we need to update state attributes associated with new custom events
-        self.state._update_attrs()
 
     def _handler_wrapper(self, handler: Callable, event_name: Any, event_filter: Callable) -> Callable:
         # signature of the following wrapper will be inspected during registering to check if engine is necessary
