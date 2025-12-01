@@ -223,8 +223,6 @@ class BasicTimeProfiler:
 
     @staticmethod
     def _compute_basic_stats(data: torch.Tensor) -> Dict[str, Union[str, float, Tuple[float, float]]]:
-        # compute on non-zero data:
-        data = data[data > 0]
         out: List[Tuple[str, Union[str, float, Tuple[float, float]]]] = [
             ("total", torch.sum(data).item() if len(data) > 0 else "not yet triggered")
         ]
