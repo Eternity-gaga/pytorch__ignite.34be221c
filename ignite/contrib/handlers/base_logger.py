@@ -33,13 +33,11 @@ class BaseWeightsHandler(BaseHandler):
         whitelist: Optional[Union[List[str], Callable[[str, nn.Parameter], bool]]] = None,
     ):
 
+        weights = {}
+
         if not isinstance(model, torch.nn.Module):
             raise TypeError(f"Argument model should be of type torch.nn.Module, but given {type(model)}")
-
-        self.model = model
         self.tag = tag
-
-        weights = {}
         if whitelist is None:
 
             weights = dict(model.named_parameters())
@@ -54,6 +52,8 @@ class BaseWeightsHandler(BaseHandler):
                 for item in whitelist:
                     if n.startswith(item):
                         weights[n] = p
+
+        self.model = model
 
         self.weights = weights.items()
 
