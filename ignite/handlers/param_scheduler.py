@@ -1080,7 +1080,7 @@ def create_lr_scheduler_with_warmup(
     return combined_scheduler
 
 
-class PiecewiseLinear(ParamScheduler):
+class PiecewiseLinear():
     """
     Piecewise linear parameter scheduler
 
