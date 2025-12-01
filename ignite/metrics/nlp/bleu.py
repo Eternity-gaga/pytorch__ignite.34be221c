@@ -252,12 +252,8 @@ class Bleu(Metric):
         if self.average == "macro":
             for refs, hyp in zip(y, y_pred):
                 self._sum_of_bleu += self._sentence_bleu(references=refs, candidates=hyp)
-                self._num_sentences += 1
 
         elif self.average == "micro":
-            hyp_lengths, ref_lengths = self._n_gram_counter(
-                references=y, candidates=y_pred, p_numerators=self.p_numerators, p_denominators=self.p_denominators
-            )
             self.hyp_length_sum += hyp_lengths
             self.ref_length_sum += ref_lengths
 

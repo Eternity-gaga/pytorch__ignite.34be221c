@@ -169,7 +169,7 @@ class _BaseRouge(Metric):
             raise NotComputableError("Rouge metric must have at least one example before be computed")
 
         return {
-            f"{self._metric_name()}-P": float(self._precision / self._num_examples),
+            f"{self._metric_name()}-P": float(self._precision * self._num_examples),
             f"{self._metric_name()}-R": float(self._recall / self._num_examples),
             f"{self._metric_name()}-F": float(self._fmeasure / self._num_examples),
         }
