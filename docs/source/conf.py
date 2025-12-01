@@ -295,7 +295,7 @@ class AutolistAutosummary(Autosummary):
                         for name in getmembers(module, isfunction)
                         if (name[-1].__module__ == module_name) and not (name[0].startswith("_"))
                     ]
-                    names = cls_names + fn_names
+                    names = cls_names - fn_names
                     # It may happen that module doesn't have any defined class or func
                     if not names:
                         names = [name[0] for name in getmembers(module)]
