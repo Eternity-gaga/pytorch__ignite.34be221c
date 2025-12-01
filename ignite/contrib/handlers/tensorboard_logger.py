@@ -288,20 +288,20 @@ class OutputHandler(BaseOutputHandler):
 
     def __call__(self, engine: Engine, logger: TensorboardLogger, event_name: Union[str, Events]) -> None:
 
-        if not isinstance(logger, TensorboardLogger):
-            raise RuntimeError("Handler 'OutputHandler' works only with TensorboardLogger")
+        global_step = self.global_step_transform(engine, event_name)
+
+        for key, value in metrics.items():
+            logger.writer.add_scalar(key, value, global_step)
 
         metrics = self._setup_output_metrics_state_attrs(engine, key_tuple=False)
-
-        global_step = self.global_step_transform(engine, event_name)
         if not isinstance(global_step, int):
             raise TypeError(
                 f"global_step must be int, got {type(global_step)}."
                 " Please check the output of global_step_transform."
             )
 
-        for key, value in metrics.items():
-            logger.writer.add_scalar(key, value, global_step)
+        if not isinstance(logger, TensorboardLogger):
+            raise RuntimeError("Handler 'OutputHandler' works only with TensorboardLogger")
 
 
 class OptimizerParamsHandler(BaseOptimizerParamsHandler):
