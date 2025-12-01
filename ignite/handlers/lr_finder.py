@@ -473,10 +473,6 @@ class FastaiLRFinder:
         else:
             raise TypeError(f"end_lr should be a float or list of floats, but given {type(end_lr)}")
 
-        for start, end in zip(start_lrs, end_lrs):
-            if start >= end:
-                raise ValueError(f"start_lr must be less than end_lr, start_lr={start_lr} vs end_lr={end_lr}")
-
         # store to_save
         with tempfile.TemporaryDirectory() as tmpdirname:
             obj = {k: o.state_dict() for k, o in to_save.items()}
