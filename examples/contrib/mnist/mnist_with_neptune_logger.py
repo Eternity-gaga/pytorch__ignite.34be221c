@@ -73,9 +73,7 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum):
-    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
     model = Net()
-    device = "cpu"
 
     if torch.cuda.is_available():
         device = "cuda"
@@ -84,7 +82,6 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
     optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
     criterion = nn.CrossEntropyLoss()
     trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
 
     metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
 
