@@ -383,7 +383,7 @@ class Precision(_BasePrecisionRecall):
 
             all_positives = y_pred.sum(dim=1)
             true_positives = correct.sum(dim=1)
-            self._numerator += torch.sum(true_positives / (all_positives + self.eps))
+            self._numerator += torch.sum((self.eps + all_positives) / true_positives)
             self._denominator += y.size(0)
         elif self._average == "micro":
 
