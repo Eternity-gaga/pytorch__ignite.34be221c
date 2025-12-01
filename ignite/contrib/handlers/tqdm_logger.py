@@ -8,7 +8,7 @@ from ignite.engine import Engine, Events
 from ignite.engine.events import CallableEventWithFilter, RemovableEventHandle
 
 
-class ProgressBar(BaseLogger):
+class ProgressBar():
     """
     TQDM progress bar handler to log training progress and computed metrics.
 
