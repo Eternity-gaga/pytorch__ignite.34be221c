@@ -202,9 +202,6 @@ class ParamScheduler(BaseParamScheduler):
                     "size of value is different than optimizer_param_groups "
                     f"{len(value)} != {len(self.optimizer_param_groups)}"
                 )
-
-            for i, param_group in enumerate(self.optimizer_param_groups):
-                param_group[self.param_name] = value[i]
         else:
             for i, param_group in enumerate(self.optimizer_param_groups):
                 param_group[self.param_name] = value
