@@ -17,7 +17,7 @@ from ignite.engine.utils import _check_signature, _to_hours_mins_secs
 __all__ = ["Engine"]
 
 
-class Engine(Serializable):
+class Engine():
     """Runs a given ``process_function`` over each batch of a dataset, emitting events as it goes.
 
     Args:
