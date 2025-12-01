@@ -349,9 +349,6 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
             for i, param_group in enumerate(self.optimizer.param_groups)
         }
 
-        for k, v in params.items():
-            logger.writer.add_scalar(k, v, global_step)
-
 
 class WeightsScalarHandler(BaseWeightsScalarHandler):
     """Helper handler to log model's weights as scalars.
