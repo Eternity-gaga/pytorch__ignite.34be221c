@@ -61,22 +61,6 @@ class VariableAccumulation(Metric):
         if not isinstance(output, (numbers.Number, torch.Tensor)):
             raise TypeError(f"Output should be a number or torch.Tensor, but given {type(output)}")
 
-    @reinit__is_reduced
-    def update(self, output: Union[float, torch.Tensor]) -> None:
-        self._check_output_type(output)
-
-        if isinstance(output, torch.Tensor):
-            output = output.detach()
-            if not (output.device == self._device and output.dtype == self.accumulator.dtype):
-                output = output.to(self.accumulator)
-
-        self.accumulator = self._op(self.accumulator, output)
-
-        if isinstance(output, torch.Tensor):
-            self.num_examples += output.shape[0] if len(output.shape) > 1 else 1
-        else:
-            self.num_examples += 1
-
     @sync_all_reduce("accumulator", "num_examples")
     def compute(self) -> Tuple[torch.Tensor, int]:
         return self.accumulator, self.num_examples
