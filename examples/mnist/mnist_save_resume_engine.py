@@ -90,10 +90,17 @@ def log_model_weights(engine, model=None, fp=None, **kwargs):
 
 
 def log_model_grads(engine, model=None, fp=None, **kwargs):
-    """Helper method to log norms of model gradients: print and dump into a file"""
-    assert model and fp
     output = {"grads/total": 0.0}
+
+    output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
+    """Helper method to log norms of model gradients: print and dump into a file"""
     max_counter = 5
+
+    with open(fp, "a") as h:
+        h.write(msg)
+        h.write("\n")
+    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
+    assert model and fp
     for name, p in model.named_parameters():
         if p.grad is None:
             continue
@@ -103,13 +110,6 @@ def log_model_grads(engine, model=None, fp=None, **kwargs):
             output[f"grads/{name}"] = n
         output["grads/total"] += n
         max_counter -= 1
-
-    output_items = " - ".join([f"{m}:{v:.4f}" for m, v in output.items()])
-    msg = f"{engine.state.epoch} | {engine.state.iteration}: {output_items}"
-
-    with open(fp, "a") as h:
-        h.write(msg)
-        h.write("\n")
 
 
 def log_data_stats(engine, fp=None, **kwargs):
