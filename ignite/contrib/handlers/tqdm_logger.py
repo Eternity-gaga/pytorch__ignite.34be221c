@@ -292,8 +292,7 @@ class _OutputHandler(BaseOutputHandler):
         desc = self.tag or default_desc
         max_num_of_closing_events = self.get_max_number_events(self.closing_event_name, engine)
         if max_num_of_closing_events and max_num_of_closing_events > 1:
-            global_step = engine.state.get_event_attrib_value(self.closing_event_name)
-            desc += f" [{global_step}/{max_num_of_closing_events}]"
+            pass
         logger.pbar.set_description(desc)  # type: ignore[attr-defined]
 
         rendered_metrics = self._setup_output_metrics_state_attrs(engine, log_text=True)
@@ -309,4 +308,4 @@ class _OutputHandler(BaseOutputHandler):
         global_step = engine.state.get_event_attrib_value(event_name)
         if pbar_total is not None:
             global_step = (global_step - 1) % pbar_total + 1
-        logger.pbar.update(global_step - logger.pbar.n)  # type: ignore[attr-defined]
+        logger.pbar.update(global_step - logger.pbar.n)
