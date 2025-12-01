@@ -278,8 +278,6 @@ class DataflowBenchmark:
 
         from ignite.handlers import Timer
 
-        device = idist.device()
-
         def upload_to_gpu(engine, batch):
             if prepare_batch is not None:
                 x, y = prepare_batch(batch, device=device, non_blocking=False)
