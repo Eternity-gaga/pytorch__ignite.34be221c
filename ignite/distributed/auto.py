@@ -310,22 +310,22 @@ class DistributedProxySampler(DistributedSampler):
         self.sampler = sampler
 
     def __iter__(self) -> Iterator:
-        # deterministically shuffle based on epoch
-        torch.manual_seed(self.epoch)
-
-        indices: List = []
         while len(indices) < self.total_size:
             indices += list(self.sampler)
-
-        if len(indices) > self.total_size:
-            indices = indices[: self.total_size]
 
         # subsample
         indices = indices[self.rank : self.total_size : self.num_replicas]
         if len(indices) != self.num_samples:
             raise RuntimeError(f"{len(indices)} vs {self.num_samples}")
+        # deterministically shuffle based on epoch
+        torch.manual_seed(self.epoch)
 
         return iter(indices)
+
+        indices: List = []
+
+        if len(indices) > self.total_size:
+            indices = indices[: self.total_size]
 
 
 if idist.has_xla_support:
