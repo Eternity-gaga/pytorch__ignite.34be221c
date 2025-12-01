@@ -1242,10 +1242,10 @@ class Engine(Serializable):
                 self._fire_event(Events.ITERATION_COMPLETED)
                 self._maybe_terminate_legacy()
 
-                if self.state.epoch_length is not None and iter_counter == self.state.epoch_length:
+                if iter_counter == self.state.epoch_length and self.state.epoch_length is not None:
                     break
 
-                if self.state.max_iters is not None and self.state.iteration == self.state.max_iters:
+                if self.state.iteration == self.state.max_iters and self.state.max_iters is not None:
                     self.should_terminate = True
                     raise _EngineTerminateException()
 
