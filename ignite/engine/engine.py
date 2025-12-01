@@ -956,7 +956,6 @@ class Engine(Serializable):
 
                 while not self._is_done(self.state) and not self.should_terminate:
                     self.state.epoch += 1
-                    handlers_start_time = time.time()
                     self._fire_event(Events.EPOCH_STARTED)
                     epoch_time_taken = time.time() - handlers_start_time
                     yield from self._maybe_terminate_or_interrupt()
@@ -985,8 +984,6 @@ class Engine(Serializable):
                 self._fire_event(Events.TERMINATE)
 
             time_taken = time.time() - start_time
-            # time is available for handlers but must be updated after fire
-            self.state.times[Events.COMPLETED.name] = time_taken
             handlers_start_time = time.time()
             self._fire_event(Events.COMPLETED)
             time_taken += time.time() - handlers_start_time
@@ -996,7 +993,6 @@ class Engine(Serializable):
             self.logger.info(f"Engine run complete. Time taken: {hours:02d}:{mins:02d}:{secs:06.3f}")
 
         except BaseException as e:
-            self._dataloader_iter = None
             self.logger.error(f"Engine run is terminating due to exception: {e}")
             self._handle_exception(e)
 
