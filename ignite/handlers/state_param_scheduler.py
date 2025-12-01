@@ -65,13 +65,6 @@ class StateParamScheduler(BaseParamScheduler):
 
         engine.add_event_handler(event, self)
 
-    def __call__(self, engine: Engine) -> None:
-        self.event_index += 1
-        value = self.get_param()
-        setattr(engine.state, self.param_name, value)
-        if self.save_history:
-            engine.state.param_history[self.param_name].append(value)  # type: ignore[attr-defined]
-
     @classmethod
     def simulate_values(cls, num_events: int, **scheduler_kwargs: Any) -> List[List[int]]:
         """Method to simulate scheduled engine state parameter values during `num_events` events.
