@@ -60,6 +60,30 @@ class SSIM(Metric):
     .. versionadded:: 0.4.2
     """
 
+    def _uniform(self, kernel_size: int) -> torch.Tensor:
+        max, min = 2.5, -2.5
+        ksize_half = (kernel_size - 1) * 0.5
+        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
+        for i, j in enumerate(kernel):
+            if min <= j <= max:
+                kernel[i] = 1 / (max - min)
+            else:
+                kernel[i] = 0
+
+        return kernel.unsqueeze(dim=0)  # (1, kernel_size)
+
+    def _gaussian(self, kernel_size: int, sigma: float) -> torch.Tensor:
+        ksize_half = (kernel_size - 1) * 0.5
+        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
+        gauss = torch.exp(-0.5 * (kernel / sigma).pow(2))
+        return (gauss / gauss.sum()).unsqueeze(dim=0)  # (1, kernel_size)
+
+    @sync_all_reduce("_sum_of_ssim", "_num_examples")
+    def compute(self) -> float:
+        if self._num_examples == 0:
+            raise NotComputableError("SSIM must have at least one example before it can be computed.")
+        return (self._sum_of_ssim / self._num_examples).item()
+
     def __init__(
         self,
         data_range: Union[int, float],
@@ -99,30 +123,6 @@ class SSIM(Metric):
         self.pad_w = (self.kernel_size[1] - 1) // 2
         self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
 
-    @reinit__is_reduced
-    def reset(self) -> None:
-        self._sum_of_ssim = torch.tensor(0.0, dtype=torch.float64, device=self._device)
-        self._num_examples = 0
-        self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
-
-    def _uniform(self, kernel_size: int) -> torch.Tensor:
-        max, min = 2.5, -2.5
-        ksize_half = (kernel_size - 1) * 0.5
-        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
-        for i, j in enumerate(kernel):
-            if min <= j <= max:
-                kernel[i] = 1 / (max - min)
-            else:
-                kernel[i] = 0
-
-        return kernel.unsqueeze(dim=0)  # (1, kernel_size)
-
-    def _gaussian(self, kernel_size: int, sigma: float) -> torch.Tensor:
-        ksize_half = (kernel_size - 1) * 0.5
-        kernel = torch.linspace(-ksize_half, ksize_half, steps=kernel_size, device=self._device)
-        gauss = torch.exp(-0.5 * (kernel / sigma).pow(2))
-        return (gauss / gauss.sum()).unsqueeze(dim=0)  # (1, kernel_size)
-
     def _gaussian_or_uniform_kernel(self, kernel_size: Sequence[int], sigma: Sequence[float]) -> torch.Tensor:
         if self.gaussian:
             kernel_x = self._gaussian(kernel_size[0], sigma[0])
@@ -132,6 +132,12 @@ class SSIM(Metric):
             kernel_y = self._uniform(kernel_size[1])
 
         return torch.matmul(kernel_x.t(), kernel_y)  # (kernel_size, 1) * (1, kernel_size)
+
+    @reinit__is_reduced
+    def reset(self) -> None:
+        self._sum_of_ssim = torch.tensor(0.0, dtype=torch.float64, device=self._device)
+        self._num_examples = 0
+        self._kernel = self._gaussian_or_uniform_kernel(kernel_size=self.kernel_size, sigma=self.sigma)
 
     @reinit__is_reduced
     def update(self, output: Sequence[torch.Tensor]) -> None:
@@ -181,9 +187,3 @@ class SSIM(Metric):
         self._sum_of_ssim += torch.mean(ssim_idx, (1, 2, 3), dtype=torch.float64).sum().to(self._device)
 
         self._num_examples += y.shape[0]
-
-    @sync_all_reduce("_sum_of_ssim", "_num_examples")
-    def compute(self) -> float:
-        if self._num_examples == 0:
-            raise NotComputableError("SSIM must have at least one example before it can be computed.")
-        return (self._sum_of_ssim / self._num_examples).item()
