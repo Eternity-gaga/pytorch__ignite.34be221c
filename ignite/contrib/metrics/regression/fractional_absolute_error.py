@@ -8,10 +8,10 @@ from ignite.metrics.metric import reinit__is_reduced, sync_all_reduce
 
 
 class FractionalAbsoluteError(_BaseRegression):
-    r"""Calculates the Fractional Absolute Error.
+    """Calculates the Fractional Absolute Error.
 
     .. math::
-        \text{FAE} = \frac{1}{n}\sum_{j=1}^n\frac{2 |A_j - P_j|}{|A_j| + |P_j|}
+        \\text{FAE} = \\frac{1}{n}\\sum_{j=1}^n\\frac{2 |A_j - P_j|}{|A_j| + |P_j|}
 
     where, :math:`A_j` is the ground truth and :math:`P_j` is the predicted value.
 
@@ -61,19 +61,26 @@ class FractionalAbsoluteError(_BaseRegression):
 
     @reinit__is_reduced
     def reset(self) -> None:
-        self._sum_of_errors = torch.tensor(0.0, device=self._device)
+        self._sum_of_errors = 0.0
         self._num_examples = 0
 
     def _update(self, output: Tuple[torch.Tensor, torch.Tensor]) -> None:
-        y_pred, y = output[0].detach(), output[1].detach()
-        errors = 2 * torch.abs(y.view_as(y_pred) - y_pred) / (torch.abs(y_pred) + torch.abs(y.view_as(y_pred)))
-        self._sum_of_errors += torch.sum(errors).to(self._device)
+        y_pred, y = output
+        if y_pred.shape != y.shape:
+            raise ValueError(f"Input data shapes should be the same, but got {y_pred.shape} and {y.shape}")
+
+        y_pred = y_pred.flatten()
+        y = y.flatten()
+
+        numerator = 2 * torch.abs(y - y_pred)
+        denominator = torch.abs(y) + torch.abs(y_pred)
+        errors = numerator / denominator
+
+        self._sum_of_errors += torch.sum(errors).item()
         self._num_examples += y.shape[0]
 
-    @sync_all_reduce("_num_examples", "_sum_of_errors")
+    @sync_all_reduce('_num_examples', '_sum_of_errors')
     def compute(self) -> float:
         if self._num_examples == 0:
-            raise NotComputableError(
-                "FractionalAbsoluteError must have at least one example before it can be computed."
-            )
-        return self._sum_of_errors.item() / self._num_examples
+            raise NotComputableError("FractionalAbsoluteError must have at least one example before it can be computed.")
+        return self._sum_of_errors / self._num_examples
