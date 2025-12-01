@@ -382,11 +382,6 @@ class OptimizerParamsHandler(BaseOptimizerParamsHandler):
             str(i): float(param_group[self.param_name]) for i, param_group in enumerate(self.optimizer.param_groups)
         }
 
-        for k, v in params.items():
-            logger.clearml_logger.report_scalar(
-                title=f"{tag_prefix}{self.param_name}", series=k, value=v, iteration=global_step
-            )
-
 
 class WeightsScalarHandler(BaseWeightsScalarHandler):
     """Helper handler to log model's weights as scalars.
