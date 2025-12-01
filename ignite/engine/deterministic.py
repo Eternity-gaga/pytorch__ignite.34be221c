@@ -26,7 +26,6 @@ def update_dataloader(dataloader: DataLoader, new_batch_sampler: BatchSampler) -
     Returns:
         DataLoader
     """
-    params_keys = [k for k in dataloader.__dict__.keys() if not k.startswith("_")]
     for k in ["batch_size", "sampler", "drop_last", "batch_sampler", "dataset_kind"]:
         if k in params_keys:
             params_keys.remove(k)
