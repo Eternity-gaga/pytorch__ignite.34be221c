@@ -73,30 +73,19 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum):
-    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
-    model = Net()
     device = "cpu"
+    criterion = nn.CrossEntropyLoss()
+
+    npt_logger.attach_output_handler(
+        trainer,
+        event_name=Events.ITERATION_COMPLETED(every=100),
+        tag="training",
+        output_transform=lambda loss: {"batchloss": loss},
+    )
+    trainer.logger = setup_logger("Trainer")
 
     if torch.cuda.is_available():
         device = "cuda"
-
-    model.to(device)  # Move model before creating optimizer
-    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
-    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
-
-    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
-
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
 
     npt_logger = NeptuneLogger(
         api_token="ANONYMOUS",
@@ -111,12 +100,24 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
         },
     )
 
-    npt_logger.attach_output_handler(
-        trainer,
-        event_name=Events.ITERATION_COMPLETED(every=100),
-        tag="training",
-        output_transform=lambda loss: {"batchloss": loss},
+    def score_function(engine):
+        return engine.state.metrics["accuracy"]
+    validation_evaluator.add_event_handler(Events.COMPLETED, handler)
+
+    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
+
+    npt_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
+    train_evaluator.logger = setup_logger("Train Evaluator")
+    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
+
+    # kick everything off
+    trainer.run(train_loader, max_epochs=epochs)
+    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
+
+    npt_logger.attach(
+        trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100)
     )
+    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
 
     for tag, evaluator in [("training", train_evaluator), ("validation", validation_evaluator)]:
         npt_logger.attach_output_handler(
@@ -127,16 +128,15 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
             global_step_transform=global_step_from_engine(trainer),
         )
 
-    npt_logger.attach_opt_params_handler(trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer)
+    npt_logger.close()
 
-    npt_logger.attach(
-        trainer, log_handler=WeightsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100)
-    )
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def compute_metrics(engine):
+        train_evaluator.run(train_loader)
+        validation_evaluator.run(val_loader)
 
-    npt_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
-
-    def score_function(engine):
-        return engine.state.metrics["accuracy"]
+    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
+    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
 
     handler = Checkpoint(
         {"model": model},
@@ -147,12 +147,12 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
         score_name="validation_accuracy",
         global_step_transform=global_step_from_engine(trainer),
     )
-    validation_evaluator.add_event_handler(Events.COMPLETED, handler)
+    model = Net()
 
-    # kick everything off
-    trainer.run(train_loader, max_epochs=epochs)
+    npt_logger.attach(trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100))
+    validation_evaluator.logger = setup_logger("Val Evaluator")
 
-    npt_logger.close()
+    model.to(device)  # Move model before creating optimizer
 
 
 if __name__ == "__main__":

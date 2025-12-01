@@ -69,76 +69,14 @@ def get_data_loaders(train_batch_size, val_batch_size):
 
 
 def run(train_batch_size, val_batch_size, epochs, lr, momentum):
-    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
-    model = Net()
-    device = "cpu"
 
-    if torch.cuda.is_available():
-        device = "cuda"
+    clearml_logger.close()
 
-    model.to(device)  # Move model before creating optimizer
-    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
-    criterion = nn.CrossEntropyLoss()
-    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
-    trainer.logger = setup_logger("Trainer")
-
-    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
-
-    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    train_evaluator.logger = setup_logger("Train Evaluator")
-    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
-    validation_evaluator.logger = setup_logger("Val Evaluator")
-
-    @trainer.on(Events.EPOCH_COMPLETED)
-    def compute_metrics(engine):
-        train_evaluator.run(train_loader)
-        validation_evaluator.run(val_loader)
-
-    clearml_logger = ClearMLLogger(project_name="examples", task_name="ignite")
-
-    clearml_logger.attach_output_handler(
-        trainer,
-        event_name=Events.ITERATION_COMPLETED(every=100),
-        tag="training",
-        output_transform=lambda loss: {"batchloss": loss},
-    )
-
-    for tag, evaluator in [("training metrics", train_evaluator), ("validation metrics", validation_evaluator)]:
-        clearml_logger.attach_output_handler(
-            evaluator,
-            event_name=Events.EPOCH_COMPLETED,
-            tag=tag,
-            metric_names=["loss", "accuracy"],
-            global_step_transform=global_step_from_engine(trainer),
-        )
+    # kick everything off
+    trainer.run(train_loader, max_epochs=epochs)
 
     clearml_logger.attach_opt_params_handler(
         trainer, event_name=Events.ITERATION_COMPLETED(every=100), optimizer=optimizer
-    )
-
-    clearml_logger.attach(
-        trainer,
-        log_handler=WeightsScalarHandler(model, whitelist=["fc1"]),
-        event_name=Events.ITERATION_COMPLETED(every=100),
-    )
-
-    def is_conv(n, _):
-        return "conv" in n
-
-    clearml_logger.attach(
-        trainer,
-        log_handler=WeightsHistHandler(model, whitelist=is_conv),
-        event_name=Events.ITERATION_COMPLETED(every=100),
-    )
-
-    clearml_logger.attach(
-        trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100)
-    )
-
-    clearml_logger.attach(
-        trainer,
-        log_handler=GradsHistHandler(model, whitelist=["fc2.weight"]),
-        event_name=Events.ITERATION_COMPLETED(every=100),
     )
 
     handler = Checkpoint(
@@ -150,12 +88,74 @@ def run(train_batch_size, val_batch_size, epochs, lr, momentum):
         filename_prefix="best",
         global_step_transform=global_step_from_engine(trainer),
     )
+    validation_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
+    trainer.logger = setup_logger("Trainer")
+
+    clearml_logger.attach(
+        trainer,
+        log_handler=WeightsScalarHandler(model, whitelist=["fc1"]),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
+
+    clearml_logger.attach(
+        trainer,
+        log_handler=GradsHistHandler(model, whitelist=["fc2.weight"]),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
+    device = "cpu"
+
+    clearml_logger.attach_output_handler(
+        trainer,
+        event_name=Events.ITERATION_COMPLETED(every=100),
+        tag="training",
+        output_transform=lambda loss: {"batchloss": loss},
+    )
+    trainer = create_supervised_trainer(model, optimizer, criterion, device=device)
+
+    @trainer.on(Events.EPOCH_COMPLETED)
+    def compute_metrics(engine):
+        train_evaluator.run(train_loader)
+        validation_evaluator.run(val_loader)
     validation_evaluator.add_event_handler(Events.EPOCH_COMPLETED, handler)
 
-    # kick everything off
-    trainer.run(train_loader, max_epochs=epochs)
+    clearml_logger.attach(
+        trainer,
+        log_handler=WeightsHistHandler(model, whitelist=is_conv),
+        event_name=Events.ITERATION_COMPLETED(every=100),
+    )
+    train_evaluator.logger = setup_logger("Train Evaluator")
 
-    clearml_logger.close()
+    clearml_logger = ClearMLLogger(project_name="examples", task_name="ignite")
+
+    model.to(device)  # Move model before creating optimizer
+    model = Net()
+
+    for tag, evaluator in [("training metrics", train_evaluator), ("validation metrics", validation_evaluator)]:
+        clearml_logger.attach_output_handler(
+            evaluator,
+            event_name=Events.EPOCH_COMPLETED,
+            tag=tag,
+            metric_names=["loss", "accuracy"],
+            global_step_transform=global_step_from_engine(trainer),
+        )
+
+    clearml_logger.attach(
+        trainer, log_handler=GradsScalarHandler(model), event_name=Events.ITERATION_COMPLETED(every=100)
+    )
+
+    def is_conv(n, _):
+        return "conv" in n
+    validation_evaluator.logger = setup_logger("Val Evaluator")
+
+    train_evaluator = create_supervised_evaluator(model, metrics=metrics, device=device)
+    train_loader, val_loader = get_data_loaders(train_batch_size, val_batch_size)
+    optimizer = SGD(model.parameters(), lr=lr, momentum=momentum)
+
+    metrics = {"accuracy": Accuracy(), "loss": Loss(criterion)}
+
+    if torch.cuda.is_available():
+        device = "cuda"
+    criterion = nn.CrossEntropyLoss()
 
 
 if __name__ == "__main__":
