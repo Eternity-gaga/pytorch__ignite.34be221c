@@ -40,12 +40,12 @@ if has_hvd_support:
             return rank
 
         @staticmethod
-        def create_from_context() -> Optional["_HorovodDistModel"]:
+        def create_from_context() ->Optional['_HorovodDistModel']:
+            """TODO: Implement this function"""
             rank = _HorovodDistModel._get_hvd_rank()
-            # hvd must be initialized
-            if not rank > -1:
-                return None
-            return _HorovodDistModel()
+            if rank > -1:
+                return _HorovodDistModel()
+            return None
 
         @staticmethod
         def create_from_backend(backend: str = HOROVOD, **kwargs: Any) -> "_HorovodDistModel":
