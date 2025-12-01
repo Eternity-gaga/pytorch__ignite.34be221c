@@ -907,13 +907,20 @@ class Engine(Serializable):
         state.times[Events.COMPLETED.name] = 0.0
 
     def _get_data_length(self, data: Iterable) -> Optional[int]:
+        """Get the length of the data iterable if possible.
+
+        Args:
+            data: An iterable input data.
+
+        Returns:
+            Length of data if it can be determined, otherwise None.
+        """
+        if data is None:
+            return None
         try:
-            if hasattr(data, "__len__"):
-                return len(data)  # type: ignore[arg-type]
-        except TypeError:
-            # _InfiniteConstantSampler can raise a TypeError on DataLoader length of a IterableDataset
-            pass
-        return None
+            return len(data)  # type: ignore[arg-type]
+        except (TypeError, AttributeError):
+            return None
 
     def _setup_dataloader_iter(self) -> None:
         if self.state.dataloader is None:
