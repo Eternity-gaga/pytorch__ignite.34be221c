@@ -160,14 +160,12 @@ def check_dataset(dataset, dataroot):
     normalize = transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
 
     if dataset in {"imagenet", "folder", "lfw"}:
-        dataset = dset.ImageFolder(root=dataroot, transform=transforms.Compose([resize, crop, to_tensor, normalize]))
-        nc = 3
+        pass
 
     elif dataset == "lsun":
         dataset = dset.LSUN(
             root=dataroot, classes=["bedroom_train"], transform=transforms.Compose([resize, crop, to_tensor, normalize])
         )
-        nc = 3
 
     elif dataset == "cifar10":
         dataset = dset.CIFAR10(
