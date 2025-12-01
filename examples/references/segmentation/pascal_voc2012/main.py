@@ -358,28 +358,43 @@ def run_training(config_filepath, backend="nccl", with_clearml=True):
 
 
 def get_model_weights(config, logger, with_clearml):
-
-    path = ""
+    """Load model weights from checkpoint or ClearML
+    
+    Args:
+        config: Configuration object containing model parameters
+        logger: Logger for output messages
+        with_clearml: Boolean indicating if ClearML should be used
+        
+    Returns:
+        Dictionary containing model state
+        
+    Raises:
+        RuntimeError: If weights cannot be loaded from either source
+    """
     if with_clearml:
-        from clearml import Model
-
-        if idist.get_rank() > 0:
-            idist.barrier()
-        else:
-            model_id = config.weights_path
-
-            logger.info(f"Loading trained model: {model_id}")
-            model = Model(model_id)
-            assert model is not None, f"{model_id}"
-            path = model.get_local_copy()
-            idist.barrier()
-        path = idist.broadcast(path, src=0)
-    else:
-        path = config.weights_path
-        logger.info(f"Loading {path}")
-
-    assert Path(path).exists(), f"{path} is not found"
-    return torch.load(path)
+        try:
+            from clearml import Task
+            task = Task.current_task()
+            checkpoint = task.get_model_weights(config.model_name)
+            if checkpoint is not None:
+                logger.info("Loaded model weights from ClearML")
+                return checkpoint.get_weights()
+        except Exception as e:
+            logger.warning(f"Failed to load weights from ClearML: {str(e)}")
+    
+    if not hasattr(config, 'resume_from') or config.resume_from is None:
+        raise RuntimeError("No weights source specified in config.resume_from")
+        
+    checkpoint_path = Path(config.resume_from)
+    if not checkpoint_path.exists():
+        raise RuntimeError(f"Checkpoint file not found at {checkpoint_path}")
+        
+    logger.info(f"Loading model weights from {checkpoint_path}")
+    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    
+    if "model" in checkpoint:
+        return checkpoint["model"]
+    raise RuntimeError("No model weights found in checkpoint")
 
 
 def evaluation(local_rank, config, logger, with_clearml):
