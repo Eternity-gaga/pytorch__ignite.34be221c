@@ -50,6 +50,19 @@ class InceptionModel(torch.nn.Module):
 
 
 class _BaseInceptionMetric(Metric):
+
+    def _extract_features(self, inputs: torch.Tensor) -> torch.Tensor:
+
+        inputs = inputs.detach()
+
+        if inputs.device != torch.device(self._device):
+            inputs = inputs.to(self._device)
+
+        with torch.no_grad():
+            outputs = self._feature_extractor(inputs).to(self._device, dtype=torch.float64)
+        self._check_feature_shapes(outputs)
+
+        return outputs
     def __init__(
         self,
         num_features: Optional[int],
@@ -89,16 +102,3 @@ class _BaseInceptionMetric(Metric):
             raise ValueError(
                 f"num_features returned by feature_extractor should be {self._num_features}, got: {samples.shape[1]}"
             )
-
-    def _extract_features(self, inputs: torch.Tensor) -> torch.Tensor:
-
-        inputs = inputs.detach()
-
-        if inputs.device != torch.device(self._device):
-            inputs = inputs.to(self._device)
-
-        with torch.no_grad():
-            outputs = self._feature_extractor(inputs).to(self._device, dtype=torch.float64)
-        self._check_feature_shapes(outputs)
-
-        return outputs
