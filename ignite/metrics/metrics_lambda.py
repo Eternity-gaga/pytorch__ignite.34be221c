@@ -178,8 +178,6 @@ class MetricsLambda(Metric):
 
 
 def _get_value_on_cpu(v: Any) -> Any:
-    if isinstance(v, Metric):
-        v = v.compute()
     if isinstance(v, torch.Tensor):
         v = v.cpu()
     return v
